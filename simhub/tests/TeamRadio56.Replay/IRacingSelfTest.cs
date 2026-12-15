@@ -703,10 +703,10 @@ namespace TeamRadio56.Replay
                   && IRacingSessionInfo.SessionTypeCode("Warmup") == 9
                   && IRacingSessionInfo.SessionTypeCode("Offline Testing") == 0
                   && IRacingSessionInfo.SessionTypeCode("Practice") == 1, "세션 종류 → mSession");
-            Check(IRacingSessionInfo.IncidentLimit("17") == 17
-                  && IRacingSessionInfo.IncidentLimit("unlimited") == null
-                  && IRacingSessionInfo.IncidentLimit("") == null
-                  && IRacingSessionInfo.IncidentLimit("0") == null, "인시 한도: 숫자만, unlimited·빈 값·0 → null");
+            Check(IRacingSessionInfo.ParseIncidentLimit("17") == 17
+                  && IRacingSessionInfo.ParseIncidentLimit("unlimited") == null
+                  && IRacingSessionInfo.ParseIncidentLimit("") == null
+                  && IRacingSessionInfo.ParseIncidentLimit("0") == null, "인시 한도: 숫자만, unlimited·빈 값·0 → null");
 
             // 스냅샷: 페이스카·관전자는 차량 목록에 없다
             var ir = new FakeIRacing();

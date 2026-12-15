@@ -282,7 +282,7 @@ namespace TeamRadio56.Core.Telemetry
                 info.PitSpeedLimitKmh = Speed(IRYaml.Str(weekend, "TrackPitSpeedLimit"));
                 var options = IRYaml.Path(weekend, "WeekendOptions") as Dictionary<string, object>;
                 if (options != null)
-                    info.IncidentLimit = IncidentLimit(IRYaml.Str(options, "IncidentLimit"));
+                    info.IncidentLimit = ParseIncidentLimit(IRYaml.Str(options, "IncidentLimit"));
             }
 
             var driverInfo = IRYaml.Path(root, "DriverInfo") as Dictionary<string, object>;
@@ -362,7 +362,7 @@ namespace TeamRadio56.Core.Telemetry
         }
 
         /// <summary>"17" → 17. "unlimited"·빈 값·0 이하는 한도 없음(null).</summary>
-        public static int? IncidentLimit(string s)
+        public static int? ParseIncidentLimit(string s)
         {
             double? n = IRYaml.Number(s);
             if (!n.HasValue || n.Value <= 0 || n.Value >= UnlimitedLaps)
