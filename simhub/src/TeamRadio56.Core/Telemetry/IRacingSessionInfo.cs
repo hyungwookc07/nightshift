@@ -250,6 +250,8 @@ namespace TeamRadio56.Core.Telemetry
         public int DriverCarIdx = -1;
         public double RedLineRpm;
         public double FuelCapacityL;
+        /// <summary>세션 사고 포인트 한도. "unlimited" 이거나 없으면 null.</summary>
+        public int? IncidentLimit;
         public readonly Dictionary<int, IRDriver> Drivers = new Dictionary<int, IRDriver>();
         public readonly List<IRSession> Sessions = new List<IRSession>();
 
@@ -278,6 +280,9 @@ namespace TeamRadio56.Core.Telemetry
                 info.Track = config.Length > 0 ? name + " " + config : name;
                 info.TrackLengthM = Length(IRYaml.Str(weekend, "TrackLength"));
                 info.PitSpeedLimitKmh = Speed(IRYaml.Str(weekend, "TrackPitSpeedLimit"));
+                var options = IRYaml.Path(weekend, "WeekendOptions") as Dictionary<string, object>;
+                if (options != null)
+                    info.IncidentLimit = IncidentLimit(IRYaml.Str(options, "IncidentLimit"));
             }
 
             var driverInfo = IRYaml.Path(root, "DriverInfo") as Dictionary<string, object>;
@@ -354,6 +359,15 @@ namespace TeamRadio56.Core.Telemetry
             if (unit == "m")
                 return n.Value;
             return n.Value * 1000.0;               // km (iRacing 기본)
+        }
+
+        /// <summary>"17" → 17. "unlimited"·빈 값·0 이하는 한도 없음(null).</summary>
+        public static int? IncidentLimit(string s)
+        {
+            double? n = IRYaml.Number(s);
+            if (!n.HasValue || n.Value <= 0 || n.Value >= UnlimitedLaps)
+                return null;
+            return (int)Math.Round(n.Value);
         }
 
         /// <summary>"72.42 kph" → 72.42, "45.00 mph" → 72.42 (km/h). 모르면 0.</summary>

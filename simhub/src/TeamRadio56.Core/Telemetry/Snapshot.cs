@@ -54,6 +54,8 @@ namespace TeamRadio56.Core.Telemetry
         public bool WaterWarning;
         public bool OilWarning;
         public bool RepairFlag;         // 미트볼 — 수리하러 들어와야 한다 (iRacing)
+        public int? Incidents;          // 이번 세션 내 사고 포인트 (iRacing PlayerCarMyIncidentCount), 모르면 null
+        public int? IncidentLimit;      // 세션 사고 포인트 한도 (iRacing WeekendOptions), 없거나 무제한이면 null
     }
 
     /// <summary>스냅샷을 낸 게임 (SessionInfo.Sim). 빈 문자열 = rF2/LMU.</summary>

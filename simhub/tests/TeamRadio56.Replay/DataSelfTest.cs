@@ -111,9 +111,21 @@ namespace TeamRadio56.Replay
             d.Update(null);
             check(d.CarClass == null && d.FuelPct == null && d.PitLimiter == null, "스냅샷 없음 → 셋 다 null");
 
+            Snapshot ir = Snap("GT3", 20, 40, false);
+            ir.Player.Incidents = 6;
+            ir.Player.IncidentLimit = 17;
+            d.Update(ir);
+            check(d.Incidents == 6 && d.IncidentLimit == 17, "인시 6 / 한도 17 그대로");
+            ir.Player.IncidentLimit = null;
+            d.Update(ir);
+            check(d.Incidents == 6 && d.IncidentLimit == null, "한도 없음 → 인시만");
+            d.Update(Snap("GT3", 20, 40, false));
+            check(d.Incidents == null && d.IncidentLimit == null, "인시를 안 주는 게임 → 둘 다 null");
+
             d.Update(Snap("Hyper", 45, 90, true));
             d.Reset();
             check(d.CarClass == null && d.FuelPct == null && d.PitLimiter == null, "Reset → 셋 다 null");
+            check(d.Incidents == null && d.IncidentLimit == null, "Reset → 인시도 null");
         }
 
         private sealed class Seen

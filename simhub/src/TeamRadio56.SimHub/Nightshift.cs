@@ -836,6 +836,8 @@ namespace TeamRadio56.SimHub
             Expose(PropertyGroup.Data, "Car.Class", () => _data.CarClass);
             Expose(PropertyGroup.Data, "Fuel.Pct", () => _data.FuelPct);
             Expose(PropertyGroup.Data, "PitLimiter", () => _data.PitLimiter);
+            Expose(PropertyGroup.Data, "Incidents", () => _data.Incidents);
+            Expose(PropertyGroup.Data, "IncidentLimit", () => _data.IncidentLimit);
             Expose(PropertyGroup.Data, "Slots", () => Settings != null ? Settings.Slots ?? "" : "");
             Expose(PropertyGroup.Overlay, "Spotter.Left", () => _overlay.SpotterLeft);
             Expose(PropertyGroup.Overlay, "Spotter.Right", () => _overlay.SpotterRight);
