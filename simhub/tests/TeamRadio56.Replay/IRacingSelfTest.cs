@@ -147,6 +147,7 @@ namespace TeamRadio56.Replay
                 ("TrackTempCrew", IRVarType.Float, 1),
                 ("Precipitation", IRVarType.Float, 1),
                 ("TrackWetness", IRVarType.Int, 1),
+                ("PlayerCarMyIncidentCount", IRVarType.Int, 1),
             };
 
             public readonly FakeMemory Mem = new FakeMemory();
@@ -702,6 +703,10 @@ namespace TeamRadio56.Replay
                   && IRacingSessionInfo.SessionTypeCode("Warmup") == 9
                   && IRacingSessionInfo.SessionTypeCode("Offline Testing") == 0
                   && IRacingSessionInfo.SessionTypeCode("Practice") == 1, "세션 종류 → mSession");
+            Check(IRacingSessionInfo.ParseIncidentLimit("17") == 17
+                  && IRacingSessionInfo.ParseIncidentLimit("unlimited") == null
+                  && IRacingSessionInfo.ParseIncidentLimit("") == null
+                  && IRacingSessionInfo.ParseIncidentLimit("0") == null, "인시 한도: 숫자만, unlimited·빈 값·0 → null");
 
             // 스냅샷: 페이스카·관전자는 차량 목록에 없다
             var ir = new FakeIRacing();

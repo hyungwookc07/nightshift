@@ -286,7 +286,7 @@ namespace TeamRadio56.Core.Telemetry
             "CarIdxSessionFlags", "CarLeftRight", "Speed", "RPM", "Gear", "FuelLevel", "WaterTemp",
             "OilTemp", "EngineWarnings", "OnPitRoad", "PitsOpen", "SteeringWheelAngle",
             "SteeringWheelAngleMax", "YawRate", "VelocityY", "AirTemp", "TrackTempCrew", "Precipitation",
-            "TrackWetness",
+            "TrackWetness", "PlayerCarMyIncidentCount",
         };
 
         private void LoadSessionInfo(IRHeader h)
@@ -595,6 +595,8 @@ namespace TeamRadio56.Core.Telemetry
                 CarsLeft = left,
                 CarsRight = right,
                 RepairFlag = (flags & IRacingEnums.FlagRepair) != 0,
+                Incidents = f.Int("PlayerCarMyIncidentCount"),
+                IncidentLimit = info.IncidentLimit,
             };
         }
 

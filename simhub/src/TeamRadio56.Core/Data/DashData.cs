@@ -28,11 +28,19 @@ namespace TeamRadio56.Core.Data
         /// </summary>
         public bool? PitLimiter { get; private set; }
 
+        /// <summary>이번 세션 내 사고 포인트(인시). iRacing 만 — 다른 게임이나 모르면 null.</summary>
+        public int? Incidents { get; private set; }
+
+        /// <summary>세션 사고 포인트 한도. iRacing 만, 한도가 없거나("unlimited") 모르면 null.</summary>
+        public int? IncidentLimit { get; private set; }
+
         public void Reset()
         {
             CarClass = null;
             FuelPct = null;
             PitLimiter = null;
+            Incidents = null;
+            IncidentLimit = null;
         }
 
         /// <summary>
@@ -44,6 +52,7 @@ namespace TeamRadio56.Core.Data
             string carClass = null;
             double? fuelPct = null;
             bool? pitLimiter = null;
+            int? incidents = null, incidentLimit = null;
 
             if (snap != null && snap.InSession)
             {
@@ -58,12 +67,16 @@ namespace TeamRadio56.Core.Data
                 {
                     fuelPct = Percent(p.Fuel, p.FuelCapacity);
                     pitLimiter = p.SpeedLimiter;
+                    incidents = p.Incidents;
+                    incidentLimit = p.IncidentLimit;
                 }
             }
 
             CarClass = carClass;
             FuelPct = fuelPct;
             PitLimiter = pitLimiter;
+            Incidents = incidents;
+            IncidentLimit = incidentLimit;
         }
 
         /// <summary>남은 양 / 용량 → 0..100 (0.1 단위). 용량이 없거나 값이 이상하면 null.</summary>
