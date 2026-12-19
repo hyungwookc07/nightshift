@@ -480,7 +480,6 @@ namespace TeamRadio56.SimHub
                                                                               : !Companion && !m.IsNightshift && m.Series != "companion");
             /// <summary>LED 프로파일은 LED 탭에만.</summary>
             public bool HoldsLed(MozaEntry m) => Leds;
-            public string IntroKey => Leds ? "ns_led_intro" : !Nightshift ? (Companion ? "dash_intro_companion" : "dash_intro") : "ns_intro";
             public TabItem Selected => Nightshift ? SubNs : Companion ? SubCompanion : SubOther;
         }
 
@@ -498,7 +497,7 @@ namespace TeamRadio56.SimHub
 
             pane.Intro = new TextBlock
             {
-                Text = L(pane.IntroKey),
+                Text = IntroOf(pane),
                 Foreground = Dim,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 12),
@@ -535,6 +534,11 @@ namespace TeamRadio56.SimHub
                 SetText(pane.Status, L("dash_unavailable"), Off);
             }
         }
+
+        /// <summary>탭 맨 위 설명 한 줄 — 보이는 쪽(LED / NIGHTSHIFT / 레플리카 / 보조 화면)에 맞게.</summary>
+        private string IntroOf(DashPane p) => p.Leds ? L("ns_led_intro")
+                                            : p.Nightshift ? L("ns_intro")
+                                            : p.Companion ? L("dash_intro_companion") : L("dash_intro");
 
         /// <summary>대시보드 탭 맨 위의 전환: NIGHTSHIFT | 레플리카 | 보조 화면 (LED 탭엔 없음).</summary>
         private void BuildDashSwitch(StackPanel root, DashPane pane)
@@ -578,7 +582,7 @@ namespace TeamRadio56.SimHub
                 ev.Handled = true;   // 바깥 탭(설정 화면의 탭)의 선택이 바뀐 것이 아니다
                 pane.Nightshift = ReferenceEquals(pane.Sub.SelectedItem, pane.SubNs);
                 pane.Companion = ReferenceEquals(pane.Sub.SelectedItem, pane.SubCompanion);
-                pane.Intro.Text = L(pane.IntroKey);
+                pane.Intro.Text = IntroOf(pane);
                 pane.Drawn = null;
                 RefreshDash();
             };
