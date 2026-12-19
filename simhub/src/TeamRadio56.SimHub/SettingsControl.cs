@@ -93,6 +93,7 @@ namespace TeamRadio56.SimHub
         // 대시보드 탭 — 컨트롤러 상태가 바뀌면(참조가 달라지면) 목록을 다시 그린다. 탭 안에서 Nightshift 시리즈와
         // 그 밖의 대시를 골라 본다 (같은 목록을 series 로 나눠 그린다)
         private DashPane _dashPane;
+        private DashPane _ledPane;
         /// <summary>기기별 판이 있는 카드에서 고른 판 — 카드 slug → 판 id. 고른 적 없으면 설치된 판, 그것도 없으면 기본 판.</summary>
         private readonly Dictionary<string, string> _dashPick = new Dictionary<string, string>(StringComparer.Ordinal);
         /// <summary>[칸 바꾸기]를 펼친 카드 (카드 slug) — 목록을 다시 그려도 펼친 채로.</summary>
@@ -287,9 +288,14 @@ namespace TeamRadio56.SimHub
             };
             tabs.Items.Add(Tab(L("sec_status"), BuildStatusTab));
             // 언어를 바꿔 화면을 다시 만들어도 보던 쪽(Nightshift / 그 밖의 대시)은 그대로
-            _dashPane = new DashPane { Nightshift = _dashPane == null || _dashPane.Nightshift };
+            _dashPane = new DashPane { Nightshift = _dashPane == null || _dashPane.Nightshift,
+                                     Companion = _dashPane != null && _dashPane.Companion };
             _dashPane.Tab = Tab(L("tab_dash"), p => BuildDashPane(p, _dashPane));
             tabs.Items.Add(_dashPane.Tab);
+            // LED 프로파일은 대시보드 옆 탭 (사이트 Nightshift 페이지의 플러그인 | 대시보드 | LED 와 같은 구조)
+            _ledPane = new DashPane { Leds = true };
+            _ledPane.Tab = Tab(L("tab_led"), p => BuildDashPane(p, _ledPane));
+            tabs.Items.Add(_ledPane.Tab);
             _dataTab = Tab(L("tab_data"), BuildDataTab);
             tabs.Items.Add(_dataTab);
             _radioTab = Tab(L("tab_radio"), BuildRadioTab);
@@ -444,8 +450,14 @@ namespace TeamRadio56.SimHub
         /// </summary>
         private sealed class DashPane
         {
-            /// <summary>지금 보이는 쪽 — true 면 Nightshift 시리즈, false 면 그 밖의 대시.</summary>
+            /// <summary>지금 보이는 쪽 — true 면 Nightshift 시리즈, false 면 레플리카(그 밖의 대시).</summary>
             public bool Nightshift;
+            /// <summary>true 면 LED 탭(LED 프로파일만, 위의 전환 없음).</summary>
+            public bool Leds;
+            /// <summary>Nightshift 가 아닐 때 — true 면 보조 화면(series companion), false 면 레플리카(그 밖의 것).</summary>
+            public bool Companion;
+            public TabItem SubCompanion;
+            public TextBlock CompanionCount;
             public TabItem Tab;
             public TabControl Sub;
             public TabItem SubNs;
@@ -459,9 +471,17 @@ namespace TeamRadio56.SimHub
             /// <summary>마지막으로 그린 상태 — 컨트롤러 상태의 참조가 바뀔 때만 다시 그린다.</summary>
             public DashState Drawn;
 
-            public bool Holds(DashEntry e) => e.IsNightshift == Nightshift;
-            /// <summary>짝 없는 MOZA 대시는 Nightshift 시리즈만, Nightshift 쪽에 따로 (짝이 있으면 그 SimHub 카드가 같이 보인다).</summary>
-            public bool Holds(MozaEntry m) => Nightshift && m.IsNightshift && m.Simhub == null;
+            public bool Holds(DashEntry e) => !Leds && (Nightshift ? e.IsNightshift
+                                                                   : !e.IsNightshift && IsCompanion(e) == Companion);
+            public static bool IsCompanion(DashEntry e) => e.Series == "companion";
+            /// <summary>짝 없는 MOZA 대시 — Nightshift 는 대시보드 쪽에, 그 밖의 것은 레플리카(실차 재현은 MOZA 대시뿐)나
+            /// 보조 화면 쪽에 따로 (짝이 있으면 그 SimHub 카드가 같이 보인다).</summary>
+            public bool Holds(MozaEntry m) => !Leds && m.Simhub == null && (Nightshift ? m.IsNightshift
+                                                                              : !Companion && !m.IsNightshift && m.Series != "companion");
+            /// <summary>LED 프로파일은 LED 탭에만.</summary>
+            public bool HoldsLed(MozaEntry m) => Leds;
+            public string IntroKey => Leds ? "ns_led_intro" : !Nightshift ? (Companion ? "dash_intro_companion" : "dash_intro") : "ns_intro";
+            public TabItem Selected => Nightshift ? SubNs : Companion ? SubCompanion : SubOther;
         }
 
         /// <summary>
@@ -473,51 +493,17 @@ namespace TeamRadio56.SimHub
         private void BuildDashPane(StackPanel root, DashPane pane)
         {
             pane.Drawn = null;
-            // NIGHTSHIFT ////  2      그 밖의 대시보드  3   — 탭과 같은 모양의 전환 (내용은 아래에 하나)
-            var nsHead = new StackPanel { Orientation = Orientation.Horizontal };
-            nsHead.Children.Add(new TextBlock
-            {
-                Text = "NIGHTSHIFT",
-                FontFamily = NsTheme.Display,
-                FontSize = 15,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            TextBlock slashes = NsTheme.Slashes(4, Accent, 14);
-            slashes.Margin = new Thickness(8, 0, 0, 0);
-            nsHead.Children.Add(slashes);
-            pane.NsCount = SubCount();
-            nsHead.Children.Add(pane.NsCount);
-            AutomationProperties.SetName(nsHead, "Nightshift");
-            var otherHead = new StackPanel { Orientation = Orientation.Horizontal };
-            otherHead.Children.Add(new TextBlock { Text = L("dash_sub_other"), VerticalAlignment = VerticalAlignment.Center });
-            pane.OtherCount = SubCount();
-            otherHead.Children.Add(pane.OtherCount);
-            pane.SubNs = new TabItem { Style = NsTheme.TabItemStyle, Header = nsHead };
-            pane.SubOther = new TabItem { Style = NsTheme.TabItemStyle, Header = otherHead };
-            pane.Sub = new TabControl { Style = NsTheme.TabControlStyle, Margin = new Thickness(0, 0, 0, 0) };
-            pane.Sub.Items.Add(pane.SubNs);
-            pane.Sub.Items.Add(pane.SubOther);
-            pane.Sub.SelectedItem = pane.Nightshift ? pane.SubNs : pane.SubOther;
-            root.Children.Add(pane.Sub);
+            if (!pane.Leds)
+                BuildDashSwitch(root, pane);
 
             pane.Intro = new TextBlock
             {
-                Text = pane.Nightshift ? L("ns_intro") : L("dash_intro"),
+                Text = L(pane.IntroKey),
                 Foreground = Dim,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 12),
             };
             root.Children.Add(pane.Intro);
-            pane.Sub.SelectionChanged += (s, ev) =>
-            {
-                if (!ReferenceEquals(ev.OriginalSource, pane.Sub))
-                    return;
-                ev.Handled = true;   // 바깥 탭(설정 화면의 탭)의 선택이 바뀐 것이 아니다
-                pane.Nightshift = ReferenceEquals(pane.Sub.SelectedItem, pane.SubNs);
-                pane.Intro.Text = pane.Nightshift ? L("ns_intro") : L("dash_intro");
-                pane.Drawn = null;
-                RefreshDash();
-            };
             DashController d = _plugin.Dashboards;
             // [목록 새로고침] [폴더 열기]  목록 상태 한 줄
             var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -550,6 +536,54 @@ namespace TeamRadio56.SimHub
             }
         }
 
+        /// <summary>대시보드 탭 맨 위의 전환: NIGHTSHIFT | 레플리카 | 보조 화면 (LED 탭엔 없음).</summary>
+        private void BuildDashSwitch(StackPanel root, DashPane pane)
+        {
+            // NIGHTSHIFT ////  2      그 밖의 대시보드  3   — 탭과 같은 모양의 전환 (내용은 아래에 하나)
+            var nsHead = new StackPanel { Orientation = Orientation.Horizontal };
+            nsHead.Children.Add(new TextBlock
+            {
+                Text = "NIGHTSHIFT",
+                FontFamily = NsTheme.Display,
+                FontSize = 15,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            TextBlock slashes = NsTheme.Slashes(4, Accent, 14);
+            slashes.Margin = new Thickness(8, 0, 0, 0);
+            nsHead.Children.Add(slashes);
+            pane.NsCount = SubCount();
+            nsHead.Children.Add(pane.NsCount);
+            AutomationProperties.SetName(nsHead, "Nightshift");
+            var otherHead = new StackPanel { Orientation = Orientation.Horizontal };
+            otherHead.Children.Add(new TextBlock { Text = L("dash_sub_other"), VerticalAlignment = VerticalAlignment.Center });
+            pane.OtherCount = SubCount();
+            otherHead.Children.Add(pane.OtherCount);
+            var compHead = new StackPanel { Orientation = Orientation.Horizontal };
+            compHead.Children.Add(new TextBlock { Text = L("dash_sub_companion"), VerticalAlignment = VerticalAlignment.Center });
+            pane.CompanionCount = SubCount();
+            compHead.Children.Add(pane.CompanionCount);
+            pane.SubNs = new TabItem { Style = NsTheme.TabItemStyle, Header = nsHead };
+            pane.SubOther = new TabItem { Style = NsTheme.TabItemStyle, Header = otherHead };
+            pane.SubCompanion = new TabItem { Style = NsTheme.TabItemStyle, Header = compHead };
+            pane.Sub = new TabControl { Style = NsTheme.TabControlStyle, Margin = new Thickness(0, 0, 0, 0) };
+            pane.Sub.Items.Add(pane.SubNs);
+            pane.Sub.Items.Add(pane.SubOther);
+            pane.Sub.Items.Add(pane.SubCompanion);
+            pane.Sub.SelectedItem = pane.Selected;
+            root.Children.Add(pane.Sub);
+            pane.Sub.SelectionChanged += (s, ev) =>
+            {
+                if (!ReferenceEquals(ev.OriginalSource, pane.Sub))
+                    return;
+                ev.Handled = true;   // 바깥 탭(설정 화면의 탭)의 선택이 바뀐 것이 아니다
+                pane.Nightshift = ReferenceEquals(pane.Sub.SelectedItem, pane.SubNs);
+                pane.Companion = ReferenceEquals(pane.Sub.SelectedItem, pane.SubCompanion);
+                pane.Intro.Text = L(pane.IntroKey);
+                pane.Drawn = null;
+                RefreshDash();
+            };
+        }
+
         /// <summary>전환 옆의 개수 — 목록을 받기 전엔 비어 있다.</summary>
         private static TextBlock SubCount() => new TextBlock
         {
@@ -562,9 +596,13 @@ namespace TeamRadio56.SimHub
         /// <summary>대시보드 탭이 보이면 그 칸. 아니면 null.</summary>
         private DashPane VisibleDashPane()
         {
-            if (_tabs == null || _dashPane == null || _dashPane.Tab == null)
+            if (_tabs == null)
                 return null;
-            return ReferenceEquals(_tabs.SelectedItem, _dashPane.Tab) ? _dashPane : null;
+            if (_dashPane != null && _dashPane.Tab != null && ReferenceEquals(_tabs.SelectedItem, _dashPane.Tab))
+                return _dashPane;
+            if (_ledPane != null && _ledPane.Tab != null && ReferenceEquals(_tabs.SelectedItem, _ledPane.Tab))
+                return _ledPane;
+            return null;
         }
 
         /// <summary>
@@ -578,7 +616,7 @@ namespace TeamRadio56.SimHub
                 return;
             if (d != null && d.State.Catalog != null && _dashPane.Sub != null)
             {
-                bool nsUpdate = false, otherUpdate = false;
+                bool nsUpdate = false, otherUpdate = false, compUpdate = false;
                 foreach (DashEntry e in d.State.Catalog.AllEntries)
                 {
                     DashStatus status;
@@ -586,12 +624,18 @@ namespace TeamRadio56.SimHub
                     {
                         if (e.IsNightshift)
                             nsUpdate = true;
+                        else if (DashPane.IsCompanion(e))
+                            compUpdate = true;
                         else
                             otherUpdate = true;
                     }
                 }
-                if (nsUpdate != otherUpdate)
-                    _dashPane.Sub.SelectedItem = nsUpdate ? _dashPane.SubNs : _dashPane.SubOther;
+                // 업데이트가 한쪽에만 있으면 그쪽을 연다 (Nightshift 면 대시보드 쪽)
+                int sides = (nsUpdate ? 1 : 0) + (otherUpdate ? 1 : 0) + (compUpdate ? 1 : 0);
+                if (sides == 1)
+                {
+                    _dashPane.Sub.SelectedItem = nsUpdate ? _dashPane.SubNs : compUpdate ? _dashPane.SubCompanion : _dashPane.SubOther;
+                }
             }
             SelectTab(_dashPane.Tab);
         }
@@ -617,13 +661,15 @@ namespace TeamRadio56.SimHub
 
             var entries = new List<DashEntry>();
             var mozaOnly = new List<MozaEntry>();
-            int nsCount = 0, otherCount = 0;
+            int nsCount = 0, otherCount = 0, compCount = 0;
             if (st.Catalog != null)
             {
                 foreach (DashEntry e in st.Catalog.Entries)
                 {
                     if (e.IsNightshift)
                         nsCount++;
+                    else if (DashPane.IsCompanion(e))
+                        compCount++;
                     else
                         otherCount++;
                     if (pane.Holds(e))
@@ -641,21 +687,28 @@ namespace TeamRadio56.SimHub
                         continue;
                     if (m.IsNightshift && m.Simhub == null)
                         nsCount++;
+                    else if (!m.IsNightshift && m.Simhub == null)
+                    {
+                        if (m.Series == "companion")
+                            compCount++;
+                        else
+                            otherCount++;
+                    }
                     if (pane.Holds(m))
                         mozaOnly.Add(m);
                 }
-                // LED 프로파일 — MOZA 대시처럼 받아 저장만, 카드는 대시 뒤에
+                // LED 프로파일 — MOZA 대시처럼 받아 저장만, LED 탭에
                 foreach (MozaEntry m in st.Catalog.Leds)
-                {
-                    if (m.IsNightshift)
-                        nsCount++;
-                    if (pane.Holds(m))
+                    if (pane.HoldsLed(m))
                         mozaOnly.Add(m);
-                }
             }
             int count = entries.Count + mozaOnly.Count;
-            SetText(pane.NsCount, st.Catalog != null ? nsCount.ToString(CultureInfo.InvariantCulture) : "", NsTheme.Faint);
-            SetText(pane.OtherCount, st.Catalog != null ? otherCount.ToString(CultureInfo.InvariantCulture) : "", NsTheme.Faint);
+            if (!pane.Leds)
+            {
+                SetText(pane.NsCount, st.Catalog != null ? nsCount.ToString(CultureInfo.InvariantCulture) : "", NsTheme.Faint);
+                SetText(pane.OtherCount, st.Catalog != null ? otherCount.ToString(CultureInfo.InvariantCulture) : "", NsTheme.Faint);
+                SetText(pane.CompanionCount, st.Catalog != null ? compCount.ToString(CultureInfo.InvariantCulture) : "", NsTheme.Faint);
+            }
 
             if (!d.TemplatesDirExists)
                 SetText(pane.Status, string.Format(L("dash_no_templates"), d.TemplatesDir), Off);
