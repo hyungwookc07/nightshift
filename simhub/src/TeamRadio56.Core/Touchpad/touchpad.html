@@ -98,6 +98,10 @@
   .cell svg.ic { position: relative; z-index: 1; width: 72%; height: 72%; fill: none; stroke: currentColor;
     stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .cell.square svg.ic { width: auto; height: 84%; }
+  /* 점화: 시동 버튼 바로 옆 세로 네모 (두 줄) — 키 아이콘 + IGN */
+  .cell.tall { grid-row: span 2; }
+  .cell.tall .cap { height: 64%; aspect-ratio: .62; flex-direction: column; gap: 6%; }
+  .cell.tall svg.ic { width: 84%; height: auto; }
   .cell.down svg.ic, .cell.down .legend { filter: drop-shadow(0 0 4px var(--c)); }
   /* 평소에도 알아볼 만큼은 켜 둔다 (백라이트 약하게) */
   .cell .cap { color: color-mix(in srgb, var(--c) 78%, #222); }
@@ -222,7 +226,7 @@
   var COLORS = { orange: "#ff7a00", lime: "#c8f000", yellow: "#ffd400", blue: "#2f7bff", mint: "#3ddcb0",
                  purple: "#a26bff", red: "#ff3b30", grey: "#8a9198" };
   // shape: round 동그란 버튼(라벨은 판에) · square 네모 램프(글씨는 버튼 위) · start 가드 달린 시동 버튼(2×2)
-  var SHAPES = ["round", "square", "start"];
+  var SHAPES = ["round", "square", "tall", "start"];
   // 버튼 안 그림 — 24×24 선 아이콘. 이름 대신 "TC|−" 처럼 쓰면 작은 글 + 큰 글
   var ICONS = {
     pitlim: '<circle cx="12" cy="12" r="9"/><path d="M10 16.5V7.5h3a2.5 2.5 0 0 1 0 5h-3"/>',
@@ -245,10 +249,9 @@
     { label: "LIGHTS", icon: "lights", keys: "Ctrl+Shift+F3", color: "yellow", shape: "square" },
     { label: "FLASH", icon: "flash", keys: "Ctrl+Shift+F4", color: "yellow", shape: "square" },
     { label: "ENGINE START", keys: "Ctrl+Shift+F5", color: "red", shape: "start" },
-    { label: "IGNITION", icon: "ign", keys: "Ctrl+Shift+F6", color: "orange", shape: "round" },
+    { label: "IGN", icon: "ign", keys: "Ctrl+Shift+F6", color: "orange", shape: "tall" },
     { label: "WIPER", icon: "wiper", keys: "Ctrl+Shift+F7", color: "blue", shape: "round" },
     { label: "RADIO", icon: "radio", keys: "Ctrl+Shift+F8", color: "blue", shape: "round" },
-    { label: "RAIN LIGHT", icon: "rain", keys: "Ctrl+Shift+F9", color: "red", shape: "round" },
     { label: "TC|−", keys: "Ctrl+Shift+F10", color: "blue", shape: "round" },
     { label: "TC|+", keys: "Ctrl+Shift+F11", color: "blue", shape: "round" },
     { label: "ABS|−", keys: "Ctrl+Shift+F12", color: "orange", shape: "round" },
@@ -264,7 +267,7 @@
   ];
   var DEFAULTS = { pos: "left", box: 56, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
-  var STORE = "nightshift.touchpad.v5";
+  var STORE = "nightshift.touchpad.v6";
 
   var cfg = load();
   function load() {
@@ -375,13 +378,18 @@
   function cell(label, color, shape, icon) {
     shape = SHAPES.indexOf(shape) >= 0 ? shape : "round";
     var el = document.createElement("div");
-    el.className = "cell " + shape;
+    el.className = "cell " + (shape === "tall" ? "square tall" : shape);
     el.title = label;
     var cap = document.createElement("div");
     cap.className = "cap";
     if (color) cap.style.setProperty("--c", color);
     if (icon && ICONS[icon] && shape !== "start") {
       cap.insertAdjacentHTML("beforeend", '<svg class="ic" viewBox="0 0 24 24">' + ICONS[icon] + "</svg>");
+      if (shape === "tall") {
+        var t = document.createElement("span");
+        t.className = "legend"; t.textContent = label;
+        cap.appendChild(t);
+      }
     } else {
       var leg = document.createElement("span");
       leg.className = "legend";
@@ -415,7 +423,7 @@
     var color = prompt("색 (" + Object.keys(COLORS).join(", ") + ")", cur.color || "grey");
     if (color === null) return;
     color = color.trim().toLowerCase();
-    var shape = prompt("모양 (round 동그라미, square 네모, start 시동 버튼)", cur.shape || "round");
+    var shape = prompt("모양 (round 동그라미, square 네모, tall 세로 네모(두 줄), start 시동 버튼)", cur.shape || "round");
     if (shape === null) return;
     shape = shape.trim().toLowerCase();
     var icon = prompt("아이콘 (" + Object.keys(ICONS).join(", ") + ") — 비우면 글", cur.icon || "");
