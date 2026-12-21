@@ -74,6 +74,26 @@
     box-shadow: 0 0 0 3px #0a0b0c, 0 0 0 6px #2d3136, 0 0 0 7px #0a0b0c, 0 2px 4px 2px rgba(0,0,0,.6),
                 inset 0 3px 8px rgba(0,0,0,.5), 0 0 30px 8px color-mix(in srgb, var(--c) 55%, transparent); }
   .cell small { font-size: 10px; color: var(--amber); }
+  /* 네모 램프 버튼 — 글씨가 버튼 위에 */
+  .cell.square .cap { height: 72%; max-width: 92%; aspect-ratio: 1.25; border-radius: 9px; display: flex;
+    align-items: center; justify-content: center; text-align: center; padding: 4px;
+    background: linear-gradient(color-mix(in srgb, var(--c) 30%, #fff) 0, var(--c) 18%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+    box-shadow: 0 0 0 3px #0a0b0c, 0 0 0 5px #2d3136, 0 0 0 6px #0a0b0c, 0 4px 10px 5px rgba(0,0,0,.6),
+                inset 0 -5px 8px rgba(0,0,0,.45), 0 0 14px 2px color-mix(in srgb, var(--c) 25%, transparent); }
+  .cell.square .cap::after { left: 8%; top: 6%; width: 84%; height: 26%; border-radius: 6px; }
+  .cell.square.down .cap { box-shadow: 0 0 0 3px #0a0b0c, 0 0 0 5px #2d3136, 0 0 0 6px #0a0b0c, 0 2px 4px 2px rgba(0,0,0,.6),
+                inset 0 3px 8px rgba(0,0,0,.45), 0 0 30px 8px color-mix(in srgb, var(--c) 55%, transparent); }
+  .cell .legend { position: relative; z-index: 1; font-size: clamp(11px, 1.9vmin, 17px); font-weight: 800;
+    letter-spacing: .08em; color: rgba(0,0,0,.78); line-height: 1.05; text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+  /* 시동 버튼 — 노랑·검정 가드 링 안의 빨간 버섯 버튼, 두 칸 × 두 줄 */
+  .cell.start { grid-column: span 2; grid-row: span 2; }
+  .cell.start .guard { height: 78%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: repeating-conic-gradient(#ffd400 0 15deg, #111 15deg 30deg);
+    box-shadow: 0 0 0 4px #0a0b0c, 0 0 0 7px #2d3136, 0 6px 16px 6px rgba(0,0,0,.7); }
+  .cell.start .cap { height: 74%; max-width: none; display: flex; align-items: center; justify-content: center; text-align: center;
+    box-shadow: 0 0 0 5px #0a0b0c, 0 0 0 8px #3a3f45, 0 6px 12px 4px rgba(0,0,0,.8),
+                inset 0 -6px 12px rgba(0,0,0,.5), 0 0 22px 4px color-mix(in srgb, var(--c) 30%, transparent); }
+  .cell.start .legend { font-size: clamp(12px, 2.3vmin, 22px); color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   .cell.add .cap { --c: #23272b; border: 2px dashed #3a3f45; }
   body.edit .cell:not(.add) .lab { color: var(--amber); }
   .key { position: relative; background: var(--panel); border: 1.5px solid var(--line); color: var(--ink);
@@ -148,7 +168,7 @@
         <button class="chip" data-v="left">왼쪽</button><button class="chip" data-v="right">오른쪽</button>
         <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
       </div></div>
-    <div class="row"><label>버튼박스 크기</label><input type="range" id="boxSize" min="20" max="60" step="1"></div>
+    <div class="row"><label>버튼박스 크기</label><input type="range" id="boxSize" min="25" max="75" step="1"></div>
     <div class="row"><label>버튼 칸 수 (가로)</label>
       <div class="seg" id="colSeg">
         <button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button>
@@ -162,8 +182,8 @@
     <div class="note">
       레이스 중(차에 타고 달리는 동안)에는 대시, 아닐 때는 터치패드를 띄웁니다. 위 [자동] 칩을 누르면 패드·대시로 고정할 수 있어요.<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). 거기서 대시를 고르면 이 화면 안에서 그대로 보입니다.<br>
-      피트·플래시·무전·MFD·AUX 버튼은 Ctrl+Shift+F1~F8 키를 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
-      [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·이름·색을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
+      피트·플래시·무전·MFD·AUX·시동 버튼은 Ctrl+Shift+F1~F9 키를 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
+      [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·이름·색·모양을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
     <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
@@ -179,26 +199,30 @@
   // 게임 기능 버튼은 다른 데 안 쓰는 Ctrl+Shift+F 키 — 게임 컨트롤 설정에서 이 버튼을 눌러 묶는다
   var COLORS = { orange: "#ff7a00", lime: "#c8f000", yellow: "#ffd400", blue: "#2f7bff", mint: "#3ddcb0",
                  purple: "#a26bff", red: "#ff3b30", grey: "#8a9198" };
+  // shape: round 동그란 버튼(라벨은 판에) · square 네모 램프(글씨는 버튼 위) · start 가드 달린 시동 버튼(2×2)
+  var SHAPES = ["round", "square", "start"];
   var DEFAULT_KEYS = [
-    { label: "PIT LIM", keys: "Ctrl+Shift+F1", color: "orange" },
-    { label: "PIT REQ", keys: "Ctrl+Shift+F2", color: "lime" },
-    { label: "FLASH", keys: "Ctrl+Shift+F3", color: "yellow" },
-    { label: "RADIO", keys: "Ctrl+Shift+F4", color: "blue" },
-    { label: "MFD ◀", keys: "Ctrl+Shift+F5", color: "mint" },
-    { label: "MFD ▶", keys: "Ctrl+Shift+F6", color: "mint" },
-    { label: "AUX 1", keys: "Ctrl+Shift+F7", color: "purple" },
-    { label: "AUX 2", keys: "Ctrl+Shift+F8", color: "purple" },
-    { label: "ALT TAB", keys: "Alt+Tab", color: "grey" },
-    { label: "◀", keys: "Left", color: "grey" },
-    { label: "▲", keys: "Up", color: "grey" },
-    { label: "▶", keys: "Right", color: "grey" },
-    { label: "ESC", keys: "Esc", color: "red" },
-    { label: "▼", keys: "Down", color: "grey" },
-    { label: "ENTER", keys: "Enter", color: "lime" }
+    { label: "PIT LIM", keys: "Ctrl+Shift+F1", color: "orange", shape: "square" },
+    { label: "PIT REQ", keys: "Ctrl+Shift+F2", color: "lime", shape: "square" },
+    { label: "FLASH", keys: "Ctrl+Shift+F3", color: "yellow", shape: "square" },
+    { label: "RADIO", keys: "Ctrl+Shift+F4", color: "blue", shape: "round" },
+    { label: "ENGINE START", keys: "Ctrl+Shift+F9", color: "red", shape: "start" },
+    { label: "MFD ◀", keys: "Ctrl+Shift+F5", color: "mint", shape: "round" },
+    { label: "MFD ▶", keys: "Ctrl+Shift+F6", color: "mint", shape: "round" },
+    { label: "AUX 1", keys: "Ctrl+Shift+F7", color: "purple", shape: "round" },
+    { label: "AUX 2", keys: "Ctrl+Shift+F8", color: "purple", shape: "round" },
+    { label: "ESC", keys: "Esc", color: "red", shape: "square" },
+    { label: "ALT TAB", keys: "Alt+Tab", color: "grey", shape: "square" },
+    { label: "▲", keys: "Up", color: "grey", shape: "round" },
+    { label: "ENTER", keys: "Enter", color: "lime", shape: "square" },
+    { label: "SPACE", keys: "Space", color: "grey", shape: "square" },
+    { label: "◀", keys: "Left", color: "grey", shape: "round" },
+    { label: "▼", keys: "Down", color: "grey", shape: "round" },
+    { label: "▶", keys: "Right", color: "grey", shape: "round" }
   ];
-  var DEFAULTS = { pos: "left", box: 36, cols: 3, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+  var DEFAULTS = { pos: "left", box: 56, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
-  var STORE = "nightshift.touchpad.v2";
+  var STORE = "nightshift.touchpad.v4";
 
   var cfg = load();
   function load() {
@@ -293,28 +317,42 @@
     var box = $("keys");
     box.innerHTML = "";
     cfg.keyList.forEach(function (k, i) {
-      var el = cell(k.label || k.keys, COLORS[k.color] || COLORS.grey);
+      var el = cell(k.label || k.keys, COLORS[k.color] || COLORS.grey, k.shape);
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
       box.appendChild(el);
     });
     if (editing) {
-      var add = cell("+ 추가", null);
+      var add = cell("+ 추가", null, "round");
       add.classList.add("add");
       add.onclick = function () { editKey(-1); };
       box.appendChild(add);
     }
   }
-  function cell(label, color) {
+  function cell(label, color, shape) {
+    shape = SHAPES.indexOf(shape) >= 0 ? shape : "round";
     var el = document.createElement("div");
-    el.className = "cell";
-    var lab = document.createElement("span");
-    lab.className = "lab"; lab.textContent = label;
+    el.className = "cell " + shape;
     var cap = document.createElement("div");
     cap.className = "cap";
     if (color) cap.style.setProperty("--c", color);
-    el.appendChild(lab); el.appendChild(cap);
+    if (shape === "round") {
+      var lab = document.createElement("span");
+      lab.className = "lab"; lab.textContent = label;
+      el.appendChild(lab); el.appendChild(cap);
+    } else {
+      var leg = document.createElement("span");
+      leg.className = "legend"; leg.textContent = label;
+      cap.appendChild(leg);
+      if (shape === "start") {
+        var guard = document.createElement("div");
+        guard.className = "guard"; guard.appendChild(cap);
+        el.appendChild(guard);
+      } else {
+        el.appendChild(cap);
+      }
+    }
     return el;
   }
   function editKey(i) {
@@ -328,7 +366,11 @@
     var color = prompt("색 (" + Object.keys(COLORS).join(", ") + ")", cur.color || "grey");
     if (color === null) return;
     color = color.trim().toLowerCase();
-    var item = { label: label.trim() || keys, keys: keys, color: COLORS[color] ? color : "grey" };
+    var shape = prompt("모양 (round 동그라미, square 네모, start 시동 버튼)", cur.shape || "round");
+    if (shape === null) return;
+    shape = shape.trim().toLowerCase();
+    var item = { label: label.trim() || keys, keys: keys, color: COLORS[color] ? color : "grey",
+                 shape: SHAPES.indexOf(shape) >= 0 ? shape : "round" };
     if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
     save(); renderKeys();
   }
