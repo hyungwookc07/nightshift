@@ -37,7 +37,8 @@
     font-size: 12px; letter-spacing: .06em; padding: 7px 10px; min-width: 44px; text-transform: uppercase; }
   .chip.on { border-color: var(--lime); color: var(--lime); }
   /* 버튼박스 — Nightshift 대시처럼 평면: 검정 칸, 얇은 색 테두리, 색 아이콘. 누르면 색이 꽉 참 */
-  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 14px; background: var(--panel);
+  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 14px; background: linear-gradient(#131518, #0d0e10);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
     clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
   #plate .brand { display: none; }
   #keys { height: 100%; display: grid; gap: 12px; grid-template-columns: repeat(var(--cols, 3), 1fr);
@@ -45,9 +46,15 @@
   .cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .cell .cap { --c: #8a9198; height: 82%; max-width: 90%; aspect-ratio: 1; border-radius: 50%; position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-    color: var(--c); background: var(--ground); border: 2.5px solid var(--c);
-    transition: background .05s, color .05s; }
-  .cell.down .cap { background: var(--c); color: var(--ground); }
+    color: var(--c); border: 2.5px solid var(--c);
+    background: linear-gradient(#1d2024, #0f1113);
+    /* 살짝 떠 있는 키캡: 아래 두께 + 윗면 가는 빛 + 바닥 그림자 */
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -6px 12px rgba(0,0,0,.35),
+                0 4px 0 -1px #050506, 0 7px 10px rgba(0,0,0,.45);
+    transition: background .05s, color .05s, transform .05s, box-shadow .05s; }
+  .cell.down .cap { background: linear-gradient(color-mix(in srgb, var(--c) 92%, #fff), var(--c)); color: var(--ground);
+    transform: translateY(3px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 0 0 #050506, 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
   .cell.square .cap { height: 80%; max-width: 94%; aspect-ratio: 1.3; border-radius: 4px; }
   .cell.tall { grid-row: span 2; }
   .cell.tall .cap { height: 64%; aspect-ratio: .62; gap: 8%; }
@@ -65,7 +72,8 @@
   /* 시동: 두 칸 × 두 줄, 빨강 원 + 바깥 점선 링(가드 자리) */
   .cell.start { grid-column: span 2; grid-row: span 2; }
   .cell.start .guard { height: 82%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    border: 2px dashed color-mix(in srgb, var(--amber) 80%, transparent); }
+    border: 2px dashed color-mix(in srgb, var(--amber) 80%, transparent);
+    background: radial-gradient(circle, #0b0c0d 0 60%, #15171a 100%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
   .cell.start .cap { --c: #ff3b30; height: 80%; max-width: none; border-width: 3px; }
   .cell.start .legend { font-size: clamp(15px, 2.8vmin, 26px); letter-spacing: .14em; }
 
