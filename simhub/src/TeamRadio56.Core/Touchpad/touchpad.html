@@ -36,46 +36,90 @@
   .chip { border: 1.5px solid var(--strong); background: transparent; color: var(--dim); font: inherit;
     font-size: 12px; letter-spacing: .06em; padding: 7px 10px; min-width: 44px; text-transform: uppercase; }
   .chip.on { border-color: var(--lime); color: var(--lime); }
-  /* 버튼박스 — Nightshift 대시처럼 평면: 검정 칸, 얇은 색 테두리, 색 아이콘. 누르면 색이 꽉 참 */
-  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 14px; background: linear-gradient(#131518, #0d0e10);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+  /* 버튼박스 — 실물 느낌: 검정 아노다이징 알루미늄 판(입자·헤어라인·접시 나사), 연마 금속 베젤,
+     베젤과 캡 사이 LED 링(켜지면 빛 번짐), 무광 고무 캡에 실크 인쇄 아이콘(켜지면 백라이트) */
+  :root { --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 26px 24px; border-radius: 10px;
+    background:
+      var(--noise),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px),
+      radial-gradient(120% 80% at 50% 0%, #2a2d31 0%, #1a1c1f 55%, #121315 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 6px rgba(0,0,0,.6),
+                0 0 0 1px #000, 0 10px 30px rgba(0,0,0,.7); }
+  #plate::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 10px;
+    --s: radial-gradient(circle, #1b1c1e 0 1.5px, transparent 2px),
+         linear-gradient(transparent, transparent);
+    background:
+      radial-gradient(circle at 12px 12px, #0c0d0e 0 1.2px, #6e737a 1.8px 3.5px, #2c2f33 4.5px, #050505 5.5px, transparent 6.5px),
+      radial-gradient(circle at calc(100% - 12px) 12px, #0c0d0e 0 1.2px, #6e737a 1.8px 3.5px, #2c2f33 4.5px, #050505 5.5px, transparent 6.5px),
+      radial-gradient(circle at 12px calc(100% - 12px), #0c0d0e 0 1.2px, #6e737a 1.8px 3.5px, #2c2f33 4.5px, #050505 5.5px, transparent 6.5px),
+      radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #0c0d0e 0 1.2px, #6e737a 1.8px 3.5px, #2c2f33 4.5px, #050505 5.5px, transparent 6.5px); }
   #plate .brand { display: none; }
-  #keys { height: 100%; display: grid; gap: 12px; grid-template-columns: repeat(var(--cols, 3), 1fr);
+  #keys { height: 100%; display: grid; gap: 14px; grid-template-columns: repeat(var(--cols, 3), 1fr);
     grid-auto-rows: 1fr; min-height: 0; }
   .cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
-  .cell .cap { --c: #8a9198; height: 82%; max-width: 90%; aspect-ratio: 1; border-radius: 50%; position: relative;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-    color: var(--c); border: 2.5px solid var(--c);
-    background: linear-gradient(#1d2024, #0f1113);
-    /* 살짝 떠 있는 키캡: 아래 두께 + 윗면 가는 빛 + 바닥 그림자 */
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -6px 12px rgba(0,0,0,.35),
-                0 4px 0 -1px #050506, 0 7px 10px rgba(0,0,0,.45);
-    transition: background .05s, color .05s, transform .05s, box-shadow .05s; }
-  .cell.down .cap { background: linear-gradient(color-mix(in srgb, var(--c) 92%, #fff), var(--c)); color: var(--ground);
-    transform: translateY(3px);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 0 0 #050506, 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
-  .cell.square .cap { height: 80%; max-width: 94%; aspect-ratio: 1.3; border-radius: 4px; }
+
+  /* 연마 금속 베젤 (둥근 것은 원뿔 그라데이션으로 돌려 깎은 빛, 네모는 위아래 빛) */
+  .bezel { --c: #8a9198; position: relative; height: 80%; aspect-ratio: 1; border-radius: 50%; padding: 9%;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(255,255,255,.35), transparent 55%),
+      conic-gradient(from 10deg, #7b8087, #e3e6e9 10%, #5d6268 24%, #bfc4c9 37%, #50555b 50%, #d9dce0 62%, #63686e 76%, #c8ccd1 89%, #7b8087);
+    box-shadow: 0 0 0 1px #050505, 0 1px 1px 1px rgba(0,0,0,.9), 0 8px 14px rgba(0,0,0,.65),
+                inset 0 1px 1px rgba(255,255,255,.7), inset 0 -1px 2px rgba(0,0,0,.6); }
+  .cell.square .bezel { aspect-ratio: 1.3; height: 74%; max-width: 94%; border-radius: 9px; padding: 6%;
+    background: linear-gradient(#eceef0 0%, #a7acb2 18%, #6d7278 50%, #8d9298 80%, #c4c8cc 100%); }
+  .cell.tall .bezel { aspect-ratio: .62; height: 62%; border-radius: 9px; padding: 9%;
+    background: linear-gradient(90deg, #6d7278, #d6d9dc 20%, #8b9096 50%, #c2c6ca 80%, #63686e); }
   .cell.tall { grid-row: span 2; }
-  .cell.tall .cap { height: 64%; aspect-ratio: .62; gap: 8%; }
+
+  /* 캡: 무광 고무 돔. 둘레에 LED 링 + 구멍 그늘 */
+  .cell .cap { width: 100%; height: 100%; border-radius: 50%; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    color: #cfd3d6;
+    background: var(--noise), radial-gradient(circle at 50% 30%, #3b3e42 0%, #202225 48%, #0e0f10 100%);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--c) 38%, #0a0a0a),                    /* 꺼진 LED 링 */
+      0 0 0 5px #060606,                                                        /* 구멍 그늘 */
+      inset 0 2px 2px rgba(255,255,255,.10), inset 0 -5px 10px rgba(0,0,0,.75);
+    transition: transform .05s, box-shadow .06s, color .06s; }
+  .cell.square .cap, .cell.tall .cap { border-radius: 6px;
+    background: var(--noise), linear-gradient(#36393d, #1c1e21 55%, #121314); }
+  .cell.tall .cap { gap: 8%; }
+  .cell.down .cap { transform: scale(.97) translateY(1px); color: var(--c);
+    box-shadow:
+      0 0 0 3px var(--c), 0 0 14px 4px color-mix(in srgb, var(--c) 55%, transparent), 0 0 0 5px #060606,
+      inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 18px color-mix(in srgb, var(--c) 22%, transparent); }
+  .cell.down svg.ic, .cell.down .legend { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent)); }
+
   .cell small { position: absolute; bottom: 0; font-size: 10px; color: var(--amber); }
-  .cell .legend { position: relative; font-size: clamp(14px, 2.4vmin, 22px); font-weight: 700; letter-spacing: .1em; line-height: 1.05; }
+  .cell .legend { position: relative; font-size: clamp(14px, 2.5vmin, 23px); font-weight: 700; letter-spacing: .1em; line-height: 1.05; }
   .cell.round .legend { transform: translateY(8%); }
   .cell .legend .sm { display: block; font-size: .72em; letter-spacing: .16em; margin-bottom: .12em; font-weight: 600; }
   .cell .legend .big { display: block; font-size: 2em; line-height: .9; font-weight: 500; }
-  .cell svg.ic { width: 64%; height: 64%; fill: none; stroke: currentColor; stroke-width: 1.8;
+  .cell svg.ic { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 1.8;
     stroke-linecap: round; stroke-linejoin: round; }
-  .cell.square svg.ic { width: auto; height: 76%; }
-  .cell.tall svg.ic { width: 80%; height: auto; }
-  .cell.add .cap { --c: #3a3f45; border-style: dashed; }
-  body.edit .cell:not(.add) .cap { outline: 1.5px dashed var(--amber); outline-offset: 6px; }
-  /* 시동: 두 칸 × 두 줄, 빨강 원 + 바깥 점선 링(가드 자리) */
+  .cell.square svg.ic { width: auto; height: 80%; }
+  .cell.tall svg.ic { width: 76%; height: auto; }
+  .cell.add .bezel { opacity: .5; }
+  body.edit .cell:not(.add) .bezel { outline: 1.5px dashed var(--amber); outline-offset: 6px; }
+
+  /* 시동: 노랑·검정 경고 링 위 크롬 베젤, 광택 빨강 캡 */
   .cell.start { grid-column: span 2; grid-row: span 2; }
-  .cell.start .guard { height: 82%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    border: 2px dashed color-mix(in srgb, var(--amber) 80%, transparent);
-    background: radial-gradient(circle, #0b0c0d 0 60%, #15171a 100%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
-  .cell.start .cap { --c: #ff3b30; height: 80%; max-width: none; border-width: 3px; }
-  .cell.start .legend { font-size: clamp(15px, 2.8vmin, 26px); letter-spacing: .14em; }
+  .cell.start .guard { height: 84%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(circle at 50% 25%, rgba(255,255,255,.18), transparent 60%),
+      radial-gradient(circle, transparent 0 69%, rgba(0,0,0,.55) 70% 72%, transparent 73%),
+      repeating-conic-gradient(#d6a800 0 11.25deg, #141414 11.25deg 22.5deg);
+    box-shadow: 0 0 0 2px #050505, 0 10px 18px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,255,255,.25), inset 0 -3px 6px rgba(0,0,0,.6); }
+  .cell.start .bezel { height: 74%; padding: 7%; }
+  .cell.start .cap { --c: #ff3b30; color: rgba(255,255,255,.9);
+    background: radial-gradient(ellipse 60% 35% at 50% 22%, rgba(255,255,255,.45), transparent 70%),
+                radial-gradient(circle at 50% 40%, #e2271c 0%, #a5130b 60%, #5c0703 100%);
+    box-shadow: 0 0 0 4px #060606, inset 0 -6px 12px rgba(0,0,0,.55), inset 0 2px 2px rgba(255,255,255,.25); }
+  .cell.start.down .cap { background: radial-gradient(ellipse 60% 35% at 50% 22%, rgba(255,255,255,.5), transparent 70%),
+                radial-gradient(circle at 50% 40%, #ff4b3c 0%, #d41d12 60%, #7d0d07 100%);
+    box-shadow: 0 0 0 4px #060606, 0 0 26px 8px rgba(255,60,40,.55), inset 0 -4px 10px rgba(0,0,0,.45); }
+  .cell.start .legend { font-size: clamp(14px, 2.6vmin, 24px); letter-spacing: .14em; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
@@ -352,12 +396,15 @@
       }
       cap.appendChild(leg);
     }
+    var bezel = document.createElement("div");
+    bezel.className = "bezel"; bezel.appendChild(cap);
+    if (color) bezel.style.setProperty("--c", color);
     if (shape === "start") {
       var guard = document.createElement("div");
-      guard.className = "guard"; guard.appendChild(cap);
+      guard.className = "guard"; guard.appendChild(bezel);
       el.appendChild(guard);
     } else {
-      el.appendChild(cap);
+      el.appendChild(bezel);
     }
     return el;
   }
