@@ -277,10 +277,11 @@
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 6, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
-  // 세로 배치 순서: 1줄 피트·라이트·와이퍼·무전 / 2~3줄 IGN·시동 + TC·ABS·BB / 4줄 MAP·MFD·ESC
+  // 세로 배치 순서(6칸): 1~2줄 IGN·시동 + 피트·라이트·와이퍼·무전 / 3~4줄 ± 버튼은 + 위·− 아래 짝, 오른쪽 MFD·ESC
   var ORDER_P = {};
-  ["PIT LIM", "PIT REQ", "LIGHTS", "FLASH", "WIPER", "RADIO", "IGN", "ENGINE START",
-   "TC|−", "TC|+", "BB|−", "ABS|−", "ABS|+", "BB|+", "MAP|−", "MAP|+", "MFD ◀", "MFD OK", "MFD ▶", "ESC"]
+  ["IGN", "ENGINE START", "PIT LIM", "PIT REQ", "LIGHTS", "FLASH", "WIPER", "RADIO",
+   "TC|+", "ABS|+", "BB|+", "MAP|+", "MFD ◀", "MFD ▶",
+   "TC|−", "ABS|−", "BB|−", "MAP|−", "MFD OK", "ESC"]
     .forEach(function (l, i) { ORDER_P[l] = i; });
 
   // 설정은 PC 의 플러그인 설정에 저장한다 (어느 기기로 열어도 같다). 이 기기의 저장소는
