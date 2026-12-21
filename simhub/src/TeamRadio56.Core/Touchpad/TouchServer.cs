@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -35,6 +36,7 @@ namespace TeamRadio56.Core.Touchpad
         private Thread _acceptThread;
         private volatile bool _running;
         private string _stateJson = "{}";
+        private string _config;   // 페이지 설정(버튼박스·감도 등) JSON — 플러그인 설정에 저장
         private byte[] _page;
 
         public TouchServer(ITouchInput input)
@@ -43,6 +45,33 @@ namespace TeamRadio56.Core.Touchpad
         }
 
         public int Port { get; private set; }
+
+        /// <summary>
+        /// 페이지 설정 JSON (버튼 목록, 감도, 배치, 대시 주소). 플러그인이 시작할 때 저장된 값을 넣고,
+        /// 페이지가 바꾸면 <see cref="ConfigChanged"/> 로 알린다. 어느 기기로 열어도 같은 설정이 뜬다.
+        /// </summary>
+        public string Config
+        {
+            get { lock (_gate) return _config; }
+            set { lock (_gate) _config = IsConfigJson(value) ? value : null; }
+        }
+
+        /// <summary>페이지가 설정을 바꿨을 때 (네트워크 스레드에서 불림).</summary>
+        public event Action<string> ConfigChanged;
+
+        /// <summary>설정으로 받을 만한 JSON 인지: 객체 하나, 크기 제한 안.</summary>
+        public static bool IsConfigJson(string json)
+        {
+            if (string.IsNullOrEmpty(json) || json.Length > MaxFrame - 8)
+                return false;
+            string t = json.Trim();
+            return t.StartsWith("{", StringComparison.Ordinal) && t.EndsWith("}", StringComparison.Ordinal);
+        }
+
+        private static string CfgMessage(string config)
+        {
+            return "{\"cfg\":" + (config ?? "null") + "}";
+        }
         public bool Running { get { return _running; } }
         /// <summary>마지막 시작 실패 이유 (포트가 이미 쓰임 등). 잘 돌면 null.</summary>
         public string Error { get; private set; }
@@ -227,13 +256,15 @@ namespace TeamRadio56.Core.Touchpad
                     stream.Write(hs, 0, hs.Length);
                     stream.ReadTimeout = Timeout.Infinite;
                     client = new Client(tcp, stream);
-                    string state;
+                    string state, config;
                     lock (_gate)
                     {
                         _clients.Add(client);
                         state = _stateJson;
+                        config = _config;
                     }
                     FileLog.Info("터치패드 연결: {0}", remote.Address);
+                    client.SendText(CfgMessage(config));
                     client.SendText(state);
                     WsLoop(client);
                     return;
@@ -262,6 +293,26 @@ namespace TeamRadio56.Core.Touchpad
                     ReleaseHeld();
                 }
             }
+        }
+
+        /// <summary>페이지가 보낸 설정: 저장하고(ConfigChanged), 다른 기기에도 알린다.</summary>
+        private void OnConfig(Client from, string json)
+        {
+            if (!IsConfigJson(json))
+                return;
+            Client[] others;
+            lock (_gate)
+            {
+                if (json == _config)
+                    return;
+                _config = json;
+                others = _clients.Where(x => x != from).ToArray();
+            }
+            string msg = CfgMessage(json);
+            foreach (Client o in others)
+                o.SendText(msg);
+            try { ConfigChanged?.Invoke(json); }
+            catch (Exception ex) { FileLog.Warn("터치패드 설정 저장 실패: " + ex.Message); }
         }
 
         /// <summary>연결이 끊겼을 때 눌린 채 남은 버튼을 뗀다 (드래그 중 화면이 꺼진 경우 등).</summary>
@@ -297,8 +348,16 @@ namespace TeamRadio56.Core.Touchpad
                             return;
                         if (fin)
                         {
-                            try { TouchCommands.Apply(text.ToString(), _input); }
-                            catch (Exception ex) { FileLog.Warn("터치패드 입력 실패: " + ex.Message); }
+                            string msg = text.ToString();
+                            if (msg.StartsWith("cfg ", StringComparison.Ordinal))
+                            {
+                                OnConfig(c, msg.Substring(4));
+                            }
+                            else
+                            {
+                                try { TouchCommands.Apply(msg, _input); }
+                                catch (Exception ex) { FileLog.Warn("터치패드 입력 실패: " + ex.Message); }
+                            }
                             text.Clear();
                         }
                         break;

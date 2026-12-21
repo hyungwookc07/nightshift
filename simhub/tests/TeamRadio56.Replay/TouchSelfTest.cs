@@ -117,6 +117,7 @@ namespace TeamRadio56.Replay
                     s.Write(req, 0, req.Length);
                     string head = ReadHead(s);
                     check(head.Contains("101") && head.Contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "WebSocket 핸드셰이크: " + head);
+                    check(ReadText(s) == "{\"cfg\":null}", "연결하자마자 설정(아직 없음)");
                     check(ReadText(s) == "{\"connected\":true,\"race\":false}", "연결하자마자 상태");
                     server.SetState(true, true);
                     check(ReadText(s) == "{\"connected\":true,\"race\":true}", "상태가 바뀌면 푸시");
@@ -131,6 +132,37 @@ namespace TeamRadio56.Replay
                       "WebSocket 명령: " + rec.Joined());
                 WaitFor(() => server.ClientCount == 0);
                 check(server.ClientCount == 0, "끊긴 뒤 연결 수 0");
+
+                // 페이지 설정: 저장(이벤트) + 다음 연결에 그대로
+                string saved = null;
+                server.ConfigChanged += j => saved = j;
+                using (var tcp = new TcpClient("127.0.0.1", port))
+                {
+                    NetworkStream s = tcp.GetStream();
+                    s.ReadTimeout = 3000;
+                    byte[] req = Encoding.ASCII.GetBytes(
+                        "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
+                    s.Write(req, 0, req.Length);
+                    ReadHead(s); ReadText(s); ReadText(s);
+                    SendMasked(s, "cfg {\"box\":40}");
+                    SendMasked(s, "cfg [1]");
+                    WaitFor(() => saved != null);
+                }
+                check(saved == "{\"box\":40}" && server.Config == "{\"box\":40}", "설정 저장: " + saved);
+                using (var tcp = new TcpClient("127.0.0.1", port))
+                {
+                    NetworkStream s = tcp.GetStream();
+                    s.ReadTimeout = 3000;
+                    byte[] req = Encoding.ASCII.GetBytes(
+                        "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
+                    s.Write(req, 0, req.Length);
+                    ReadHead(s);
+                    check(ReadText(s) == "{\"cfg\":{\"box\":40}}", "다음 연결이 저장된 설정을 받음");
+                }
+                check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
+
 
                 // 같은 포트 두 번째 서버는 실패하고 이유를 남긴다
                 var second = new TouchServer(new Recorder());

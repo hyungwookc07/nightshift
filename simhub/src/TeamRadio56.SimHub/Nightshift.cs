@@ -385,6 +385,8 @@ namespace TeamRadio56.SimHub
 
             StatusText = "대기 중";
             AttachOverlayProperties();
+            _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
+            _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
             ApplyTouchpad();
 
             lock (_restartGate)
@@ -775,6 +777,8 @@ namespace TeamRadio56.SimHub
 
         /// <summary>아이패드 터치패드 웹 서버 (설정 화면 터치패드 탭).</summary>
         public TouchServer Touchpad { get { return _touch; } }
+        private volatile bool _touchConfigDirty;
+        private volatile string _touchConfig;
 
         /// <summary>설정(켜기·포트)대로 서버를 켜거나 끈다. 설정 화면이 바꾼 뒤 부른다.</summary>
         public void ApplyTouchpad()
@@ -1123,6 +1127,13 @@ namespace TeamRadio56.SimHub
             // 터치패드 페이지: 차에 타고 달리는 동안은 대시, 아니면 패드
             _touch.SetState(_reader.Connected,
                 _reader.Connected && snap != null && snap.Session != null && snap.Session.InRealtime);
+            if (_touchConfigDirty && Settings != null)
+            {
+                // 페이지가 바꾼 설정은 네트워크 스레드에서 오므로 여기(갱신 루프)에서 저장한다
+                _touchConfigDirty = false;
+                Settings.TouchpadConfig = _touchConfig;
+                SaveSettings();
+            }
 
             if (_reader.Connected != _wasConnected)
             {

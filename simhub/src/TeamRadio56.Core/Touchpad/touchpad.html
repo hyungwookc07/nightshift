@@ -30,7 +30,14 @@
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
 
   /* 버튼박스 */
-  #bar { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  /* 메뉴: 평소엔 숨김. 판의 빈 곳을 2초 누르면(또는 편집 중이면) 판 위쪽에 뜬다 */
+  #bar { display: none; align-items: center; gap: 6px; position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5;
+    padding: 8px; background: rgba(8,9,10,.94); border: 1px solid var(--strong); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  body.menu #bar, body.edit #bar { display: flex; }
+  /* 연결 상태: 판 오른쪽 위 작은 불빛 (빨강 끊김 · 라임 연결) */
+  #led { position: absolute; right: 30px; top: 11px; width: 6px; height: 6px; border-radius: 50%; z-index: 4;
+    background: var(--red); box-shadow: 0 0 6px var(--red); pointer-events: none; }
+  #led.ok { background: var(--lime); box-shadow: 0 0 6px var(--lime); }
   #status { flex: 1; color: var(--dim); font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #status b { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--red); vertical-align: 1px; }
@@ -162,13 +169,13 @@
 <body>
 <div id="app" class="left">
   <div id="box">
-    <div id="bar">
+    <div id="plate"><div id="led"></div><div id="bar">
       <div id="status"><b></b><span>연결 중</span></div>
       <button class="chip" id="modeBtn">자동</button>
       <button class="chip" id="editBtn">편집</button>
       <button class="chip" id="setBtn">설정</button>
-    </div>
-    <div id="plate"><div class="brand">NIGHTSHIFT</div><div id="keys"></div></div>
+      <button class="chip" id="closeBtn">✕</button>
+    </div><div id="keys"></div></div>
   </div>
   <div id="main">
     <div class="layer" id="dashLayer">
@@ -264,15 +271,31 @@
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
 
-  var cfg = load();
-  function load() {
-    var c = {};
-    try { c = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { c = {}; }
+  // 설정은 PC 의 플러그인 설정에 저장한다 (어느 기기로 열어도 같다). 이 기기의 저장소는
+  // 연결 전에 바로 그리기 위한 사본일 뿐 — 연결되면 PC 의 것으로 바꾼다.
+  var cfg = fill(cached());
+  function cached() {
+    try { return JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function fill(c) {
+    c = (c && typeof c === "object") ? c : {};
     for (var k in DEFAULTS) if (!(k in c)) c[k] = DEFAULTS[k];
     if (!Array.isArray(c.keyList)) c.keyList = DEFAULT_KEYS.slice();
     return c;
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
+  function keep() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
+  function save() { keep(); pushCfg(); }
+  function pushCfg() {
+    if (!wsOk || !ws || ws.readyState !== 1) return;   // 연결되면 PC 가 보낸 설정을 받는다
+    flushOut();
+    ws.send("cfg " + JSON.stringify(cfg));
+  }
+  /* PC 가 보낸 설정: 없으면(처음) 이 기기 것을 올리고, 있으면 그것으로 다시 그린다. */
+  function gotCfg(c) {
+    if (c == null) { pushCfg(); return; }
+    cfg = fill(c); keep();
+    renderKeys(); layout(); applyMode();
+  }
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- 연결
@@ -282,7 +305,10 @@
     try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
     ws.onopen = function () { wsOk = true; retry = 500; status(); flushOut(); };
     ws.onmessage = function (e) {
-      try { var s = JSON.parse(e.data); server.connected = !!s.connected; server.race = !!s.race; } catch (x) {}
+      var s = null;
+      try { s = JSON.parse(e.data); } catch (x) { return; }
+      if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
+      server.connected = !!s.connected; server.race = !!s.race;
       status(); applyMode();
     };
     ws.onclose = function () { wsOk = false; status(); later(); };
@@ -305,6 +331,7 @@
   function status() {
     var el = $("status");
     el.className = wsOk ? "ok" : "";
+    $("led").className = wsOk ? "ok" : "";
     el.lastChild.textContent = !wsOk ? "PC 연결 끊김" : server.race ? "레이스 중" : server.connected ? "게임 연결" : "PC 연결됨";
   }
 
@@ -583,7 +610,30 @@
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl;
     layout(); $("sheet").classList.add("open");
   }
-  $("setBtn").onclick = openSheet;
+  $("setBtn").onclick = function () { document.body.classList.remove("menu"); openSheet(); };
+  $("closeBtn").onclick = function () {
+    document.body.classList.remove("menu");
+    if (editing) $("editBtn").onclick();
+  };
+  // 판의 빈 곳(버튼 밖)을 2초 누르면 메뉴
+  (function () {
+    var t = null;
+    function cancel() { if (t) { clearTimeout(t); t = null; } }
+    $("plate").addEventListener("touchstart", function (e) {
+      if (e.target.closest(".cell") || e.target.closest("#bar") || e.touches.length !== 1) return;
+      cancel();
+      t = setTimeout(function () { t = null; document.body.classList.add("menu"); }, 2000);
+    }, { passive: true });
+    ["touchend", "touchcancel", "touchmove"].forEach(function (ev) {
+      $("plate").addEventListener(ev, cancel, { passive: true });
+    });
+    // 마우스(PC 브라우저로 열었을 때)
+    $("plate").addEventListener("mousedown", function (e) {
+      if (e.target.closest(".cell") || e.target.closest("#bar")) return;
+      cancel(); t = setTimeout(function () { t = null; document.body.classList.add("menu"); }, 2000);
+    });
+    $("plate").addEventListener("mouseup", cancel);
+  })();
   $("closeSheet").onclick = function () {
     cfg.dashUrl = $("dashUrl").value.trim();
     save(); $("sheet").classList.remove("open"); applyMode();
