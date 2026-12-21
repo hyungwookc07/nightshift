@@ -39,7 +39,7 @@
   /* 버튼박스 — 실물 느낌: 검정 아노다이징 알루미늄 판(입자·헤어라인·접시 나사), 연마 금속 베젤,
      베젤과 캡 사이 LED 링(켜지면 빛 번짐), 무광 고무 캡에 실크 인쇄 아이콘(켜지면 백라이트) */
   :root { --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 26px 24px; border-radius: 10px;
+  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 26px 16px; border-radius: 10px;
     background:
       var(--noise),
       repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px),
@@ -55,7 +55,7 @@
       radial-gradient(circle at 12px calc(100% - 12px), #0c0d0e 0 1.2px, #6e737a 1.8px 3.5px, #2c2f33 4.5px, #050505 5.5px, transparent 6.5px),
       radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #0c0d0e 0 1.2px, #6e737a 1.8px 3.5px, #2c2f33 4.5px, #050505 5.5px, transparent 6.5px); }
   #plate .brand { display: none; }
-  #keys { height: 100%; display: grid; gap: 14px; grid-template-columns: repeat(var(--cols, 3), 1fr);
+  #keys { height: 100%; display: grid; gap: 14px 6px; grid-template-columns: repeat(var(--cols, 3), 1fr);
     grid-auto-rows: 1fr; min-height: 0; }
   .cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
 
@@ -257,9 +257,9 @@
     { label: "MFD ▶", icon: "next", keys: "Ctrl+Alt+F8", color: "grey", shape: "square" },
     { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" }
   ];
-  var DEFAULTS = { pos: "left", box: 56, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+  var DEFAULTS = { pos: "left", box: 46, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
-  var STORE = "nightshift.touchpad.v6";
+  var STORE = "nightshift.touchpad.v7";
 
   var cfg = load();
   function load() {
