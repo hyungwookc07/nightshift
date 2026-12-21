@@ -91,13 +91,13 @@
       inset 0 3px 0 0 var(--c), inset 0 0 16px 2px color-mix(in srgb, var(--c) 30%, transparent),
       0 0 0 2px #0a0b0c, 0 0 0 4px #3b4046, 0 0 0 5px #121315,
       0 0 20px 3px color-mix(in srgb, var(--c) 40%, transparent); }
-  .cell .legend { position: relative; z-index: 1; font-size: clamp(11px, 1.9vmin, 17px); font-weight: 700;
+  .cell .legend { position: relative; z-index: 1; font-size: clamp(14px, 2.6vmin, 24px); font-weight: 700;
     letter-spacing: .08em; line-height: 1.05; }
   .cell .legend .sm { display: block; font-size: .8em; letter-spacing: .14em; }
-  .cell .legend .big { display: block; font-size: 2.1em; line-height: .9; font-weight: 600; }
-  .cell svg.ic { position: relative; z-index: 1; width: 56%; height: 56%; fill: none; stroke: currentColor;
-    stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .cell.square svg.ic { width: auto; height: 60%; }
+  .cell .legend .big { display: block; font-size: 2.4em; line-height: .9; font-weight: 600; }
+  .cell svg.ic { position: relative; z-index: 1; width: 72%; height: 72%; fill: none; stroke: currentColor;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .cell.square svg.ic { width: auto; height: 84%; }
   .cell.down svg.ic, .cell.down .legend { filter: drop-shadow(0 0 4px var(--c)); }
   /* 평소에도 알아볼 만큼은 켜 둔다 (백라이트 약하게) */
   .cell .cap { color: color-mix(in srgb, var(--c) 78%, #222); }
@@ -118,7 +118,7 @@
   .cell.start.down .cap { color: #fff; transform: scale(.95);
     background: radial-gradient(circle at 50% 38%, #ff4a3d 0, #c4231a 60%, #7d140e 100%);
     box-shadow: 0 0 0 3px #0b0c0d, 0 0 0 6px #474c53, 0 0 0 7px #0b0c0d, 0 0 26px 6px rgba(255,60,40,.5); }
-  .cell.start .legend { font-size: clamp(12px, 2.1vmin, 20px); letter-spacing: .12em; }
+  .cell.start .legend { font-size: clamp(14px, 2.8vmin, 26px); letter-spacing: .12em; }
 
   /* 마우스 버튼 줄 */
   .key { position: relative; background: var(--panel); border: 1.5px solid var(--line); color: var(--ink);
