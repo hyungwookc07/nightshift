@@ -249,7 +249,20 @@
     prev: '<path d="M15 6l-7 6 7 6z" fill="currentColor"/>',
     next: '<path d="M9 6l7 6-7 6z" fill="currentColor"/>',
     ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    rain: '<path d="M8 4v3M12 4v3M16 4v3"/><rect x="5" y="9" width="14" height="10" rx="2"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/>'
+    rain: '<path d="M8 4v3M12 4v3M16 4v3"/><rect x="5" y="9" width="14" height="10" rx="2"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/>',
+    fuel: '<rect x="4.5" y="4.5" width="9" height="15" rx="1.5"/><path d="M6.5 9h5M13.5 8.5l3.5 3v5.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"/>',
+    tyre: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/>',
+    boost: '<path d="M13.5 3L6 13.5h5.5L10.5 21 18 10.5h-5.5z"/>',
+    camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+    mirror: '<rect x="3.5" y="7" width="17" height="8" rx="3"/><path d="M12 15v4M9 19h6"/>',
+    hazard: '<path d="M12 4L3 19.5h18z"/><path d="M12 9.5L8 16.5h8z"/>',
+    mic: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
+    replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/><path d="M10.5 9v6l4.5-3z" fill="currentColor"/>',
+    horn: '<path d="M4 10h3l8-4.5v13L7 14H4z"/><path d="M18 9.5a4 4 0 0 1 0 5"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/>',
+    left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+    right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+    hud: '<rect x="3.5" y="5" width="17" height="12" rx="1.5"/><path d="M7 9h4M7 12.5h7M9 20h6"/>'
   };
   // 게임 기능은 다른 데 안 쓰는 Ctrl+Shift+F1~F12 · Ctrl+Alt+F1~F12 — 게임 컨트롤 설정에서 버튼을 눌러 묶는다
   var DEFAULT_KEYS = [
@@ -277,9 +290,10 @@
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 6, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
-  // 세로 배치 순서(6칸): 1~2줄 IGN·시동 + 피트·라이트·와이퍼·무전 / 3~4줄 ± 버튼은 + 위·− 아래 짝, 오른쪽 MFD·ESC
+  // 세로 배치 순서(6칸): 왼쪽 네 칸 위 IGN·시동·와이퍼·무전, 아래 ± 버튼(+ 위·− 아래 짝) /
+  // 오른쪽 두 칸에 네모 버튼(피트·라이트·MFD·ESC)
   var ORDER_P = {};
-  ["IGN", "ENGINE START", "PIT LIM", "PIT REQ", "LIGHTS", "FLASH", "WIPER", "RADIO",
+  ["IGN", "ENGINE START", "WIPER", "PIT LIM", "PIT REQ", "RADIO", "LIGHTS", "FLASH",
    "TC|+", "ABS|+", "BB|+", "MAP|+", "MFD ◀", "MFD ▶",
    "TC|−", "ABS|−", "BB|−", "MAP|−", "MFD OK", "ESC"]
     .forEach(function (l, i) { ORDER_P[l] = i; });
