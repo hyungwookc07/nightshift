@@ -114,24 +114,21 @@
   .cell.add .bezel { opacity: .5; }
   body.edit .cell:not(.add) .bezel { outline: 1.5px dashed var(--amber); outline-offset: 6px; }
 
-  /* 시동: 대시 눈금처럼 빨간 눈금 링 위 건메탈 베젤, 광택 빨강 캡 */
+  /* 시동: 다른 버튼처럼 무광 검정 캡에 빨간 LED 링과 글자 (Wook 12-22 고름). 누르면 캡까지 빨갛게 켜짐 */
   .cell.start { grid-column: span 2; grid-row: span 2; }
   .cell.start .guard { height: 84%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    background:
-      radial-gradient(circle, #0d0e0f 0 64%, transparent 64.5%),
-      radial-gradient(circle at 50% 25%, rgba(255,255,255,.08), transparent 60%),
-      radial-gradient(circle, transparent 0 69%, rgba(0,0,0,.55) 70% 72%, transparent 73%),
-      repeating-conic-gradient(#ff3b2f 0 4deg, #0d0e0f 4deg 15deg);
-    box-shadow: 0 0 0 2px #050505, 0 10px 18px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,255,255,.25), inset 0 -3px 6px rgba(0,0,0,.6); }
+    background: radial-gradient(circle at 50% 25%, rgba(255,255,255,.06), transparent 60%), #0d0e0f;
+    box-shadow: 0 0 0 2px #050505, 0 10px 18px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,255,255,.18), inset 0 -3px 6px rgba(0,0,0,.6); }
   .cell.start .bezel { height: 74%; padding: 7%; }
-  .cell.start .cap { --c: #ff3b30; color: rgba(255,255,255,.9);
-    background: radial-gradient(ellipse 60% 35% at 50% 22%, rgba(255,255,255,.45), transparent 70%),
-                radial-gradient(circle at 50% 40%, #e2271c 0%, #a5130b 60%, #5c0703 100%);
-    box-shadow: 0 0 0 4px #060606, inset 0 -6px 12px rgba(0,0,0,.55), inset 0 2px 2px rgba(255,255,255,.25); }
-  .cell.start.down .cap { background: radial-gradient(ellipse 60% 35% at 50% 22%, rgba(255,255,255,.5), transparent 70%),
-                radial-gradient(circle at 50% 40%, #ff4b3c 0%, #d41d12 60%, #7d0d07 100%);
-    box-shadow: 0 0 0 4px #060606, 0 0 26px 8px rgba(255,60,40,.55), inset 0 -4px 10px rgba(0,0,0,.45); }
-  .cell.start .legend { font-size: clamp(14px, 2.6vmin, 24px); letter-spacing: .14em; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .cell.start .cap { --c: #ff3b2f; color: #ff5a4f;
+    background: var(--noise), radial-gradient(circle at 50% 30%, #2a2d30 0%, #16181a 50%, #0a0b0c 100%);
+    box-shadow: 0 0 0 4px #ff3b2f, 0 0 14px 4px rgba(255,59,47,.45), 0 0 0 7px #060606,
+                inset 0 2px 2px rgba(255,255,255,.1), inset 0 -6px 12px rgba(0,0,0,.75); }
+  .cell.start.down .cap { color: #fff;
+    background: radial-gradient(circle at 50% 35%, #ff5a4f 0%, #d41d12 60%, #7d0d07 100%);
+    box-shadow: 0 0 0 4px #ff6a5f, 0 0 30px 10px rgba(255,59,47,.6), 0 0 0 7px #060606, inset 0 -4px 10px rgba(0,0,0,.4); }
+  .cell.start .legend { font-size: clamp(14px, 2.6vmin, 24px); letter-spacing: .14em; text-shadow: 0 0 6px rgba(255,59,47,.7); }
+  .cell.start.down .legend { text-shadow: 0 0 8px rgba(255,255,255,.6); }
 
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
