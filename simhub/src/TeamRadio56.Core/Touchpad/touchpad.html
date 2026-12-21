@@ -69,13 +69,6 @@
   .cell.start .cap { --c: #ff3b30; height: 80%; max-width: none; border-width: 3px; }
   .cell.start .legend { font-size: clamp(15px, 2.8vmin, 26px); letter-spacing: .14em; }
 
-  /* 마우스 버튼 줄 */
-  .key { position: relative; background: var(--panel); border: 1.5px solid var(--line); color: var(--ink);
-    display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px;
-    font-size: clamp(13px, 2.2vmin, 22px); letter-spacing: .04em; font-weight: 600;
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); overflow: hidden; }
-  .key small { position: absolute; left: 6px; bottom: 4px; font-size: 10px; color: var(--faint); font-weight: 400; }
-  .key.down { background: #1f2600; border-color: var(--lime); color: var(--lime); }
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
   .layer.hide { visibility: hidden; pointer-events: none; }
