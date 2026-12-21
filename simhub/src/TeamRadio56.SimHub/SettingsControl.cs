@@ -359,7 +359,7 @@ namespace TeamRadio56.SimHub
             box.Children.Add(_touchState);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             buttons.Children.Add(MakeButton(L("btn_touch_open"), () =>
-                OpenFile("http://localhost:" + _plugin.Touchpad.Port + "/")));
+                OpenFile("http://localhost:" + _plugin.Touchpad.Port + "/?setup")));
             box.Children.Add(buttons);
             RefreshTouch();
         }

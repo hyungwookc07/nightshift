@@ -30,10 +30,11 @@
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
 
   /* 버튼박스 */
-  /* 메뉴: 평소엔 숨김. 판의 빈 곳을 2초 누르면(또는 편집 중이면) 판 위쪽에 뜬다 */
+  /* 메뉴: 아이패드에선 없음. PC 에서 설정용으로 열 때(?setup, 플러그인 설정의 버튼)만 판 위쪽에 뜬다 */
   #bar { display: none; align-items: center; gap: 6px; position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5;
     padding: 8px; background: rgba(8,9,10,.94); border: 1px solid var(--strong); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
-  body.menu #bar, body.edit #bar { display: flex; }
+  body.setup #bar { display: flex; }
+  body.setup #plate { padding-top: 72px; }
   /* 연결 상태: 판 오른쪽 위 작은 불빛 (빨강 끊김 · 라임 연결) */
   #led { position: absolute; right: 30px; top: 11px; width: 6px; height: 6px; border-radius: 50%; z-index: 4;
     background: var(--red); box-shadow: 0 0 6px var(--red); pointer-events: none; }
@@ -174,7 +175,6 @@
       <button class="chip" id="modeBtn">자동</button>
       <button class="chip" id="editBtn">편집</button>
       <button class="chip" id="setBtn">설정</button>
-      <button class="chip" id="closeBtn">✕</button>
     </div><div id="keys"></div></div>
   </div>
   <div id="main">
@@ -610,30 +610,10 @@
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl;
     layout(); $("sheet").classList.add("open");
   }
-  $("setBtn").onclick = function () { document.body.classList.remove("menu"); openSheet(); };
-  $("closeBtn").onclick = function () {
-    document.body.classList.remove("menu");
-    if (editing) $("editBtn").onclick();
-  };
-  // 판의 빈 곳(버튼 밖)을 2초 누르면 메뉴
-  (function () {
-    var t = null;
-    function cancel() { if (t) { clearTimeout(t); t = null; } }
-    $("plate").addEventListener("touchstart", function (e) {
-      if (e.target.closest(".cell") || e.target.closest("#bar") || e.touches.length !== 1) return;
-      cancel();
-      t = setTimeout(function () { t = null; document.body.classList.add("menu"); }, 2000);
-    }, { passive: true });
-    ["touchend", "touchcancel", "touchmove"].forEach(function (ev) {
-      $("plate").addEventListener(ev, cancel, { passive: true });
-    });
-    // 마우스(PC 브라우저로 열었을 때)
-    $("plate").addEventListener("mousedown", function (e) {
-      if (e.target.closest(".cell") || e.target.closest("#bar")) return;
-      cancel(); t = setTimeout(function () { t = null; document.body.classList.add("menu"); }, 2000);
-    });
-    $("plate").addEventListener("mouseup", cancel);
-  })();
+  $("setBtn").onclick = openSheet;
+  // 설정은 PC 에서: 플러그인 설정의 [버튼박스 설정 열기] 가 /?setup 으로 연다. 바꾸면 PC 에
+  // 저장되고 열려 있는 아이패드에도 바로 반영된다. 아이패드 화면엔 메뉴가 없다.
+  if (/[?&]setup\b/.test(location.search)) document.body.classList.add("setup");
   $("closeSheet").onclick = function () {
     cfg.dashUrl = $("dashUrl").value.trim();
     save(); $("sheet").classList.remove("open"); applyMode();
