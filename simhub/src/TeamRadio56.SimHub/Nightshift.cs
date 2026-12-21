@@ -41,6 +41,7 @@ using UpdateState = TeamRadio56.Core.Update.UpdateState;
 using DashCatalog = TeamRadio56.Core.Dashboards.DashCatalog;
 using DashController = TeamRadio56.Core.Dashboards.DashController;
 using DashRecords = TeamRadio56.Core.Dashboards.DashRecords;
+using TouchServer = TeamRadio56.Core.Touchpad.TouchServer;
 
 namespace TeamRadio56.SimHub
 {
@@ -68,7 +69,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.24.0-lite";
+        public const string Version = "0.25.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -384,6 +385,9 @@ namespace TeamRadio56.SimHub
 
             StatusText = "대기 중";
             AttachOverlayProperties();
+            _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
+            _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
+            ApplyTouchpad();
 
             lock (_restartGate)
             {
@@ -763,7 +767,33 @@ namespace TeamRadio56.SimHub
                 ClaimVoice(false);
             }
             StopRecording("SimHub 종료");
+            _touch.Stop();
             _reader.Dispose();
+        }
+
+        // -- 터치패드 ------------------------------------------------------
+
+        private readonly TouchServer _touch = new TouchServer(new WinInput());
+
+        /// <summary>아이패드 터치패드 웹 서버 (설정 화면 터치패드 탭).</summary>
+        public TouchServer Touchpad { get { return _touch; } }
+        private volatile bool _touchConfigDirty;
+        private volatile string _touchConfig;
+
+        /// <summary>설정(켜기·포트)대로 서버를 켜거나 끈다. 설정 화면이 바꾼 뒤 부른다.</summary>
+        public void ApplyTouchpad()
+        {
+            PluginSettings s = Settings;
+            bool want = s != null && s.TouchpadEnabled;
+            int port = s != null && s.TouchpadPort > 0 && s.TouchpadPort < 65536 ? s.TouchpadPort : TouchServer.DefaultPort;
+            if (!want)
+            {
+                _touch.Stop();
+                return;
+            }
+            if (_touch.Running && _touch.Port == port)
+                return;
+            _touch.Start(port);
         }
 
         // -- 오버레이 프로퍼티 --------------------------------------------------
@@ -1094,6 +1124,16 @@ namespace TeamRadio56.SimHub
             UpdateOverlay(snap);
             UpdateData(snap);
             Record(snap);
+            // 터치패드 페이지: 차에 타고 달리는 동안은 대시, 아니면 패드
+            _touch.SetState(_reader.Connected,
+                _reader.Connected && snap != null && snap.Session != null && snap.Session.InRealtime);
+            if (_touchConfigDirty && Settings != null)
+            {
+                // 페이지가 바꾼 설정은 네트워크 스레드에서 오므로 여기(갱신 루프)에서 저장한다
+                _touchConfigDirty = false;
+                Settings.TouchpadConfig = _touchConfig;
+                SaveSettings();
+            }
 
             if (_reader.Connected != _wasConnected)
             {

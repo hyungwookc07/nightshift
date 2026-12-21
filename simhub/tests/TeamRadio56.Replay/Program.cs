@@ -91,6 +91,10 @@ namespace TeamRadio56.Replay
                     return IRacingSelfTest.Run();
                 else if (args[i] == "--settings-selftest")
                     return SettingsSelfTest.Run();
+                else if (args[i] == "--touch-selftest")
+                    return TouchSelfTest.Run();
+                else if (args[i] == "--touch-serve")
+                    return TouchSelfTest.Serve(i + 1 < args.Length ? int.Parse(args[i + 1]) : TeamRadio56.Core.Touchpad.TouchServer.DefaultPort);
                 else if (args[i] == "--dash-selftest")
                     return DashSelfTest.Run(i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[i + 1] : null);
                 else if (args[i] == "--data-selftest")
@@ -148,7 +152,7 @@ namespace TeamRadio56.Replay
                     + " | --assemble-check <폴더>"
                     + " | --fuzz-eval <cases.jsonl> [--out f]"
                     + " | --class-check <classes_in.tsv> [--out f]"
-                    + " | --update-selftest | --voice-selftest | --settings-selftest | --iracing-selftest"
+                    + " | --update-selftest | --voice-selftest | --settings-selftest | --touch-selftest | --iracing-selftest"
                     + " | --data-selftest [리플레이 폴더] | --dash-selftest [목록 사본]"
                     + " | --dump-voice-table [--out f] | --pack-state-check <폴더>"
                     + " | --lmu-native-dump <native.bin> [--extended ext.bin] [--out f]"

@@ -266,7 +266,7 @@ SimHub이 켜져 있으면 DLL이 잠기므로 스크립트가 종료를 기다�
 증명·본문 SHA-256)도 멘트 집합이 그대로라 `kokoro-v017`을 그대로 쓰고 게시됐다. 이 버전부터 매 릴리스가
 `kokoro-v017` 팩 zip도 지금 서명으로 다시 검사한다. **v0.20.1**(`0.20.1-lite`, 설정 화면 설명을 ⓘ 툴팁으로,
 [엔진 재시작] 옆 반영 안내)도 멘트 집합이 그대로라 `kokoro-v017`을 그대로 쓰고 게시됐다. **v0.21.0**(`0.21.0-lite`)은
-팀라디오 플러그인을 Nightshift로 바꾼 첫 정식 릴리스다 (팀라디오는 그 안의 모듈, 받기·업데이트 주소는 simrut 사이트의 `/nightshift/`). `0.22.0-lite`는 대시보드 탭에서 기기·해상도별 판을 고르는 기능(대시보드 목록의 `variants`)을 더했다. `0.23.0-lite`는 대시보드 탭에 SimHub LED 프로파일(목록의 `leds`)을 받는 카드를 더했다. `0.24.0-lite`는 Nightshift 대시의 자유 칸(목록의 `slots`·`slot_rects`, 속성 `Nightshift.Slots`)을 카드의 [칸 바꾸기]에서 대시 그림 위 칸을 눌러 고르게 한다.
+팀라디오 플러그인을 Nightshift로 바꾼 첫 정식 릴리스다 (팀라디오는 그 안의 모듈, 받기·업데이트 주소는 simrut 사이트의 `/nightshift/`). `0.22.0-lite`는 대시보드 탭에서 기기·해상도별 판을 고르는 기능(대시보드 목록의 `variants`)을 더했다. `0.23.0-lite`는 대시보드 탭에 SimHub LED 프로파일(목록의 `leds`)을 받는 카드를 더했다. `0.24.0-lite`는 Nightshift 대시의 자유 칸(목록의 `slots`·`slot_rects`, 속성 `Nightshift.Slots`)을 카드의 [칸 바꾸기]에서 대시 그림 위 칸을 눌러 고르게 한다. `0.25.0-lite`는 터치패드 탭을 더했다 — 켜면 플러그인이 작은 웹 서버(기본 포트 8890, `Core/Touchpad/TouchServer.cs`)를 열고, 같은 네트워크의 아이패드 브라우저가 그 주소로 버튼박스(늘 표시) + 터치패드 페이지(`touchpad.html`, 임베디드)를 연다. 오른쪽에는 SimHub 웹 대시(iframe)가 늘 보이고 그 위 투명 층이 터치패드다. 레이스 중(게임 연결 + 실시간)에는 잘못된 클릭을 막으려 터치 층을 끈다. 페이지는 WebSocket 으로 이동·클릭·휠·키 명령을 보내고 플러그인이 SendInput(키는 스캔 코드)으로 넣는다. 사설망·루프백 연결만 받는다. 셀프테스트 `--touch-selftest`, 브라우저 시험용 `--touch-serve [포트]`.
 
 **한 단계로**: `Nightshift.Version`(`Nightshift.cs`) 숫자부와 같은 **`vX.Y.Z` 태그를 main에 있는 커밋에
 push**하거나, **GitHub 화면에서 그 릴리스를 만든다** (Releases → Draft a new release → 새 태그

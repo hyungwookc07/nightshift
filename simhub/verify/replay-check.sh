@@ -304,6 +304,13 @@ if ! "$RUNNER" --settings-selftest; then
     fail=1
 fi
 
+# 아이패드 터치패드 — 명령 해석·키 이름·사설망 판정, 루프백 서버에 페이지 요청과 WebSocket 명령
+echo
+echo "▶ 터치패드 셀프테스트 (명령 · WebSocket 서버)"
+if ! "$RUNNER" --touch-selftest; then
+    fail=1
+fi
+
 # Data 모듈 — 대시용 값(DashData). 만든 스냅샷의 경우들, 그리고 리플레이 전부를 틱마다 넣어
 # 값이 범위 안인지와 아는 리플레이에서 클래스·연료가 실제로 채워지는지. C#만
 echo

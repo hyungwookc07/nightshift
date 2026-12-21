@@ -24,4 +24,9 @@
     <Reference Include="System.Runtime.Serialization" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 아이패드 터치패드 페이지 — TouchServer 가 GET / 에 그대로 낸다 -->
+    <EmbeddedResource Include="Touchpad\touchpad.html" LogicalName="Nightshift.touchpad.html" />
+  </ItemGroup>
+
 </Project>
