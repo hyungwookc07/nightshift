@@ -36,8 +36,46 @@
   .chip { border: 1.5px solid var(--strong); background: transparent; color: var(--dim); font: inherit;
     font-size: 12px; letter-spacing: .06em; padding: 7px 10px; min-width: 44px; text-transform: uppercase; }
   .chip.on { border-color: var(--lime); color: var(--lime); }
-  #keys { flex: 1 1 auto; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols, 3), 1fr);
+  /* 레이스카 버튼박스 — 카본 판 + 모서리 볼트, 판에 찍힌 라벨, 둥근 램프 버튼 */
+  #plate { flex: 1 1 auto; position: relative; min-height: 0; padding: 26px 18px 22px;
+    background-color: #0c0d0e;
+    background-image:
+      linear-gradient(27deg, #121314 5px, transparent 5px), linear-gradient(207deg, #121314 5px, transparent 5px),
+      linear-gradient(27deg, #1a1b1d 5px, transparent 5px), linear-gradient(207deg, #1a1b1d 5px, transparent 5px),
+      linear-gradient(90deg, #141516 10px, transparent 10px),
+      linear-gradient(#161719 25%, #131415 25%, #131415 50%, transparent 50%, transparent 75%, #1b1c1e 75%, #1b1c1e);
+    background-size: 20px 20px;
+    background-position: 0 5px, 10px 0, 0 10px, 10px 5px, 0 0, 0 0;
+    border: 1.5px solid #26292d; border-radius: 14px;
+    box-shadow: inset 0 0 0 1px #000, inset 0 2px 30px rgba(0,0,0,.8); }
+  #plate::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 14px;
+    background:
+      radial-gradient(circle at 13px 13px, #4a4f55 0 2px, #2a2d31 3px 5px, #050505 6px, transparent 7px),
+      radial-gradient(circle at calc(100% - 13px) 13px, #4a4f55 0 2px, #2a2d31 3px 5px, #050505 6px, transparent 7px),
+      radial-gradient(circle at 13px calc(100% - 13px), #4a4f55 0 2px, #2a2d31 3px 5px, #050505 6px, transparent 7px),
+      radial-gradient(circle at calc(100% - 13px) calc(100% - 13px), #4a4f55 0 2px, #2a2d31 3px 5px, #050505 6px, transparent 7px); }
+  #plate .brand { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font-size: 10px;
+    letter-spacing: .4em; color: #4b5157; pointer-events: none; }
+  #keys { height: 100%; display: grid; gap: 6px 10px; grid-template-columns: repeat(var(--cols, 3), 1fr);
     grid-auto-rows: 1fr; min-height: 0; }
+  .cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6%; min-height: 0; }
+  .cell .lab { font-size: clamp(10px, 1.7vmin, 15px); font-weight: 700; letter-spacing: .12em; color: #c9ced2;
+    white-space: nowrap; text-transform: uppercase; text-shadow: 0 1px 0 #000; }
+  .cell .cap { --c: #8a9198; height: 62%; max-width: 86%; aspect-ratio: 1; border-radius: 50%; position: relative;
+    background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 70%, #000) 0 52%, transparent 53%),
+                radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--c) 55%, #fff) 0, var(--c) 35%, color-mix(in srgb, var(--c) 45%, #000) 100%);
+    box-shadow: 0 0 0 3px #0a0b0c, 0 0 0 6px #2d3136, 0 0 0 7px #0a0b0c, 0 4px 10px 6px rgba(0,0,0,.6),
+                inset 0 -4px 8px rgba(0,0,0,.5), 0 0 14px 2px color-mix(in srgb, var(--c) 25%, transparent);
+    filter: brightness(.78) saturate(.9); transition: filter .06s, transform .06s, box-shadow .06s; }
+  .cell .cap::after { content: ""; position: absolute; left: 22%; top: 12%; width: 36%; height: 22%; border-radius: 50%;
+    background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0)); }
+  .cell.down .cap { filter: brightness(1.25) saturate(1.1); transform: scale(.94);
+    box-shadow: 0 0 0 3px #0a0b0c, 0 0 0 6px #2d3136, 0 0 0 7px #0a0b0c, 0 2px 4px 2px rgba(0,0,0,.6),
+                inset 0 3px 8px rgba(0,0,0,.5), 0 0 30px 8px color-mix(in srgb, var(--c) 55%, transparent); }
+  .cell small { font-size: 10px; color: var(--amber); }
+  .cell.add .cap { --c: #23272b; border: 2px dashed #3a3f45; }
+  body.edit .cell:not(.add) .lab { color: var(--amber); }
   .key { position: relative; background: var(--panel); border: 1.5px solid var(--line); color: var(--ink);
     display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px;
     font-size: clamp(13px, 2.2vmin, 22px); letter-spacing: .04em; font-weight: 600;
@@ -89,7 +127,7 @@
       <button class="chip" id="editBtn">편집</button>
       <button class="chip" id="setBtn">설정</button>
     </div>
-    <div id="keys"></div>
+    <div id="plate"><div class="brand">NIGHTSHIFT</div><div id="keys"></div></div>
   </div>
   <div id="main">
     <div class="layer" id="padLayer">
@@ -124,7 +162,8 @@
     <div class="note">
       레이스 중(차에 타고 달리는 동안)에는 대시, 아닐 때는 터치패드를 띄웁니다. 위 [자동] 칩을 누르면 패드·대시로 고정할 수 있어요.<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). 거기서 대시를 고르면 이 화면 안에서 그대로 보입니다.<br>
-      [편집]을 켜고 버튼을 누르면 이름과 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)를 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
+      피트·플래시·무전·MFD·AUX 버튼은 Ctrl+Shift+F1~F8 키를 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
+      [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·이름·색을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
     <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
@@ -137,15 +176,29 @@
 <script>
 (function () {
   "use strict";
+  // 게임 기능 버튼은 다른 데 안 쓰는 Ctrl+Shift+F 키 — 게임 컨트롤 설정에서 이 버튼을 눌러 묶는다
+  var COLORS = { orange: "#ff7a00", lime: "#c8f000", yellow: "#ffd400", blue: "#2f7bff", mint: "#3ddcb0",
+                 purple: "#a26bff", red: "#ff3b30", grey: "#8a9198" };
   var DEFAULT_KEYS = [
-    { label: "ESC", keys: "Esc" }, { label: "ENTER", keys: "Enter" }, { label: "TAB", keys: "Tab" },
-    { label: "SPACE", keys: "Space" }, { label: "↑", keys: "Up" }, { label: "ALT+TAB", keys: "Alt+Tab" },
-    { label: "←", keys: "Left" }, { label: "↓", keys: "Down" }, { label: "→", keys: "Right" },
-    { label: "PG UP", keys: "PageUp" }, { label: "PG DN", keys: "PageDown" }, { label: "WIN", keys: "Win" }
+    { label: "PIT LIM", keys: "Ctrl+Shift+F1", color: "orange" },
+    { label: "PIT REQ", keys: "Ctrl+Shift+F2", color: "lime" },
+    { label: "FLASH", keys: "Ctrl+Shift+F3", color: "yellow" },
+    { label: "RADIO", keys: "Ctrl+Shift+F4", color: "blue" },
+    { label: "MFD ◀", keys: "Ctrl+Shift+F5", color: "mint" },
+    { label: "MFD ▶", keys: "Ctrl+Shift+F6", color: "mint" },
+    { label: "AUX 1", keys: "Ctrl+Shift+F7", color: "purple" },
+    { label: "AUX 2", keys: "Ctrl+Shift+F8", color: "purple" },
+    { label: "ALT TAB", keys: "Alt+Tab", color: "grey" },
+    { label: "◀", keys: "Left", color: "grey" },
+    { label: "▲", keys: "Up", color: "grey" },
+    { label: "▶", keys: "Right", color: "grey" },
+    { label: "ESC", keys: "Esc", color: "red" },
+    { label: "▼", keys: "Down", color: "grey" },
+    { label: "ENTER", keys: "Enter", color: "lime" }
   ];
-  var DEFAULTS = { pos: "left", box: 34, cols: 3, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+  var DEFAULTS = { pos: "left", box: 36, cols: 3, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
-  var STORE = "nightshift.touchpad.v1";
+  var STORE = "nightshift.touchpad.v2";
 
   var cfg = load();
   function load() {
@@ -240,21 +293,29 @@
     var box = $("keys");
     box.innerHTML = "";
     cfg.keyList.forEach(function (k, i) {
-      var el = document.createElement("div");
-      el.className = "key";
-      el.textContent = k.label || k.keys;
+      var el = cell(k.label || k.keys, COLORS[k.color] || COLORS.grey);
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
       box.appendChild(el);
     });
     if (editing) {
-      var add = document.createElement("div");
-      add.className = "key add";
-      add.textContent = "+ 추가";
+      var add = cell("+ 추가", null);
+      add.classList.add("add");
       add.onclick = function () { editKey(-1); };
       box.appendChild(add);
     }
+  }
+  function cell(label, color) {
+    var el = document.createElement("div");
+    el.className = "cell";
+    var lab = document.createElement("span");
+    lab.className = "lab"; lab.textContent = label;
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    if (color) cap.style.setProperty("--c", color);
+    el.appendChild(lab); el.appendChild(cap);
+    return el;
   }
   function editKey(i) {
     var cur = i >= 0 ? cfg.keyList[i] : { label: "", keys: "" };
@@ -264,7 +325,10 @@
     if (!keys) { if (i >= 0) cfg.keyList.splice(i, 1); save(); renderKeys(); return; }
     var label = prompt("버튼 이름", cur.label || keys.toUpperCase());
     if (label === null) return;
-    var item = { label: label.trim() || keys, keys: keys };
+    var color = prompt("색 (" + Object.keys(COLORS).join(", ") + ")", cur.color || "grey");
+    if (color === null) return;
+    color = color.trim().toLowerCase();
+    var item = { label: label.trim() || keys, keys: keys, color: COLORS[color] ? color : "grey" };
     if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
     save(); renderKeys();
   }
