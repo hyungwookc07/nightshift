@@ -1,0 +1,480 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using TeamRadio56.Core.Diagnostics;
+
+namespace TeamRadio56.Core.Touchpad
+{
+    /// <summary>
+    /// 아이패드 터치패드 — 같은 네트워크의 태블릿이 브라우저로 여는 작은 웹 서버.
+    /// <list type="bullet">
+    /// <item>GET / → 페이지(버튼박스 + 터치패드/SimHub 대시, 임베디드 touchpad.html)</item>
+    /// <item>GET /ws → WebSocket. 페이지가 입력 명령(<see cref="TouchCommands"/>)을 보내고,
+    /// 서버는 상태 JSON <c>{"race":true,…}</c> 을 바뀔 때마다 보낸다 (레이스 중이면 대시, 아니면 패드).</item>
+    /// </list>
+    /// HttpListener 는 관리자 권한 없이 LAN 주소로 열 수 없어(URL ACL) TcpListener 로 직접 받는다.
+    /// 마우스·키보드를 움직이는 서버라 사설망·루프백 주소에서 온 연결만 받는다.
+    /// </summary>
+    public sealed class TouchServer : IDisposable
+    {
+        public const int DefaultPort = 8890;
+        private const string WsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+        private const int MaxFrame = 64 * 1024;
+
+        private readonly ITouchInput _input;
+        private readonly object _gate = new object();
+        private readonly List<Client> _clients = new List<Client>();
+        private TcpListener _listener;
+        private Thread _acceptThread;
+        private volatile bool _running;
+        private string _stateJson = "{}";
+        private byte[] _page;
+
+        public TouchServer(ITouchInput input)
+        {
+            _input = input;
+        }
+
+        public int Port { get; private set; }
+        public bool Running { get { return _running; } }
+        /// <summary>마지막 시작 실패 이유 (포트가 이미 쓰임 등). 잘 돌면 null.</summary>
+        public string Error { get; private set; }
+
+        public int ClientCount
+        {
+            get { lock (_gate) return _clients.Count; }
+        }
+
+        public bool Start(int port)
+        {
+            Stop();
+            Error = null;
+            Port = port;
+            try
+            {
+                var l = new TcpListener(IPAddress.Any, port);
+                l.Start();
+                _listener = l;
+            }
+            catch (Exception ex)
+            {
+                Error = ex.Message;
+                FileLog.Warn("터치패드 서버를 못 열었습니다 (포트 " + port + "): " + ex.Message);
+                return false;
+            }
+            _running = true;
+            _acceptThread = new Thread(AcceptLoop) { IsBackground = true, Name = "Nightshift touchpad" };
+            _acceptThread.Start();
+            FileLog.Info("터치패드 서버 시작: 포트 {0} ({1})", port, string.Join(", ", Addresses(port)));
+            return true;
+        }
+
+        public void Stop()
+        {
+            if (!_running && _listener == null)
+                return;
+            _running = false;
+            try { _listener?.Stop(); } catch (Exception) { }
+            _listener = null;
+            Client[] all;
+            lock (_gate)
+            {
+                all = _clients.ToArray();
+                _clients.Clear();
+            }
+            foreach (Client c in all)
+                c.Close();
+            FileLog.Info("터치패드 서버 멈춤");
+        }
+
+        public void Dispose() { Stop(); }
+
+        /// <summary>
+        /// 페이지에 알릴 상태. race: 차에 타고 달리는 중(게임 연결 + 실시간) — 페이지는 이때 대시를 띄운다.
+        /// 바뀌었을 때만 보낸다.
+        /// </summary>
+        public void SetState(bool connected, bool race)
+        {
+            string json = "{\"connected\":" + (connected ? "true" : "false")
+                        + ",\"race\":" + (race ? "true" : "false") + "}";
+            Client[] all;
+            lock (_gate)
+            {
+                if (json == _stateJson)
+                    return;
+                _stateJson = json;
+                all = _clients.ToArray();
+            }
+            foreach (Client c in all)
+                c.SendText(json);
+        }
+
+        /// <summary>이 PC 의 LAN 주소로 만든 페이지 주소들 (설정 화면 표시용).</summary>
+        public static List<string> Addresses(int port)
+        {
+            var list = new List<string>();
+            try
+            {
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up
+                        || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback
+                        || ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel)
+                        continue;
+                    foreach (UnicastIPAddressInformation a in ni.GetIPProperties().UnicastAddresses)
+                    {
+                        if (a.Address.AddressFamily != AddressFamily.InterNetwork)
+                            continue;
+                        byte[] b = a.Address.GetAddressBytes();
+                        if (b[0] == 169 && b[1] == 254)
+                            continue;   // 링크 로컬 — 연결 안 된 어댑터
+                        if (IsPrivate(a.Address))
+                            list.Add("http://" + a.Address + ":" + port + "/");
+                    }
+                }
+            }
+            catch (Exception) { }
+            return list;
+        }
+
+        /// <summary>사설망(10/8 · 172.16/12 · 192.168/16 · 169.254/16 · 100.64/10) 또는 루프백.</summary>
+        public static bool IsPrivate(IPAddress addr)
+        {
+            if (addr == null)
+                return false;
+            if (addr.IsIPv4MappedToIPv6)
+                addr = addr.MapToIPv4();
+            if (IPAddress.IsLoopback(addr))
+                return true;
+            if (addr.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                byte[] v6 = addr.GetAddressBytes();
+                return addr.IsIPv6LinkLocal || (v6[0] & 0xFE) == 0xFC;
+            }
+            byte[] b = addr.GetAddressBytes();
+            return b[0] == 10
+                || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
+                || (b[0] == 192 && b[1] == 168)
+                || (b[0] == 169 && b[1] == 254)
+                || (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
+        }
+
+        private void AcceptLoop()
+        {
+            while (_running)
+            {
+                TcpClient tcp;
+                try
+                {
+                    tcp = _listener.AcceptTcpClient();
+                }
+                catch (Exception)
+                {
+                    if (!_running)
+                        return;
+                    Thread.Sleep(200);
+                    continue;
+                }
+                var t = new Thread(() => Serve(tcp)) { IsBackground = true, Name = "Nightshift touchpad client" };
+                t.Start();
+            }
+        }
+
+        private void Serve(TcpClient tcp)
+        {
+            Client client = null;
+            try
+            {
+                var remote = tcp.Client.RemoteEndPoint as IPEndPoint;
+                if (remote == null || !IsPrivate(remote.Address))
+                {
+                    tcp.Close();
+                    return;
+                }
+                tcp.NoDelay = true;
+                NetworkStream stream = tcp.GetStream();
+                stream.ReadTimeout = 10000;
+                Dictionary<string, string> headers;
+                string path = ReadRequest(stream, out headers);
+                if (path == null)
+                {
+                    tcp.Close();
+                    return;
+                }
+                string upgrade;
+                if (path == "/ws" && headers.TryGetValue("upgrade", out upgrade)
+                    && upgrade.Equals("websocket", StringComparison.OrdinalIgnoreCase))
+                {
+                    string key;
+                    if (!headers.TryGetValue("sec-websocket-key", out key))
+                    {
+                        Respond(stream, "400 Bad Request", "text/plain", Encoding.UTF8.GetBytes("bad request"));
+                        tcp.Close();
+                        return;
+                    }
+                    string accept = Convert.ToBase64String(
+                        SHA1.Create().ComputeHash(Encoding.ASCII.GetBytes(key.Trim() + WsGuid)));
+                    byte[] hs = Encoding.ASCII.GetBytes(
+                        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        + "Sec-WebSocket-Accept: " + accept + "\r\n\r\n");
+                    stream.Write(hs, 0, hs.Length);
+                    stream.ReadTimeout = Timeout.Infinite;
+                    client = new Client(tcp, stream);
+                    string state;
+                    lock (_gate)
+                    {
+                        _clients.Add(client);
+                        state = _stateJson;
+                    }
+                    FileLog.Info("터치패드 연결: {0}", remote.Address);
+                    client.SendText(state);
+                    WsLoop(client);
+                    return;
+                }
+                if (path == "/" || path.StartsWith("/?", StringComparison.Ordinal) || path == "/index.html")
+                {
+                    Respond(stream, "200 OK", "text/html; charset=utf-8", Page());
+                }
+                else
+                {
+                    Respond(stream, "404 Not Found", "text/plain", Encoding.UTF8.GetBytes("not found"));
+                }
+                tcp.Close();
+            }
+            catch (Exception)
+            {
+                try { tcp.Close(); } catch (Exception) { }
+            }
+            finally
+            {
+                if (client != null)
+                {
+                    lock (_gate)
+                        _clients.Remove(client);
+                    client.Close();
+                    ReleaseHeld();
+                }
+            }
+        }
+
+        /// <summary>연결이 끊겼을 때 눌린 채 남은 버튼을 뗀다 (드래그 중 화면이 꺼진 경우 등).</summary>
+        private void ReleaseHeld()
+        {
+            if (ClientCount > 0)
+                return;
+            try
+            {
+                _input.Button('l', false);
+                _input.Button('r', false);
+                _input.Button('m', false);
+            }
+            catch (Exception) { }
+        }
+
+        private void WsLoop(Client c)
+        {
+            var text = new StringBuilder();
+            while (_running)
+            {
+                int opcode;
+                bool fin;
+                byte[] payload = ReadFrame(c.Stream, out opcode, out fin);
+                if (payload == null)
+                    return;
+                switch (opcode)
+                {
+                    case 0x1:   // text
+                    case 0x0:   // continuation
+                        text.Append(Encoding.UTF8.GetString(payload));
+                        if (text.Length > MaxFrame)
+                            return;
+                        if (fin)
+                        {
+                            try { TouchCommands.Apply(text.ToString(), _input); }
+                            catch (Exception ex) { FileLog.Warn("터치패드 입력 실패: " + ex.Message); }
+                            text.Clear();
+                        }
+                        break;
+                    case 0x8:   // close
+                        c.SendFrame(0x8, new byte[0]);
+                        return;
+                    case 0x9:   // ping
+                        c.SendFrame(0xA, payload);
+                        break;
+                }
+            }
+        }
+
+        private static byte[] ReadFrame(Stream s, out int opcode, out bool fin)
+        {
+            opcode = -1;
+            fin = false;
+            byte[] h = ReadExact(s, 2);
+            if (h == null)
+                return null;
+            fin = (h[0] & 0x80) != 0;
+            opcode = h[0] & 0x0F;
+            bool masked = (h[1] & 0x80) != 0;
+            long len = h[1] & 0x7F;
+            if (len == 126)
+            {
+                byte[] e = ReadExact(s, 2);
+                if (e == null) return null;
+                len = (e[0] << 8) | e[1];
+            }
+            else if (len == 127)
+            {
+                byte[] e = ReadExact(s, 8);
+                if (e == null) return null;
+                len = 0;
+                for (int i = 0; i < 8; i++)
+                    len = (len << 8) | e[i];
+            }
+            if (len < 0 || len > MaxFrame)
+                return null;
+            byte[] mask = masked ? ReadExact(s, 4) : null;
+            if (masked && mask == null)
+                return null;
+            byte[] data = len == 0 ? new byte[0] : ReadExact(s, (int)len);
+            if (data == null)
+                return null;
+            if (mask != null)
+                for (int i = 0; i < data.Length; i++)
+                    data[i] ^= mask[i & 3];
+            return data;
+        }
+
+        private static byte[] ReadExact(Stream s, int n)
+        {
+            var buf = new byte[n];
+            int got = 0;
+            while (got < n)
+            {
+                int r = s.Read(buf, got, n - got);
+                if (r <= 0)
+                    return null;
+                got += r;
+            }
+            return buf;
+        }
+
+        /// <summary>요청 줄과 헤더를 읽는다. 경로(쿼리 포함) 또는 null. 헤더 이름은 소문자.</summary>
+        private static string ReadRequest(Stream s, out Dictionary<string, string> headers)
+        {
+            headers = new Dictionary<string, string>();
+            var sb = new StringBuilder();
+            var one = new byte[1];
+            while (sb.Length < 8192)
+            {
+                int r = s.Read(one, 0, 1);
+                if (r <= 0)
+                    return null;
+                sb.Append((char)one[0]);
+                if (sb.Length >= 4 && sb[sb.Length - 1] == '\n' && sb[sb.Length - 2] == '\r'
+                    && sb[sb.Length - 3] == '\n' && sb[sb.Length - 4] == '\r')
+                    break;
+            }
+            string[] lines = sb.ToString().Split(new[] { "\r\n" }, StringSplitOptions.None);
+            string[] first = lines[0].Split(' ');
+            if (first.Length < 2 || first[0] != "GET")
+                return null;
+            for (int i = 1; i < lines.Length; i++)
+            {
+                int colon = lines[i].IndexOf(':');
+                if (colon > 0)
+                    headers[lines[i].Substring(0, colon).Trim().ToLowerInvariant()] = lines[i].Substring(colon + 1).Trim();
+            }
+            return first[1];
+        }
+
+        private static void Respond(Stream s, string status, string type, byte[] body)
+        {
+            byte[] head = Encoding.ASCII.GetBytes(
+                "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length
+                + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
+            s.Write(head, 0, head.Length);
+            s.Write(body, 0, body.Length);
+            s.Flush();
+        }
+
+        private byte[] Page()
+        {
+            if (_page != null)
+                return _page;
+            byte[] page = LoadPage();
+            _page = page ?? Encoding.UTF8.GetBytes("<!doctype html><p>touchpad.html missing</p>");
+            return _page;
+        }
+
+        /// <summary>임베디드 touchpad.html (테스트도 읽는다).</summary>
+        public static byte[] LoadPage()
+        {
+            Assembly asm = typeof(TouchServer).Assembly;
+            using (Stream st = asm.GetManifestResourceStream("Nightshift.touchpad.html"))
+            {
+                if (st == null)
+                    return null;
+                var ms = new MemoryStream();
+                st.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+
+        private sealed class Client
+        {
+            private readonly TcpClient _tcp;
+            private readonly object _send = new object();
+            public readonly NetworkStream Stream;
+
+            public Client(TcpClient tcp, NetworkStream stream)
+            {
+                _tcp = tcp;
+                Stream = stream;
+            }
+
+            public void SendText(string text)
+            {
+                SendFrame(0x1, Encoding.UTF8.GetBytes(text));
+            }
+
+            public void SendFrame(int opcode, byte[] payload)
+            {
+                try
+                {
+                    var ms = new MemoryStream();
+                    ms.WriteByte((byte)(0x80 | opcode));
+                    if (payload.Length < 126)
+                    {
+                        ms.WriteByte((byte)payload.Length);
+                    }
+                    else
+                    {
+                        ms.WriteByte(126);
+                        ms.WriteByte((byte)(payload.Length >> 8));
+                        ms.WriteByte((byte)payload.Length);
+                    }
+                    ms.Write(payload, 0, payload.Length);
+                    byte[] frame = ms.ToArray();
+                    lock (_send)
+                        Stream.Write(frame, 0, frame.Length);
+                }
+                catch (Exception)
+                {
+                    Close();
+                }
+            }
+
+            public void Close()
+            {
+                try { _tcp.Close(); } catch (Exception) { }
+            }
+        }
+    }
+}

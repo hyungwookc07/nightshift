@@ -298,6 +298,7 @@ namespace TeamRadio56.SimHub
             tabs.Items.Add(_ledPane.Tab);
             _dataTab = Tab(L("tab_data"), BuildDataTab);
             tabs.Items.Add(_dataTab);
+            tabs.Items.Add(Tab(L("tab_touch"), BuildTouchTab));
             _radioTab = Tab(L("tab_radio"), BuildRadioTab);
             tabs.Items.Add(_radioTab);
             _updTab = Tab(L("tab_update"), BuildUpdate);
@@ -323,6 +324,64 @@ namespace TeamRadio56.SimHub
             Content = ground;
             if (IsLoaded)
                 Refresh();   // 새 상태 표시가 다음 타이머 틱까지 비어 있지 않게
+        }
+
+        // -- 터치패드 --------------------------------------------------------
+        private TextBlock _touchState;
+
+        /// <summary>
+        /// 터치패드 탭 — 같은 네트워크의 아이패드 브라우저로 여는 페이지(버튼박스 + 터치패드, 레이스 중엔
+        /// SimHub 대시). 켜기·포트와 페이지 주소.
+        /// </summary>
+        private void BuildTouchTab(StackPanel root)
+        {
+            StackPanel box = Section(root, L("sec_touch"));
+            Row(box, L("row_touch_on"), MakeCheck(S.TouchpadEnabled, v =>
+            {
+                S.TouchpadEnabled = v;
+                _plugin.ApplyTouchpad();
+                RefreshTouch();
+            }), L("hint_touch_on"));
+            Row(box, L("row_touch_port"), MakeText(S.TouchpadPort.ToString(), v =>
+            {
+                int port;
+                if (int.TryParse(v.Trim(), out port) && port > 0 && port < 65536)
+                    S.TouchpadPort = port;
+                _plugin.ApplyTouchpad();
+                RefreshTouch();
+            }), L("hint_touch_port"));
+            _touchState = new TextBlock
+            {
+                Foreground = Dim,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 10, 0, 10),
+            };
+            box.Children.Add(_touchState);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(MakeButton(L("btn_touch_open"), () =>
+                OpenFile("http://localhost:" + _plugin.Touchpad.Port + "/")));
+            box.Children.Add(buttons);
+            RefreshTouch();
+        }
+
+        private void RefreshTouch()
+        {
+            if (_touchState == null)
+                return;
+            TeamRadio56.Core.Touchpad.TouchServer t = _plugin.Touchpad;
+            if (!S.TouchpadEnabled)
+            {
+                SetText(_touchState, L("touch_off"), Dim);
+                return;
+            }
+            if (!t.Running)
+            {
+                SetText(_touchState, string.Format(L("touch_error"), t.Error ?? ""), Off);
+                return;
+            }
+            var urls = TeamRadio56.Core.Touchpad.TouchServer.Addresses(t.Port);
+            string list = urls.Count > 0 ? string.Join("\n", urls) : L("touch_no_lan");
+            SetText(_touchState, string.Format(L("touch_running"), list, t.ClientCount), Fg);
         }
 
         private void SelectTab(TabItem tab)
@@ -2058,6 +2117,7 @@ namespace TeamRadio56.SimHub
         {
             try
             {
+                RefreshTouch();
                 bool connected = _plugin.IsConnected;
                 bool iracing = _plugin.TelemetrySourceActive
                                == TeamRadio56.Core.Telemetry.TelemetrySourceKind.IRacing;

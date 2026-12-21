@@ -85,6 +85,14 @@ namespace TeamRadio56.Core.Config
         /// </summary>
         public string Slots { get; set; } = "";
 
+        // -- 터치패드 ----------------------------------------------------
+        /// <summary>
+        /// 아이패드 터치패드 웹 서버 (같은 네트워크의 태블릿 브라우저로 PC 마우스·키를 조작).
+        /// 켜면 Windows 방화벽이 처음 한 번 묻는다. 기본은 꺼짐 — LAN 에서 마우스를 움직이는 서버라서.
+        /// </summary>
+        public bool TouchpadEnabled { get; set; } = false;
+        public int TouchpadPort { get; set; } = 8890;
+
         /// <summary>수다스러움 프리셋 → 쿨다운 배율 (클수록 조용).</summary>
         public double CooldownScale
         {

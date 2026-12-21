@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nightshift">
+<title>Nightshift 터치패드</title>
+<style>
+  :root {
+    --ground: #08090a; --panel: #101214; --hover: #171a1d; --line: #22262a; --strong: #3a3f45;
+    --ink: #f2f4f5; --dim: #9aa1a7; --faint: #5e656b; --lime: #c8f000; --amber: #ffb000; --red: #ff5247;
+    --gap: 8px; --box: 34%;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--ground); color: var(--ink);
+    font: 15px/1.3 "Bahnschrift", "D-DIN", -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; overscroll-behavior: none; }
+  #app { position: fixed; inset: 0; display: flex; gap: var(--gap);
+    padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
+             max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left)); }
+  #app.left { flex-direction: row; } #app.right { flex-direction: row-reverse; }
+  #app.top { flex-direction: column; } #app.bottom { flex-direction: column-reverse; }
+  #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
+  #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
+
+  /* 버튼박스 */
+  #bar { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  #status { flex: 1; color: var(--dim); font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #status b { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--red); vertical-align: 1px; }
+  #status.ok b { background: var(--lime); }
+  .chip { border: 1.5px solid var(--strong); background: transparent; color: var(--dim); font: inherit;
+    font-size: 12px; letter-spacing: .06em; padding: 7px 10px; min-width: 44px; text-transform: uppercase; }
+  .chip.on { border-color: var(--lime); color: var(--lime); }
+  #keys { flex: 1 1 auto; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols, 3), 1fr);
+    grid-auto-rows: 1fr; min-height: 0; }
+  .key { position: relative; background: var(--panel); border: 1.5px solid var(--line); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px;
+    font-size: clamp(13px, 2.2vmin, 22px); letter-spacing: .04em; font-weight: 600;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); overflow: hidden; }
+  .key small { position: absolute; left: 6px; bottom: 4px; font-size: 10px; color: var(--faint); font-weight: 400; }
+  .key.down { background: #1f2600; border-color: var(--lime); color: var(--lime); }
+  .key.add { color: var(--faint); border-style: dashed; }
+  body.edit .key:not(.add) { border-color: var(--amber); }
+
+  /* 터치패드 · 대시 */
+  .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .layer.hide { visibility: hidden; pointer-events: none; }
+  #pad { flex: 1 1 auto; position: relative; background: var(--panel); border: 1.5px solid var(--line);
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+  #pad.active { border-color: var(--strong); }
+  #pad .hint { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center;
+    color: var(--faint); font-size: 13px; letter-spacing: .05em; line-height: 1.8; pointer-events: none; }
+  #pad .dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--lime);
+    border-radius: 50%; opacity: .5; pointer-events: none; }
+  #btns { flex: 0 0 64px; display: flex; gap: var(--gap); }
+  #btns .key { flex: 1; font-size: 13px; color: var(--dim); }
+  #dash { width: 100%; height: 100%; border: 0; background: #000; }
+  #dashbox { flex: 1; position: relative; }
+  #dashempty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--faint); font-size: 13px; text-align: center; padding: 20px; }
+
+  /* 설정 */
+  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; }
+  #sheet.open { display: flex; }
+  #sheet .card { background: var(--panel); border: 1.5px solid var(--strong); width: min(520px, 92vw);
+    max-height: 90vh; overflow: auto; padding: 18px 20px; touch-action: pan-y; }
+  #sheet h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .1em; color: var(--lime); text-transform: uppercase; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .row label { color: var(--dim); font-size: 13px; }
+  .row input[type=text] { flex: 1; min-width: 0; background: var(--ground); color: var(--ink); border: 1px solid var(--strong);
+    padding: 7px 8px; font: inherit; font-size: 14px; -webkit-user-select: text; user-select: text; }
+  .row input[type=range] { flex: 1; accent-color: var(--lime); }
+  .seg { display: flex; gap: 4px; }
+  .seg .chip { min-width: 0; }
+  .note { color: var(--faint); font-size: 12px; margin-top: 12px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="app" class="left">
+  <div id="box">
+    <div id="bar">
+      <div id="status"><b></b><span>연결 중</span></div>
+      <button class="chip" id="modeBtn">자동</button>
+      <button class="chip" id="editBtn">편집</button>
+      <button class="chip" id="setBtn">설정</button>
+    </div>
+    <div id="keys"></div>
+  </div>
+  <div id="main">
+    <div class="layer" id="padLayer">
+      <div id="pad"><div class="hint">한 손가락 이동 · 탭 클릭 · 두 손가락 탭 오른쪽 클릭<br>두 손가락 끌기 스크롤 · 탭 후 바로 끌기 드래그</div></div>
+      <div id="btns"><div class="key" data-mouse="l">왼쪽</div><div class="key" data-mouse="m">가운데</div><div class="key" data-mouse="r">오른쪽</div></div>
+    </div>
+    <div class="layer hide" id="dashLayer">
+      <div id="dashbox"><div id="dashempty">설정에서 SimHub 대시 주소를 넣으세요</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="sheet">
+  <div class="card">
+    <h2>설정</h2>
+    <div class="row"><label>버튼박스 위치</label>
+      <div class="seg" id="posSeg">
+        <button class="chip" data-v="left">왼쪽</button><button class="chip" data-v="right">오른쪽</button>
+        <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
+      </div></div>
+    <div class="row"><label>버튼박스 크기</label><input type="range" id="boxSize" min="20" max="60" step="1"></div>
+    <div class="row"><label>버튼 칸 수 (가로)</label>
+      <div class="seg" id="colSeg">
+        <button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button>
+      </div></div>
+    <div class="row"><label>커서 속도</label><input type="range" id="sens" min="0.5" max="4" step="0.1"></div>
+    <div class="row"><label>가속</label><input type="range" id="accel" min="0" max="3" step="0.1"></div>
+    <div class="row"><label>스크롤 속도</label><input type="range" id="scroll" min="1" max="12" step="0.5"></div>
+    <div class="row"><label>자연스러운 스크롤</label>
+      <div class="seg" id="natSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
+    <div class="row"><label>SimHub 대시 주소</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="note">
+      레이스 중(차에 타고 달리는 동안)에는 대시, 아닐 때는 터치패드를 띄웁니다. 위 [자동] 칩을 누르면 패드·대시로 고정할 수 있어요.<br>
+      대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). 거기서 대시를 고르면 이 화면 안에서 그대로 보입니다.<br>
+      [편집]을 켜고 버튼을 누르면 이름과 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)를 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
+      Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
+    </div>
+    <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
+      <button class="chip" id="resetKeys">버튼 초기화</button>
+      <button class="chip on" id="closeSheet">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DEFAULT_KEYS = [
+    { label: "ESC", keys: "Esc" }, { label: "ENTER", keys: "Enter" }, { label: "TAB", keys: "Tab" },
+    { label: "SPACE", keys: "Space" }, { label: "↑", keys: "Up" }, { label: "ALT+TAB", keys: "Alt+Tab" },
+    { label: "←", keys: "Left" }, { label: "↓", keys: "Down" }, { label: "→", keys: "Right" },
+    { label: "PG UP", keys: "PageUp" }, { label: "PG DN", keys: "PageDown" }, { label: "WIN", keys: "Win" }
+  ];
+  var DEFAULTS = { pos: "left", box: 34, cols: 3, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+                   mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
+  var STORE = "nightshift.touchpad.v1";
+
+  var cfg = load();
+  function load() {
+    var c = {};
+    try { c = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { c = {}; }
+    for (var k in DEFAULTS) if (!(k in c)) c[k] = DEFAULTS[k];
+    if (!Array.isArray(c.keyList)) c.keyList = DEFAULT_KEYS.slice();
+    return c;
+  }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------------------------------------------------------------- 연결
+  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false };
+  var outbox = [];
+  function connect() {
+    try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
+    ws.onopen = function () { wsOk = true; retry = 500; status(); flushOut(); };
+    ws.onmessage = function (e) {
+      try { var s = JSON.parse(e.data); server.connected = !!s.connected; server.race = !!s.race; } catch (x) {}
+      status(); applyMode();
+    };
+    ws.onclose = function () { wsOk = false; status(); later(); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  }
+  function later() { setTimeout(connect, retry); retry = Math.min(retry * 2, 5000); }
+  function send(line) { outbox.push(line); }
+  function flushOut() {
+    if (!outbox.length || !wsOk || !ws || ws.readyState !== 1) return;
+    ws.send(outbox.join("\n"));
+    outbox.length = 0;
+  }
+  // 버튼·키는 바로 (프레임을 기다리면 짧은 탭이 누름·뗌 한 묶음으로 간다 — 그래도 순서는 지켜짐)
+  function sendNow(line) { send(line); flushOut(); }
+  setInterval(function () { if (wsOk) sendNow("p"); }, 15000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && (!ws || ws.readyState > 1)) connect();
+  });
+
+  function status() {
+    var el = $("status");
+    el.className = wsOk ? "ok" : "";
+    el.lastChild.textContent = !wsOk ? "PC 연결 끊김" : server.race ? "레이스 중" : server.connected ? "게임 연결" : "PC 연결됨";
+  }
+
+  // ---------------------------------------------------------------- 배치
+  function layout() {
+    var app = $("app");
+    app.className = cfg.pos;
+    document.documentElement.style.setProperty("--box", cfg.box + "%");
+    document.documentElement.style.setProperty("--cols", cfg.cols);
+    seg("posSeg", cfg.pos); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
+  }
+  function seg(id, v) {
+    var b = $(id).querySelectorAll("button");
+    for (var i = 0; i < b.length; i++) b[i].classList.toggle("on", b[i].getAttribute("data-v") === v);
+  }
+
+  // 패드 ↔ 대시. 자동: 레이스 중이면 대시
+  var MODES = ["auto", "pad", "dash"], MODE_LABEL = { auto: "자동", pad: "패드", dash: "대시" };
+  var iframe = null;
+  function applyMode() {
+    var showDash = cfg.mode === "dash" || (cfg.mode === "auto" && server.race);
+    if (showDash) ensureDash();
+    $("dashLayer").classList.toggle("hide", !showDash);
+    $("padLayer").classList.toggle("hide", showDash);
+    $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (showDash ? "·대시" : "·패드") : "");
+    $("modeBtn").classList.toggle("on", cfg.mode !== "auto");
+    if (showDash) releaseAll();
+  }
+  // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
+  function ensureDash() {
+    var url = (cfg.dashUrl || "").trim();
+    $("dashempty").style.display = url ? "none" : "";
+    if (!url) { if (iframe) { iframe.remove(); iframe = null; } return; }
+    if (iframe && iframe.getAttribute("data-url") === url) return;
+    if (iframe) iframe.remove();
+    iframe = document.createElement("iframe");
+    iframe.id = "dash";
+    iframe.setAttribute("data-url", url);
+    iframe.src = url;
+    $("dashbox").appendChild(iframe);
+  }
+  $("modeBtn").onclick = function () {
+    cfg.mode = MODES[(MODES.indexOf(cfg.mode) + 1) % MODES.length];
+    save(); applyMode();
+  };
+
+  // ---------------------------------------------------------------- 버튼박스
+  var editing = false;
+  function renderKeys() {
+    var box = $("keys");
+    box.innerHTML = "";
+    cfg.keyList.forEach(function (k, i) {
+      var el = document.createElement("div");
+      el.className = "key";
+      el.textContent = k.label || k.keys;
+      if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
+      hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
+               function () { if (!editing) sendNow("k u " + k.keys); });
+      box.appendChild(el);
+    });
+    if (editing) {
+      var add = document.createElement("div");
+      add.className = "key add";
+      add.textContent = "+ 추가";
+      add.onclick = function () { editKey(-1); };
+      box.appendChild(add);
+    }
+  }
+  function editKey(i) {
+    var cur = i >= 0 ? cfg.keyList[i] : { label: "", keys: "" };
+    var keys = prompt("키 (예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)\n비우면 이 버튼을 지웁니다", cur.keys);
+    if (keys === null) return;
+    keys = keys.trim();
+    if (!keys) { if (i >= 0) cfg.keyList.splice(i, 1); save(); renderKeys(); return; }
+    var label = prompt("버튼 이름", cur.label || keys.toUpperCase());
+    if (label === null) return;
+    var item = { label: label.trim() || keys, keys: keys };
+    if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
+    save(); renderKeys();
+  }
+  $("editBtn").onclick = function () {
+    editing = !editing;
+    document.body.classList.toggle("edit", editing);
+    $("editBtn").classList.toggle("on", editing);
+    renderKeys();
+  };
+
+  // 누르는 동안 (여러 손가락 동시에 — 버튼마다 따로)
+  var held = [];
+  function hold(el, down, up) {
+    var active = 0;
+    el.addEventListener("touchstart", function (e) {
+      e.preventDefault();
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        if (active++ === 0) { el.classList.add("down"); down(); held.push(release); }
+      }
+    }, { passive: false });
+    function end(e) {
+      e.preventDefault();
+      for (var i = 0; i < e.changedTouches.length; i++) if (active > 0 && --active === 0) release();
+    }
+    function release() {
+      var at = held.indexOf(release);
+      if (at < 0) return;
+      held.splice(at, 1);
+      active = 0; el.classList.remove("down"); up();
+    }
+    el.addEventListener("touchend", end, { passive: false });
+    el.addEventListener("touchcancel", end, { passive: false });
+    // 마우스(PC 브라우저로 시험할 때)
+    el.addEventListener("mousedown", function (e) { e.preventDefault(); el.classList.add("down"); down(); held.push(release); active = 1; });
+    el.addEventListener("mouseup", function () { if (active) release(); });
+    el.addEventListener("mouseleave", function () { if (active) release(); });
+  }
+  function releaseAll() { held.slice().forEach(function (r) { r(); }); if (dragging) { sendNow("b l u"); dragging = false; } }
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "visible") releaseAll(); });
+
+  var mbtns = document.querySelectorAll("#btns .key");
+  for (var mi = 0; mi < mbtns.length; mi++) (function (el) {
+    var b = el.getAttribute("data-mouse");
+    hold(el, function () { sendNow("b " + b + " d"); }, function () { sendNow("b " + b + " u"); });
+  })(mbtns[mi]);
+
+  // ---------------------------------------------------------------- 터치패드
+  var pad = $("pad");
+  var touches = {}, count = 0, maxFingers = 0, startT = 0, travel = 0;
+  var lastTapT = 0, lastTapX = 0, lastTapY = 0, dragArm = false, dragging = false;
+  var accX = 0, accY = 0, accV = 0, accH = 0, dots = {};
+  var TAP_MS = 220, TAP_PX = 10, DRAG_GAP = 320;
+
+  pad.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+    var now = performance.now();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      touches[t.identifier] = { x: t.clientX, y: t.clientY, t: now };
+      count++;
+      dot(t.identifier, t.clientX, t.clientY);
+    }
+    if (count === e.changedTouches.length) {   // 첫 손가락(들)
+      startT = now; travel = 0; maxFingers = 0;
+      dragArm = count === 1 && now - lastTapT < DRAG_GAP
+             && Math.hypot(e.changedTouches[0].clientX - lastTapX, e.changedTouches[0].clientY - lastTapY) < 60;
+    }
+    maxFingers = Math.max(maxFingers, count);
+    pad.classList.add("active");
+  }, { passive: false });
+
+  pad.addEventListener("touchmove", function (e) {
+    e.preventDefault();
+    var now = performance.now(), sx = 0, sy = 0, n = 0;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i], p = touches[t.identifier];
+      if (!p) continue;
+      var dx = t.clientX - p.x, dy = t.clientY - p.y, dt = Math.max(1, now - p.t);
+      p.x = t.clientX; p.y = t.clientY; p.t = now;
+      dot(t.identifier, t.clientX, t.clientY);
+      travel += Math.hypot(dx, dy);
+      sx += dx; sy += dy; n++;
+      if (count === 1) {
+        var v = Math.hypot(dx, dy) / dt;                       // px/ms
+        var gain = cfg.sens * (1 + cfg.accel * Math.min(v, 2.5));
+        accX += dx * gain; accY += dy * gain;
+      }
+    }
+    if (count === 1 && dragArm && !dragging && travel > 4) { dragging = true; sendNow("b l d"); }
+    if (count >= 2 && n) {
+      var k = cfg.scroll * (cfg.natural ? 1 : -1);
+      accV += (sy / n) * k; accH -= (sx / n) * k;
+    }
+  }, { passive: false });
+
+  function lift(e) {
+    e.preventDefault();
+    var now = performance.now();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var id = e.changedTouches[i].identifier;
+      if (touches[id]) { delete touches[id]; count--; }
+      undot(id);
+    }
+    if (count > 0) return;
+    count = 0;
+    pad.classList.remove("active");
+    if (dragging) { dragging = false; sendNow("b l u"); return; }
+    var tap = e.type === "touchend" && now - startT < TAP_MS && travel < TAP_PX * maxFingers;
+    if (tap && maxFingers === 1) {
+      sendNow("c l");
+      var t = e.changedTouches[0];
+      lastTapT = now; lastTapX = t.clientX; lastTapY = t.clientY;
+    } else if (tap && maxFingers === 2) {
+      sendNow("c r");
+    }
+  }
+  pad.addEventListener("touchend", lift, { passive: false });
+  pad.addEventListener("touchcancel", lift, { passive: false });
+
+  // PC 브라우저로 시험할 때 — 마우스 끌기
+  var mouseDown = null;
+  pad.addEventListener("mousedown", function (e) { mouseDown = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; });
+  window.addEventListener("mousemove", function (e) {
+    if (!mouseDown) return;
+    var dx = e.clientX - mouseDown.x, dy = e.clientY - mouseDown.y;
+    mouseDown.x = e.clientX; mouseDown.y = e.clientY; mouseDown.moved += Math.hypot(dx, dy);
+    accX += dx * cfg.sens; accY += dy * cfg.sens;
+  });
+  window.addEventListener("mouseup", function () {
+    if (mouseDown && mouseDown.moved < 4 && performance.now() - mouseDown.t < 300) sendNow("c l");
+    mouseDown = null;
+  });
+
+  function dot(id, x, y) {
+    var r = pad.getBoundingClientRect(), d = dots[id];
+    if (!d) { d = dots[id] = document.createElement("div"); d.className = "dot"; pad.appendChild(d); }
+    d.style.left = (x - r.left) + "px"; d.style.top = (y - r.top) + "px";
+  }
+  function undot(id) { if (dots[id]) { dots[id].remove(); delete dots[id]; } }
+
+  // 프레임마다 모아서 보낸다 (정수만, 나머지는 다음 프레임으로)
+  function frame() {
+    var mx = Math.trunc(accX), my = Math.trunc(accY);
+    if (mx || my) { send("m " + mx + " " + my); accX -= mx; accY -= my; }
+    var wv = Math.trunc(accV), wh = Math.trunc(accH);
+    if (wv || wh) { send("w " + wv + " " + wh); accV -= wv; accH -= wh; }
+    flushOut();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---------------------------------------------------------------- 설정
+  function openSheet() {
+    $("boxSize").value = cfg.box; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
+    $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl;
+    layout(); $("sheet").classList.add("open");
+  }
+  $("setBtn").onclick = openSheet;
+  $("closeSheet").onclick = function () {
+    cfg.dashUrl = $("dashUrl").value.trim();
+    save(); $("sheet").classList.remove("open"); applyMode();
+  };
+  $("resetKeys").onclick = function () {
+    if (confirm("버튼을 처음 상태로 되돌릴까요?")) { cfg.keyList = DEFAULT_KEYS.slice(); save(); renderKeys(); }
+  };
+  function segWire(id, key, num) {
+    $(id).addEventListener("click", function (e) {
+      var v = e.target.getAttribute && e.target.getAttribute("data-v");
+      if (v == null) return;
+      cfg[key] = num ? Number(v) : v; save(); layout();
+    });
+  }
+  segWire("posSeg", "pos", false); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true);
+  [["boxSize", "box"], ["sens", "sens"], ["accel", "accel"], ["scroll", "scroll"]].forEach(function (p) {
+    $(p[0]).addEventListener("input", function () { cfg[p[1]] = Number(this.value); save(); layout(); });
+  });
+  // 설정 창 안에서는 글 입력·스크롤이 되게 (바깥은 touch-action: none)
+  $("sheet").addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (!e.target.closest || !e.target.closest("#sheet")) e.preventDefault();
+  }, { passive: false });
+
+  layout(); renderKeys(); status(); applyMode(); connect();
+})();
+</script>
+</body>
+</html>
