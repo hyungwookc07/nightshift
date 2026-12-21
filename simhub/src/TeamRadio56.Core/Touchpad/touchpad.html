@@ -93,8 +93,9 @@
       0 0 20px 3px color-mix(in srgb, var(--c) 40%, transparent); }
   .cell .legend { position: relative; z-index: 1; font-size: clamp(14px, 2.6vmin, 24px); font-weight: 700;
     letter-spacing: .08em; line-height: 1.05; }
-  .cell .legend .sm { display: block; font-size: .8em; letter-spacing: .14em; }
-  .cell .legend .big { display: block; font-size: 2.4em; line-height: .9; font-weight: 600; }
+  .cell .legend .sm { display: block; font-size: .78em; letter-spacing: .14em; margin-bottom: .15em; }
+  .cell.round .legend { font-size: clamp(13px, 2.3vmin, 21px); transform: translateY(14%); }
+  .cell .legend .big { display: block; font-size: 1.9em; line-height: .9; font-weight: 600; }
   .cell svg.ic { position: relative; z-index: 1; width: 72%; height: 72%; fill: none; stroke: currentColor;
     stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .cell.square svg.ic { width: auto; height: 84%; }
@@ -134,15 +135,18 @@
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
   .layer.hide { visibility: hidden; pointer-events: none; }
-  #pad { flex: 1 1 auto; position: relative; background: var(--panel); border: 1.5px solid var(--line);
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
-  #pad.active { border-color: var(--strong); }
+  /* 터치 층 — 대시 위에 투명하게. 대시가 없으면 패널 바탕 */
+  #padLayer { z-index: 2; }
+  #pad { flex: 1 1 auto; position: relative; background: var(--panel); border: 1.5px solid var(--line); }
+  body.hasdash #pad { background: rgba(0,0,0,.12); border-color: rgba(200,240,0,.35); }
+  body.hasdash #pad .hint { display: none; }
+  #pad.active { border-color: var(--lime); }
+  #pad .tag { position: absolute; right: 10px; top: 8px; font-size: 10px; letter-spacing: .25em; color: var(--lime);
+    opacity: .7; pointer-events: none; }
   #pad .hint { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center;
     color: var(--faint); font-size: 13px; letter-spacing: .05em; line-height: 1.8; pointer-events: none; }
   #pad .dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--lime);
     border-radius: 50%; opacity: .5; pointer-events: none; }
-  #btns { flex: 0 0 64px; display: flex; gap: var(--gap); }
-  #btns .key { flex: 1; font-size: 13px; color: var(--dim); }
   #dash { width: 100%; height: 100%; border: 0; background: #000; }
   #dashbox { flex: 1; position: relative; }
   #dashempty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -176,12 +180,11 @@
     <div id="plate"><div class="brand">NIGHTSHIFT</div><div id="keys"></div></div>
   </div>
   <div id="main">
-    <div class="layer" id="padLayer">
-      <div id="pad"><div class="hint">한 손가락 이동 · 탭 클릭 · 두 손가락 탭 오른쪽 클릭<br>두 손가락 끌기 스크롤 · 탭 후 바로 끌기 드래그</div></div>
-      <div id="btns"><div class="key" data-mouse="l">왼쪽</div><div class="key" data-mouse="m">가운데</div><div class="key" data-mouse="r">오른쪽</div></div>
+    <div class="layer" id="dashLayer">
+      <div id="dashbox"><div id="dashempty"></div></div>
     </div>
-    <div class="layer hide" id="dashLayer">
-      <div id="dashbox"><div id="dashempty">설정에서 SimHub 대시 주소를 넣으세요</div></div>
+    <div class="layer" id="padLayer">
+      <div id="pad"><div class="tag">TOUCHPAD</div><div class="hint">한 손가락 이동 · 탭 클릭 · 두 손가락 탭 오른쪽 클릭<br>두 손가락 끌기 스크롤 · 탭 후 바로 끌기 드래그</div></div>
     </div>
   </div>
 </div>
@@ -206,8 +209,8 @@
       <div class="seg" id="natSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
     <div class="row"><label>SimHub 대시 주소</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="note">
-      레이스 중(차에 타고 달리는 동안)에는 대시, 아닐 때는 터치패드를 띄웁니다. 위 [자동] 칩을 누르면 패드·대시로 고정할 수 있어요.<br>
-      대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). 거기서 대시를 고르면 이 화면 안에서 그대로 보입니다.<br>
+      오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
+      대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·TC·ABS·BB·맵·MFD)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F8 키를 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
@@ -326,22 +329,23 @@
     for (var i = 0; i < b.length; i++) b[i].classList.toggle("on", b[i].getAttribute("data-v") === v);
   }
 
-  // 패드 ↔ 대시. 자동: 레이스 중이면 대시
-  var MODES = ["auto", "pad", "dash"], MODE_LABEL = { auto: "자동", pad: "패드", dash: "대시" };
+  // 대시는 늘 보이고, 터치패드는 그 위의 투명 층.
+  // 자동: 레이스 중에는 터치 층을 꺼서(잘못 건드려 게임 안에서 클릭되지 않게) 대시만, 아니면 대시 위에서 패드.
+  // 패드: 늘 켬. 대시: 늘 끔 — 대시 화면을 직접 만질 때(SimHub 웹에서 대시 고르기 등).
+  var MODES = ["auto", "pad", "dash"], MODE_LABEL = { auto: "자동", pad: "패드 켬", dash: "패드 끔" };
   var iframe = null;
   function applyMode() {
-    var showDash = cfg.mode === "dash" || (cfg.mode === "auto" && server.race);
-    if (showDash) ensureDash();
-    $("dashLayer").classList.toggle("hide", !showDash);
-    $("padLayer").classList.toggle("hide", showDash);
-    $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (showDash ? "·대시" : "·패드") : "");
+    var padOn = cfg.mode === "pad" || (cfg.mode === "auto" && !server.race);
+    ensureDash();
+    $("padLayer").classList.toggle("hide", !padOn);
+    $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (padOn ? "·패드" : "·레이스") : "");
     $("modeBtn").classList.toggle("on", cfg.mode !== "auto");
-    if (showDash) releaseAll();
+    if (!padOn) releaseAll();
   }
   // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
   function ensureDash() {
     var url = (cfg.dashUrl || "").trim();
-    $("dashempty").style.display = url ? "none" : "";
+    document.body.classList.toggle("hasdash", !!url);
     if (!url) { if (iframe) { iframe.remove(); iframe = null; } return; }
     if (iframe && iframe.getAttribute("data-url") === url) return;
     if (iframe) iframe.remove();
@@ -472,11 +476,6 @@
   window.addEventListener("blur", releaseAll);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "visible") releaseAll(); });
 
-  var mbtns = document.querySelectorAll("#btns .key");
-  for (var mi = 0; mi < mbtns.length; mi++) (function (el) {
-    var b = el.getAttribute("data-mouse");
-    hold(el, function () { sendNow("b " + b + " d"); }, function () { sendNow("b " + b + " u"); });
-  })(mbtns[mi]);
 
   // ---------------------------------------------------------------- 터치패드
   var pad = $("pad");
