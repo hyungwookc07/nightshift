@@ -105,6 +105,7 @@
   .cell small { position: absolute; bottom: 0; font-size: 10px; color: var(--amber); }
   .cell .legend { position: relative; font-family: "Oxanium", "Bahnschrift", sans-serif; font-size: clamp(14px, 2.5vmin, 23px); font-weight: 700; letter-spacing: .1em; line-height: 1.05; }
   .cell.round .legend { transform: translateY(8%); }
+  body.portrait .cell.round .legend { font-size: clamp(12px, 1.9vmin, 18px); }
   .cell .legend .sm { display: block; font-size: .72em; letter-spacing: .16em; margin-bottom: .12em; font-weight: 600; }
   .cell .legend .big { display: block; font-size: 2em; line-height: .9; font-weight: 500; }
   .cell svg.ic { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 1.8;
@@ -193,6 +194,15 @@
         <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
       </div></div>
     <div class="row"><label>버튼박스 크기</label><input type="range" id="boxSize" min="25" max="75" step="1"></div>
+    <div class="row"><label>세로로 세웠을 때 위치</label>
+      <div class="seg" id="posPSeg">
+        <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
+      </div></div>
+    <div class="row"><label>세로로 세웠을 때 칸 수</label>
+      <div class="seg" id="colPSeg">
+        <button class="chip" data-v="4">4</button><button class="chip" data-v="5">5</button><button class="chip" data-v="6">6</button><button class="chip" data-v="8">8</button>
+      </div></div>
+    <div class="row"><label>세로로 세웠을 때 크기</label><input type="range" id="boxPSize" min="25" max="75" step="1"></div>
     <div class="row"><label>버튼 칸 수 (가로)</label>
       <div class="seg" id="colSeg">
         <button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button>
@@ -264,9 +274,14 @@
     { label: "MFD ▶", icon: "next", keys: "Ctrl+Alt+F8", color: "grey", shape: "square" },
     { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" }
   ];
-  var DEFAULTS = { pos: "left", box: 46, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+  var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 6, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
+  // 세로 배치 순서: 1줄 피트·라이트·와이퍼·무전 / 2~3줄 IGN·시동 + TC·ABS·BB / 4줄 MAP·MFD·ESC
+  var ORDER_P = {};
+  ["PIT LIM", "PIT REQ", "LIGHTS", "FLASH", "WIPER", "RADIO", "IGN", "ENGINE START",
+   "TC|−", "TC|+", "BB|−", "ABS|−", "ABS|+", "BB|+", "MAP|−", "MAP|+", "MFD ◀", "MFD OK", "MFD ▶", "ESC"]
+    .forEach(function (l, i) { ORDER_P[l] = i; });
 
   // 설정은 PC 의 플러그인 설정에 저장한다 (어느 기기로 열어도 같다). 이 기기의 저장소는
   // 연결 전에 바로 그리기 위한 사본일 뿐 — 연결되면 PC 의 것으로 바꾼다.
@@ -335,10 +350,13 @@
   // ---------------------------------------------------------------- 배치
   function layout() {
     var app = $("app");
-    app.className = cfg.pos;
-    document.documentElement.style.setProperty("--box", cfg.box + "%");
-    document.documentElement.style.setProperty("--cols", cfg.cols);
-    seg("posSeg", cfg.pos); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
+    // 아이패드를 세로로 세우면 세로 배치(위·아래)를 따로 쓴다
+    var portrait = window.innerHeight > window.innerWidth;
+    app.className = portrait ? cfg.posP : cfg.pos;
+    document.body.classList.toggle("portrait", portrait);
+    document.documentElement.style.setProperty("--box", (portrait ? cfg.boxP : cfg.box) + "%");
+    document.documentElement.style.setProperty("--cols", portrait ? cfg.colsP : cfg.cols);
+    seg("posSeg", cfg.pos); seg("posPSeg", cfg.posP); seg("colPSeg", String(cfg.colsP)); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
   }
   function seg(id, v) {
     var b = $(id).querySelectorAll("button");
@@ -381,8 +399,11 @@
   function renderKeys() {
     var box = $("keys");
     box.innerHTML = "";
+    var portrait = document.body.classList.contains("portrait");
     cfg.keyList.forEach(function (k, i) {
       var el = cell(k.label || k.keys, COLORS[k.color] || COLORS.grey, k.shape, k.icon);
+      // 세로 배치(6칸)에선 기본 버튼을 네 줄로 다시 묶는다. 사용자가 더한 버튼은 그 뒤에 원래 순서대로
+      if (portrait) el.style.order = k.label in ORDER_P ? ORDER_P[k.label] : 100 + i;
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
@@ -603,7 +624,7 @@
 
   // ---------------------------------------------------------------- 설정
   function openSheet() {
-    $("boxSize").value = cfg.box; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
+    $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl;
     layout(); $("sheet").classList.add("open");
   }
@@ -625,8 +646,8 @@
       cfg[key] = num ? Number(v) : v; save(); layout();
     });
   }
-  segWire("posSeg", "pos", false); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true);
-  [["boxSize", "box"], ["sens", "sens"], ["accel", "accel"], ["scroll", "scroll"]].forEach(function (p) {
+  segWire("posSeg", "pos", false); segWire("posPSeg", "posP", false); segWire("colPSeg", "colsP", true); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true);
+  [["boxSize", "box"], ["boxPSize", "boxP"], ["sens", "sens"], ["accel", "accel"], ["scroll", "scroll"]].forEach(function (p) {
     $(p[0]).addEventListener("input", function () { cfg[p[1]] = Number(this.value); save(); layout(); });
   });
   // 설정 창 안에서는 글 입력·스크롤이 되게 (바깥은 touch-action: none)
@@ -635,6 +656,12 @@
     if (!e.target.closest || !e.target.closest("#sheet")) e.preventDefault();
   }, { passive: false });
 
+  var wasPortrait = null;
+  window.addEventListener("resize", function () {
+    layout();
+    var p = document.body.classList.contains("portrait");
+    if (p !== wasPortrait) { wasPortrait = p; renderKeys(); }
+  });
   layout(); renderKeys(); status(); applyMode(); connect();
 })();
 </script>
