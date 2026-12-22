@@ -12,7 +12,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\TeamRadio56.Core\TeamRadio56.Core.csproj" />
+    <!-- Core 는 참조하지 않고 소스를 같이 컴파일한다 — SimHub 폴더에 넣을 파일이 Nightshift.SimHub.dll
+         하나가 되게. Core 프로젝트는 net8 테스트(tests/TeamRadio56.Replay)가 쓴다. 참조·내장 자원은
+         TeamRadio56.Core.csproj 와 같아야 한다 (build-check.sh 가 자원 이름을 대조). -->
+    <Compile Include="..\TeamRadio56.Core\**\*.cs" LinkBase="Core"
+             Exclude="..\TeamRadio56.Core\bin\**;..\TeamRadio56.Core\obj\**" />
+    <EmbeddedResource Include="..\TeamRadio56.Core\Touchpad\touchpad.html"
+                      Link="Core\Touchpad\touchpad.html" LogicalName="Nightshift.touchpad.html" />
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Runtime.Serialization" />
   </ItemGroup>
 
   <ItemGroup>

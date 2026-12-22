@@ -10,7 +10,7 @@
 # 평소 릴리스는 GitHub Actions(release 워크플로)가 v* 태그 push로 만든다 — 이 스크립트를
 # -Ci 모드로 부른다 (빌드·zip·매니페스트·메타만, 게시는 워크플로가). 이 파일은 그 대체 경로.
 #
-# 하는 일: 버전 읽기(Nightshift.cs) → 실제 SimHub으로 Release 빌드 → 두 DLL zip
+# 하는 일: 버전 읽기(Nightshift.cs) → 실제 SimHub으로 Release 빌드 → zip 두 개(받는 용 · 업데이터용)
 #          → sha256 → 매니페스트(teamradio56-release.txt) → dist\release\<버전>\
 #          → gh가 있고 로그인돼 있으면 릴리스 생성, 없으면 새 릴리스 페이지와 폴더를 열고 올릴 파일 안내.
 #
@@ -44,7 +44,9 @@ $ErrorActionPreference = "Stop"
 $Repo = "hyungwookc07/nightshift"
 $RepoUrl = "https://github.com/$Repo"
 $ManifestName = "teamradio56-release.txt"
-$DllNames = @("Nightshift.Core.dll", "Nightshift.SimHub.dll")
+$DllName = "Nightshift.SimHub.dll"
+# 0.21~0.26 업데이터는 zip에 이 DLL도 있어야 설치한다 — 업데이터용 zip에만 넣는 빈 DLL
+$StubName = "Nightshift.Core.dll"
 $TestMode = $TestDllDir -ne ""
 # 매니페스트 이름 규칙 — Core ReleaseManifest.IsSafeName과 같아야 한다
 $SafeNamePattern = '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'
@@ -149,7 +151,9 @@ $vm = [regex]::Match($FullVersion, '^(\d+)\.(\d+)\.(\d+)')
 if (-not $vm.Success) { Fail "Version이 x.y.z로 시작하지 않습니다: $FullVersion" }
 $Version = $vm.Value
 $Tag = "v$Version"
+# 업데이터용(매니페스트 plugin_asset — 플러그인 DLL + 빈 Core DLL) · 사람이 받는 용(DLL 하나)
 $PluginZipName = "teamradio56-plugin-$Version.zip"
+$SetupZipName = "Nightshift-plugin-$Version.zip"
 Write-Host "teamradio56 $FullVersion  →  태그 $Tag" -ForegroundColor Green
 if ($ExpectTag -ne "" -and $ExpectTag -ne $Tag) {
     Fail "태그 $ExpectTag 와 플러그인 버전 태그 $Tag 가 다릅니다 (Nightshift.Version = $FullVersion)"
@@ -312,6 +316,7 @@ $simHubPluginsVersion = ""
 if ($TestMode) {
     Warn "검증 모드 — 빌드하지 않고 $TestDllDir 의 DLL을 씁니다 (게시하지 않음)"
     $dllDir = $TestDllDir
+    $stubDir = $TestDllDir
 } else {
     # 끝의 \ 는 PowerShell 5가 따옴표를 붙여 넘길 때 \" 로 바뀌어 인자가 깨진다
     $SimHubPath = $SimHubPath.TrimEnd('\', '/')
@@ -349,9 +354,12 @@ if ($TestMode) {
     dotnet build simhub\src\TeamRadio56.SimHub\TeamRadio56.SimHub.csproj -c Release --no-incremental `
         -p:SimHubPath="$SimHubPath" -v m --nologo
     if ($LASTEXITCODE -ne 0) { Fail "빌드 실패 — 위 에러를 확인하세요" }
+    dotnet build simhub\src\Nightshift.CoreStub\Nightshift.CoreStub.csproj -c Release --no-incremental -v m --nologo
+    if ($LASTEXITCODE -ne 0) { Fail "빈 $StubName 빌드 실패 — 위 에러를 확인하세요" }
     $dllDir = Join-Path $PSScriptRoot "simhub\src\TeamRadio56.SimHub\bin\Release\net48"
-    foreach ($n in $DllNames) {
-        $p = Join-Path $dllDir $n
+    $stubDir = Join-Path $PSScriptRoot "simhub\src\Nightshift.CoreStub\bin\Release\net48"
+    foreach ($p in @((Join-Path $dllDir $DllName), (Join-Path $stubDir $StubName))) {
+        $n = Split-Path -Leaf $p
         if ((Test-Path -LiteralPath $p) -and (Get-Item -LiteralPath $p).LastWriteTime -lt $buildStart) {
             Fail "$n 이(가) 이번 빌드에서 새로 쓰이지 않았습니다 — 빌드 출력을 확인하세요"
         }
@@ -370,28 +378,39 @@ if ($TestMode) {
             }
             Write-Host "  참조 확인: $rn $want"
         }
+        # 하나로 합친 DLL — 따로 있던 Core를 참조하면 그 파일 없이는 뜨지 않는다
+        if ($refs | Where-Object { $_.Name -eq "Nightshift.Core" }) {
+            Fail "$DllName 이(가) Nightshift.Core를 참조합니다 — DLL 하나로 뜨지 않습니다"
+        }
     } elseif ($PSVersionTable.PSEdition -eq "Core") {
         Warn "PowerShell 7에서는 참조 어셈블리 버전 확인을 건너뜁니다 (Windows PowerShell 5에서만)"
     }
 }
-foreach ($n in $DllNames) {
-    $p = Join-Path $dllDir $n
+$dllPath = Join-Path $dllDir $DllName
+$stubPath = Join-Path $stubDir $StubName
+foreach ($p in @($dllPath, $stubPath)) {
     if (-not (Test-Path -LiteralPath $p)) { Fail "DLL이 없습니다: $p" }
     if (-not (Test-PeImage $p)) { Fail "DLL 형식이 아닙니다: $p" }
 }
 
-# ── 6. 플러그인 zip (루트에 두 DLL만) ────────────────────────────────────
-Step "플러그인 zip → $PluginZipName"
-$pluginZip = Join-Path $OutDir $PluginZipName
-$zip = [System.IO.Compression.ZipFile]::Open($pluginZip, [System.IO.Compression.ZipArchiveMode]::Create)
-try {
-    foreach ($n in $DllNames) {
-        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-            $zip, (Join-Path $dllDir $n), $n, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+# ── 6. 플러그인 zip 두 개 (루트에 DLL만) ─────────────────────────────────
+function New-DllZip([string]$path, [string[]]$dlls) {
+    $zip = [System.IO.Compression.ZipFile]::Open($path, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($d in $dlls) {
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, $d, (Split-Path -Leaf $d), [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+    } finally {
+        $zip.Dispose()
     }
-} finally {
-    $zip.Dispose()
 }
+Step "플러그인 zip → $SetupZipName (받는 용), $PluginZipName (업데이터용)"
+$setupZip = Join-Path $OutDir $SetupZipName
+New-DllZip $setupZip @($dllPath)
+$setupSha = Get-Sha256 $setupZip
+$pluginZip = Join-Path $OutDir $PluginZipName
+New-DllZip $pluginZip @($stubPath, $dllPath)
 $pluginSha = Get-Sha256 $pluginZip
 
 # ── 7. 음성 팩 zip 확인 (-AudioDir) ──────────────────────────────────────
@@ -436,6 +455,9 @@ $lines = @(
     "tag=$Tag",
     "plugin_asset=$PluginZipName",
     "plugin_sha256=$pluginSha",
+    # 사람이 받는 zip — 사이트 /nightshift/download 가 읽는다 (플러그인은 모르는 키라 무시)
+    "setup_asset=$SetupZipName",
+    "setup_sha256=$setupSha",
     "audio_pack=$PackId",
     "audio_tag=$AudioTag",
     ("audio_assets=" + (($AudioAssets | ForEach-Object { $_.Name }) -join ",")),
@@ -475,7 +497,7 @@ if ($noteLine -ne "") { $lines += "notes=$noteLine" }
 $manifestPath = Join-Path $OutDir $ManifestName
 Write-Utf8NoBom $manifestPath (($lines -join "`n") + "`n")
 
-$files = @($pluginZip, $manifestPath)
+$files = @($setupZip, $pluginZip, $manifestPath)
 foreach ($p in $uploadAudio) {
     # 손으로 올릴 때 폴더 하나만 끌어다 놓으면 되게 복사해 둔다
     $dst = Join-Path $OutDir (Split-Path -Leaf $p)
@@ -494,7 +516,8 @@ $title = "teamradio56 $FullVersion"
 $bodyText = "teamradio56 $FullVersion"
 if ($noteLine -ne "") { $bodyText += "`n`n$noteLine" }
 $bodyText += "`n`n설치된 플러그인(0.16 이상)은 SimHub 설정 화면 [업데이트 확인]으로 받습니다. " +
-    "처음 설치하거나 0.15 이하에서 올라올 때는 $PluginZipName 의 두 DLL을 SimHub 폴더에 복사하세요."
+    "처음 설치하거나 0.20 이하에서 올라올 때는 $SetupZipName 의 $DllName 을 SimHub 폴더에 복사하세요. " +
+    "($PluginZipName 은 플러그인의 자동 업데이트가 받는 파일입니다.)"
 
 # ── 9. 메타 (Actions가 게시할 때 쓰는 제목·본문·검증용 요약) ─────────────
 if ($Ci -or $MetaDir -ne "") {
@@ -516,6 +539,8 @@ if ($Ci -or $MetaDir -ne "") {
         "title=$title",
         "plugin_asset=$PluginZipName",
         "plugin_sha256=$pluginSha",
+        "setup_asset=$SetupZipName",
+        "setup_sha256=$setupSha",
         "audio_pack=$PackId",
         "audio_tag=$AudioTag",
         "commit=$commit",

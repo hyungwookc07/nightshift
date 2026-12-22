@@ -321,7 +321,7 @@ attest(`attest-check.sh files`), publish(`publish-release.sh`)가 각각 보고�
 시험한다. scan 잡 자체를 시험하려면 Actions → audio-pack을 `dry_run`으로 돌린다 (렌더 약 2시간).
 
 **빌드 출처 증명** (attest 잡) — verify-artifact가 통과하면 같은 아티팩트를 받아 위 확인을 다시 하고,
-`actions/attest-build-provenance`(v4.2.2, SHA 고정)로 zip과 매니페스트에 SLSA 빌드 출처 증명을 남긴 뒤,
+`actions/attest-build-provenance`(v4.2.2, SHA 고정)로 zip 두 개와 매니페스트에 SLSA 빌드 출처 증명을 남긴 뒤,
 릴리스 본문이 안내하는 명령 그대로(`gh attestation verify <파일> -R <저장소>`) 확인한다 (증명 API가 바로
 안 보일 수 있어 10초 간격 6번). `id-token: write`·`attestations: write`는 이 잡에만 있다 (빌드·코드 실행
 없음). 실패하면 publish가 돌지 않는다. dry run도 증명을 남긴다 — 릴리스·태그·자산은 만들지 않지만,
@@ -330,8 +330,8 @@ attest(`attest-check.sh files`), publish(`publish-release.sh`)가 각각 보고�
 **릴리스 본문** — publish가 생성한 본문 끝에 '파일 검증' 절을 붙인다: 게시 파일별 SHA-256 표, Defender
 엔진·서명 버전·서명 시각과 자체 시험, 매니페스트가 가리키는 음성 팩(`audio-<pack>`의 zip 수)도 같은
 검사를 거쳤다는 줄, 사용자가 확인하는 법 (PowerShell
-`Get-FileHash .\teamradio56-plugin-<버전>.zip -Algorithm SHA256`,
-`gh attestation verify teamradio56-plugin-<버전>.zip -R hyungwookc07/nightshift`). 이어받기에서 화면에
+`Get-FileHash .\Nightshift-plugin-<버전>.zip -Algorithm SHA256`,
+`gh attestation verify Nightshift-plugin-<버전>.zip -R hyungwookc07/nightshift`). 이어받기에서 화면에
 쓴 본문은 그 아래에 남는다. 같은 절을 verify-artifact 실행 요약에서 미리 볼 수 있다 (dry run 포함).
 
 `release-flow-check.sh`는 이 흐름을 가짜 gh로 돌리고(보고서 없음·깨끗하지 않음·자체 시험 없음·sha256

@@ -30,14 +30,16 @@ INFO="$DIST/meta/release-info.txt"
 NOTES="$DIST/meta/release-notes.md"
 AV="$DIST/meta/av-scan.txt"
 V=$(kv version "$MAN")
-ZIP="$DIST/assets/teamradio56-plugin-$V.zip"
+ZIP="$DIST/assets/teamradio56-plugin-$V.zip"      # 업데이터가 받는 zip
+SETUP="$DIST/assets/Nightshift-plugin-$V.zip"     # 사람이 받는 zip (DLL 하나)
 
 # 1. 아티팩트 재확인 (verify-artifact 잡이 본 파일과 같은지)
 mapfile -t files < <(find "$DIST/assets" -mindepth 1 -maxdepth 1 -printf "%f\n" | LC_ALL=C sort)
-[ "${files[*]}" = "teamradio56-plugin-$V.zip teamradio56-release.txt" ] || err "assets 구성이 다릅니다: ${files[*]}"
+[ "${files[*]}" = "Nightshift-plugin-$V.zip teamradio56-plugin-$V.zip teamradio56-release.txt" ] || err "assets 구성이 다릅니다: ${files[*]}"
 [ "$(kv tag "$MAN")" = "$TAG" ] || err "매니페스트 tag $(kv tag "$MAN") ≠ $TAG"
 [ "$TAG" = "v$V" ] || err "태그 $TAG ≠ v$V"
 [ "$(sha256sum "$ZIP" | cut -d' ' -f1)" = "$(kv plugin_sha256 "$MAN")" ] || err "plugin_sha256 불일치"
+[ "$(sha256sum "$SETUP" | cut -d' ' -f1)" = "$(kv setup_sha256 "$MAN")" ] || err "setup_sha256 불일치"
 [ "$(kv commit "$INFO")" = "$SHA" ] || err "빌드 커밋 $(kv commit "$INFO") ≠ 이 실행의 커밋 $SHA"
 TITLE=$(kv title "$INFO")
 [ -n "$TITLE" ] && [ -s "$NOTES" ] || err "release-info.txt title 또는 release-notes.md가 비었습니다"
@@ -130,7 +132,7 @@ if [ "$ADOPT" = true ]; then
     }
     trap undo EXIT
     # 매니페스트는 마지막 — 업데이터가 매니페스트를 받았는데 zip이 없는 순간이 없게
-    for f in "$ZIP" "$MAN"; do
+    for f in "$SETUP" "$ZIP" "$MAN"; do
         uploaded+=("$(basename "$f")")    # 업로드 도중 실패해 반쯤 남은 자산도 지우게 먼저 적는다
         gh release upload "$TAG" "$f" --repo "$REPO"
     done
@@ -140,7 +142,7 @@ if [ "$ADOPT" = true ]; then
     trap - EXIT
 else
     # 자산을 다 올린 뒤 공개되고, 실패하면 gh가 초안을 지운다
-    gh release create "$TAG" "$ZIP" "$MAN" --repo "$REPO" --title "$TITLE" \
+    gh release create "$TAG" "$SETUP" "$ZIP" "$MAN" --repo "$REPO" --title "$TITLE" \
         --notes-file "$body" --latest "${flags[@]}"
 fi
 rm -f "$body"

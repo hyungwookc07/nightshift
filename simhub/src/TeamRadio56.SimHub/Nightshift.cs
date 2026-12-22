@@ -49,7 +49,7 @@ namespace TeamRadio56.SimHub
     /// Nightshift SimHub 플러그인 — Nightshift 대시보드 시리즈의 플러그인. 지금은 팀라디오
     /// (예전 teamradio56 플러그인) 모듈이 들어 있고, 대시보드용 데이터·대시 설치는 다음 단계
     /// (docs/NIGHTSHIFT.md). 클래스 이름이 SimHub 속성의 앞머리라 속성은 "Nightshift.이름"으로 보인다.
-    /// DLL·설정 파일·로그·뮤텍스 이름은 예전 그대로 둔다 — 깔린 업데이터가 두 DLL 이름만 바꾼다.
+    /// DLL·설정 파일·로그·뮤텍스 이름은 예전 그대로 둔다 — 깔린 업데이터가 DLL 파일만 바꾼다.
     ///
     /// SimHub은 호스팅(자동 실행 / 설정 UI / 배포)을 맡고, 텔레메트리는
     /// 공유 메모리에서 직접 읽는다 — LMU 전용 필드(덴트 존/충격 크기/
@@ -69,7 +69,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.26.0-lite";
+        public const string Version = "0.27.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -431,6 +431,8 @@ namespace TeamRadio56.SimHub
                     int removed = UpdateService.CleanupOnStartup(dir);
                     if (removed > 0)
                         FileLog.Info("이전 업데이트의 .old DLL {0}개 정리", removed);
+                    if (UpdateService.RetireMergedDll(dir))
+                        FileLog.Info("이제 쓰지 않는 Nightshift.Core.dll 정리 (Nightshift.SimHub.dll 하나로 합침)");
                     // teamradio56 시절 이름(TeamRadio56.*.dll)이 남아 있으면 옛 플러그인이 같이 뜬다 — 비켜 둔다
                     int retired = UpdateService.RetireLegacyDlls(dir, typeof(Nightshift).Assembly.Location);
                     if (retired > 0)

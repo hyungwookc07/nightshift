@@ -33,17 +33,17 @@ LMU 1.2부터는 게임이 직접 공유 메모리로 데이터를 내줘요. te
 ## 2. teamradio56 플러그인 설치
 
 1. [최신 릴리스](https://github.com/hyungwookc07/nightshift/releases/latest)에서
-   `teamradio56-plugin-x.y.z.zip`만 받으면 돼요. 다른 파일은 필요 없고, 음성 팩은
-   플러그인 안에서 받아요. 압축을 풀면 DLL이 두 개 있어요.
-   - `Nightshift.Core.dll`
-   - `Nightshift.SimHub.dll`
+   `Nightshift-plugin-x.y.z.zip`만 받으면 돼요. 다른 파일은 필요 없고
+   (`teamradio56-plugin-…zip`은 플러그인의 자동 업데이트가 받는 파일이에요), 음성 팩은
+   플러그인 안에서 받아요. 압축을 풀면 `Nightshift.SimHub.dll` 하나가 있어요.
 
    받은 zip이 릴리스에 올라간 파일과 똑같은지 확인하고 싶으면
    [선택: 받은 zip 확인하기](#선택-받은-zip-확인하기)를 보세요. 안 해도 돼요.
-2. **SimHub을 끄고**, 두 DLL을 **SimHub 설치 폴더 바로 아래**에 복사해요.
+2. **SimHub을 끄고**, 이 DLL을 **SimHub 설치 폴더 바로 아래**에 복사해요.
    하위 폴더에 넣으면 안 돼요. teamradio56 0.20.x 이하를 쓰고 있었다면 그 폴더의
    `TeamRadio56.Core.dll`과 `TeamRadio56.SimHub.dll`을 먼저 지우세요(남아 있으면 옛 플러그인이
-   같이 떠요. Nightshift가 시작할 때 `.old`로 치우고 재시작하라고 알려 주긴 해요). 기본 경로는 이래요.
+   같이 떠요. Nightshift가 시작할 때 `.old`로 치우고 재시작하라고 알려 주긴 해요). 0.26 이하가 남긴 `Nightshift.Core.dll`은 이제 쓰지 않고,
+   플러그인이 알아서 지워요. 기본 경로는 이래요.
 
    ```
    C:\Program Files (x86)\SimHub\
@@ -121,9 +121,9 @@ LMU 1.2부터는 게임이 직접 공유 메모리로 데이터를 내줘요. te
     '릴리스 파일 내용이 올바르지 않습니다'로 멈춰요(쓰던 플러그인은 그대로). 위 2번처럼 한 번만 손으로
     설치하세요. 설정·음성 팩은 그대로 이어져요.
 - **이전 버전으로**: 업데이트는 새 버전으로만 가요. 릴리스 페이지에서 원하는 버전 zip을 받아
-  SimHub을 끈 상태로 DLL 두 개를 덮어쓰세요. 0.20.x 이하로 돌아갈 때는 `Nightshift.Core.dll`,
+  SimHub을 끈 상태로 zip 안의 DLL을 모두 넣으세요(0.26.x 이하는 `Nightshift.Core.dll`까지 두 개). 0.20.x 이하로 돌아갈 때는 `Nightshift.Core.dll`,
   `Nightshift.SimHub.dll`을 먼저 지우세요.
-- **삭제**: SimHub을 끄고 SimHub 폴더에서 `Nightshift.Core.dll`, `Nightshift.SimHub.dll`
+- **삭제**: SimHub을 끄고 SimHub 폴더에서 `Nightshift.SimHub.dll`(0.26 이하는 `Nightshift.Core.dll`도)
   (그리고 남아 있다면 `Nightshift.*.dll.old*`, 예전 이름 `TeamRadio56.*.dll`·`TeamRadio56.*.dll.old*`,
   `teamradio56_backup.txt`, `teamradio56_update` 폴더, `nightshift_dashboards.txt`), `teamradio56.settings.txt`,
   `teamradio56.log`, `audio_cache` 폴더를 지우면 돼요. 대시보드 탭으로 설치한 대시는 SimHub의 대시보드라
@@ -144,7 +144,7 @@ Microsoft Defender로 검사한 결과도 함께 적혀 있어요. (예전 릴�
 2. 아래처럼 입력해요. `x.y.z`는 받은 버전으로 바꾸세요.
 
    ```powershell
-   Get-FileHash .\teamradio56-plugin-x.y.z.zip -Algorithm SHA256
+   Get-FileHash .\Nightshift-plugin-x.y.z.zip -Algorithm SHA256
    ```
 
 3. 나온 **Hash** 값이 릴리스 페이지의 값과 같으면 돼요. 대소문자는 상관없어요.
@@ -154,7 +154,7 @@ Microsoft Defender로 검사한 결과도 함께 적혀 있어요. (예전 릴�
 만든 파일인지도 확인할 수 있어요. **Verification succeeded!**가 나오면 돼요.
 
 ```
-gh attestation verify teamradio56-plugin-x.y.z.zip -R hyungwookc07/nightshift
+gh attestation verify Nightshift-plugin-x.y.z.zip -R hyungwookc07/nightshift
 ```
 
 ## 선택: rF2 공유 메모리 플러그인
@@ -214,7 +214,7 @@ gh attestation verify teamradio56-plugin-x.y.z.zip -R hyungwookc07/nightshift
 |------|-----------|
 | 램프가 계속 **○ 게임 대기 중** | LMU **Settings → Gameplay → Enable Plugins**가 켜져 있는지, 켠 뒤 게임을 완전히 다시 시작했는지. 메뉴가 아니라 실제 세션(주행 화면)에 들어가 있는지. 그래도 안 되면 [rF2 공유 메모리 플러그인](#선택-rf2-공유-메모리-플러그인) 설치 (DLL 위치 `Plugins` 폴더, `" Enabled": 1` 공백 포함) |
 | 상태에 "LMU 내장 공유 메모리의 값이 예상과 달라 쓰지 않습니다" | 게임 업데이트로 형식이 바뀐 듯. 잘못된 값으로 무전하지 않게 읽지 않는 중이에요 (Enable Plugins는 이미 켜져 있으니 다시 켤 필요 없어요). 고친 버전이 나올 때까지 [rF2 공유 메모리 플러그인](#선택-rf2-공유-메모리-플러그인)을 설치하면 알아서 그쪽으로 읽어요. 게임을 다시 시작하면(또는 일시정지처럼 5초 넘게 멈췄다 다시 달리면) 다시 확인하니 SimHub은 다시 켤 필요 없어요. 로그를 첨부해 알려 주세요 |
-| 왼쪽 메뉴에 Nightshift가 없음 | DLL 두 개(`Nightshift.Core.dll`, `Nightshift.SimHub.dll`)가 SimHub 폴더 **바로 아래**에 있는지. SimHub 재시작. **Settings → Plugins**에서 Nightshift가 켜져 있는지 |
+| 왼쪽 메뉴에 Nightshift가 없음 | `Nightshift.SimHub.dll`이 SimHub 폴더 **바로 아래**에 있는지. SimHub 재시작. **Settings → Plugins**에서 Nightshift가 켜져 있는지 |
 | 소리가 전혀 안 남 / 맨 위 빨간 안내 | 음성 팩이 없거나 받다 끊김 → **[음성 팩 업데이트]** (꺼져 있으면 먼저 **[업데이트 확인]**) |
 | 음성 팩이 있는데 조용함 | **팀라디오** 탭의 **팀라디오 켜기**와 **음성 출력**이 켜져 있는지, Windows 볼륨 믹서의 SimHub 볼륨, 기본 오디오 장치. **[테스트 발화]** 결과 확인 |
 | 최근 무전에 `(무음)` | 음성 팩에 없는 멘트라 글자로만 낸 것 → 음성 팩 업데이트. 계속되면 로그 첨부해서 알려주세요 |
