@@ -28,6 +28,11 @@
   #app.top { flex-direction: column; } #app.bottom { flex-direction: column-reverse; }
   #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
+  /* 폰: 대시 없이 버튼박스만, 여백·틈을 줄인다 */
+  body.phone #main { display: none; }
+  body.phone #box { flex: 1 1 auto; }
+  body.phone #plate { padding: 14px 10px; }
+  body.phone #keys { gap: 8px 4px; }
 
   /* 버튼박스 */
   /* 메뉴: 아이패드에선 없음. PC 에서 설정용으로 열 때(?setup, 플러그인 설정의 버튼)만 판 위쪽에 뜬다 */
@@ -456,9 +461,14 @@
   // ---------------------------------------------------------------- 배치
   function layout() {
     var app = $("app");
-    // 아이패드를 세로로 세우면 세로 배치(위·아래)를 따로 쓴다
-    var portrait = window.innerHeight > window.innerWidth;
+    // 아이패드를 세로로 세우면 세로 배치(위·아래)를 따로 쓴다.
+    // 폰(짧은 변 540px 미만)은 대시를 빼고 버튼박스만 화면 가득: 화면이 넓으면(가로로 쥠) 넓은 버튼 배치(7칸),
+    // 세워 쥐면 좁은 배치(4칸). body.portrait 는 "넓은 버튼 배치"를 뜻한다
+    var tall = window.innerHeight > window.innerWidth;
+    var phone = Math.min(window.innerWidth, window.innerHeight) < 540 && !document.body.classList.contains("setup");
+    var portrait = phone ? !tall : tall;
     app.className = portrait ? cfg.posP : cfg.pos;
+    document.body.classList.toggle("phone", phone);
     document.body.classList.toggle("portrait", portrait);
     document.documentElement.style.setProperty("--box", (portrait ? cfg.boxP : cfg.box) + "%");
     document.documentElement.style.setProperty("--cols", portrait ? cfg.colsP : cfg.cols);
