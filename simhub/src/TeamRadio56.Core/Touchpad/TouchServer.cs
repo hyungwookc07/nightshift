@@ -129,10 +129,13 @@ namespace TeamRadio56.Core.Touchpad
         /// 페이지에 알릴 상태. race: 차에 타고 달리는 중(게임 연결 + 실시간) — 페이지는 이때 대시를 띄운다.
         /// 바뀌었을 때만 보낸다.
         /// </summary>
-        public void SetState(bool connected, bool race)
+        /// <param name="lamps">켜진 차 상태 불빛 이름을 쉼표로 ("tc,pit,ign") — 버튼박스 LED 용. 이름은 영문 소문자만.</param>
+        public void SetState(bool connected, bool race, string lamps = "")
         {
+            string clean = new string((lamps ?? "").Where(ch => (ch >= 'a' && ch <= 'z') || ch == ',').ToArray());
             string json = "{\"connected\":" + (connected ? "true" : "false")
-                        + ",\"race\":" + (race ? "true" : "false") + "}";
+                        + ",\"race\":" + (race ? "true" : "false")
+                        + ",\"lamps\":\"" + clean + "\"}";
             Client[] all;
             lock (_gate)
             {

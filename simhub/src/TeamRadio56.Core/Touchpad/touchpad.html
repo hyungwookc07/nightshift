@@ -28,6 +28,14 @@
   #app.top { flex-direction: column; } #app.bottom { flex-direction: column-reverse; }
   #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
+  /* 폰: 대시 없이 버튼박스만, 여백·틈을 줄인다 */
+  /* 넓은 버튼 배치(세로 화면): 오른쪽 끝 버튼이 판 가장자리에 붙지 않게 판 좌우 여백·칸 사이를 넓힌다 */
+  body.portrait #plate { padding-left: 30px; padding-right: 30px; }
+  body.portrait #keys { column-gap: 14px; }
+  body.phone #main { display: none; }
+  body.phone #box { flex: 1 1 auto; }
+  body.phone #plate { padding: 14px 10px; }
+  body.phone #keys { gap: 8px 4px; }
 
   /* 버튼박스 */
   /* 메뉴: 아이패드에선 없음. PC 에서 설정용으로 열 때(?setup, 플러그인 설정의 버튼)만 판 위쪽에 뜬다 */
@@ -66,9 +74,10 @@
       radial-gradient(circle at 14px calc(100% - 14px), #050505 0 1px, #3a3f45 1.6px 3px, #141618 3.8px, transparent 4.8px),
       radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #050505 0 1px, #3a3f45 1.6px 3px, #141618 3.8px, transparent 4.8px); }
   #plate .brand { display: none; }
-  #keys { height: 100%; display: grid; gap: 14px 6px; grid-template-columns: repeat(var(--cols, 3), 1fr);
-    grid-auto-rows: 1fr; min-height: 0; }
-  .cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  #keys { height: 100%; display: grid; gap: 14px 6px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+  .cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
+  .cell.square:not(.tall) .legend .big { font-size: 1.5em; }
 
   /* 연마 금속 베젤 (둥근 것은 원뿔 그라데이션으로 돌려 깎은 빛, 네모는 위아래 빛) */
   .bezel { --c: #8a9198; position: relative; height: 80%; aspect-ratio: 1; border-radius: 50%; padding: 9%;
@@ -96,15 +105,19 @@
   .cell.square .cap, .cell.tall .cap { border-radius: 6px;
     background: var(--noise), linear-gradient(#26292c, #141618 55%, #0c0d0e); }
   .cell.tall .cap { gap: 8%; }
-  .cell.down .cap { transform: scale(.97) translateY(1px); color: var(--c);
+  .cell.down .cap { transform: scale(.97) translateY(1px); }
+  /* 차 상태 불빛(플러그인이 보냄): .lit 켜짐, .blink 깜빡임 — 누를 때와 같은 빛 */
+  .cell.down .cap, .cell.lit .cap, .cell.blink.on .cap { color: var(--c);
     box-shadow:
       0 0 0 3px var(--c), 0 0 14px 4px color-mix(in srgb, var(--c) 55%, transparent), 0 0 0 5px #060606,
       inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 18px color-mix(in srgb, var(--c) 22%, transparent); }
-  .cell.down svg.ic, .cell.down .legend { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent)); }
+  .cell.down svg.ic, .cell.down .legend, .cell.lit svg.ic, .cell.lit .legend,
+  .cell.blink.on svg.ic, .cell.blink.on .legend { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent)); }
 
   .cell small { position: absolute; bottom: 0; font-size: 10px; color: var(--amber); }
   .cell .legend { position: relative; font-family: "Oxanium", "Bahnschrift", sans-serif; font-size: clamp(14px, 2.5vmin, 23px); font-weight: 700; letter-spacing: .1em; line-height: 1.05; }
   .cell.round .legend { transform: translateY(8%); }
+  body.portrait .cell.round .legend { font-size: clamp(12px, 1.9vmin, 18px); }
   .cell .legend .sm { display: block; font-size: .72em; letter-spacing: .16em; margin-bottom: .12em; font-weight: 600; }
   .cell .legend .big { display: block; font-size: 2em; line-height: .9; font-weight: 500; }
   .cell svg.ic { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 1.8;
@@ -124,11 +137,11 @@
     background: var(--noise), radial-gradient(circle at 50% 30%, #2a2d30 0%, #16181a 50%, #0a0b0c 100%);
     box-shadow: 0 0 0 4px #ff3b2f, 0 0 14px 4px rgba(255,59,47,.45), 0 0 0 7px #060606,
                 inset 0 2px 2px rgba(255,255,255,.1), inset 0 -6px 12px rgba(0,0,0,.75); }
-  .cell.start.down .cap { color: #fff;
+  .cell.start.down .cap, .cell.start.lit .cap, .cell.start.blink.on .cap { color: #fff;
     background: radial-gradient(circle at 50% 35%, #ff5a4f 0%, #d41d12 60%, #7d0d07 100%);
     box-shadow: 0 0 0 4px #ff6a5f, 0 0 30px 10px rgba(255,59,47,.6), 0 0 0 7px #060606, inset 0 -4px 10px rgba(0,0,0,.4); }
   .cell.start .legend { font-size: clamp(14px, 2.6vmin, 24px); letter-spacing: .14em; text-shadow: 0 0 6px rgba(255,59,47,.7); }
-  .cell.start.down .legend { text-shadow: 0 0 8px rgba(255,255,255,.6); }
+  .cell.start.down .legend, .cell.start.lit .legend, .cell.start.blink.on .legend { text-shadow: 0 0 8px rgba(255,255,255,.6); }
 
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
@@ -149,6 +162,17 @@
     color: var(--faint); font-size: 13px; text-align: center; padding: 20px; }
 
   /* 설정 */
+  #iconPick { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.88); overflow-y: auto; padding: 16px;
+    touch-action: pan-y; }
+  #iconPick .ipHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;
+    color: var(--ink); letter-spacing: .06em; }
+  #iconPick .ipGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  #iconPick .ipItem { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 6px;
+    background: #111315; border: 1.5px solid var(--strong); color: var(--ink); font: inherit; font-size: 11px; cursor: pointer; }
+  #iconPick .ipItem.on { border-color: var(--lime); color: var(--lime); }
+  #iconPick .ipItem svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
+  #iconPick .ipItem span { color: var(--dim); }
   #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; }
   #sheet.open { display: flex; }
   #sheet .card { background: var(--panel); border: 1.5px solid var(--strong); width: min(520px, 92vw);
@@ -193,6 +217,15 @@
         <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
       </div></div>
     <div class="row"><label>버튼박스 크기</label><input type="range" id="boxSize" min="25" max="75" step="1"></div>
+    <div class="row"><label>세로로 세웠을 때 위치</label>
+      <div class="seg" id="posPSeg">
+        <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
+      </div></div>
+    <div class="row"><label>세로로 세웠을 때 칸 수</label>
+      <div class="seg" id="colPSeg">
+        <button class="chip" data-v="4">4</button><button class="chip" data-v="5">5</button><button class="chip" data-v="6">6</button><button class="chip" data-v="7">7</button><button class="chip" data-v="8">8</button>
+      </div></div>
+    <div class="row"><label>세로로 세웠을 때 크기</label><input type="range" id="boxPSize" min="25" max="75" step="1"></div>
     <div class="row"><label>버튼 칸 수 (가로)</label>
       <div class="seg" id="colSeg">
         <button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button>
@@ -202,16 +235,26 @@
     <div class="row"><label>스크롤 속도</label><input type="range" id="scroll" min="1" max="12" step="0.5"></div>
     <div class="row"><label>자연스러운 스크롤</label>
       <div class="seg" id="natSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
+    <div class="row"><label>버튼 햅틱 (안드로이드·아이폰)</label>
+      <div class="seg" id="hapSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
     <div class="row"><label>SimHub 대시 주소</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><label>대시 칸을 대시 비율에 맞춤</label>
+      <div class="seg" id="fitSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔 (위 크기 슬라이더)</button></div></div>
+    <div class="row"><label>대시 크기 (가로 배치)</label><input type="text" id="dashL" autocomplete="off" spellcheck="false" placeholder="600x800"></div>
+    <div class="row"><label>대시 크기 (세로 배치)</label><input type="text" id="dashP" autocomplete="off" spellcheck="false" placeholder="820x640"></div>
     <div class="note">
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
+      [대시 비율에 맞춤]을 켜면 대시 칸이 대시 크기(가로×세로) 비율 그대로가 되고 남는 자리는 버튼박스가 씁니다 — 화면 비율이 다른 기기에서도 대시 둘레가 비지 않아요. 기본값은 Nightshift Console(600×800, 세로 배치는 820×640).<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
-      차량 버튼(피트·라이트·시동·와이퍼·무전·TC·ABS·BB·맵·MFD)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F8 키를 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
+      차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·TC 컷)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
+      프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
     <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
-      <button class="chip" id="resetKeys">버튼 초기화</button>
+      <span style="flex:1;color:var(--dim);font-size:13px">프리셋</span>
+      <button class="chip" data-preset="race">레이스카</button>
+      <button class="chip" data-preset="util">가끔 쓰는 조작</button>
       <button class="chip on" id="closeSheet">닫기</button>
     </div>
   </div>
@@ -239,34 +282,213 @@
     prev: '<path d="M15 6l-7 6 7 6z" fill="currentColor"/>',
     next: '<path d="M9 6l7 6-7 6z" fill="currentColor"/>',
     ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    rain: '<path d="M8 4v3M12 4v3M16 4v3"/><rect x="5" y="9" width="14" height="10" rx="2"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/>'
+    rain: '<path d="M8 4v3M12 4v3M16 4v3"/><rect x="5" y="9" width="14" height="10" rx="2"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/>',
+    fuel: '<rect x="4.5" y="4.5" width="9" height="15" rx="1.5"/><path d="M6.5 9h5M13.5 8.5l3.5 3v5.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"/>',
+    tyre: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/>',
+    boost: '<path d="M13.5 3L6 13.5h5.5L10.5 21 18 10.5h-5.5z"/>',
+    camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+    mirror: '<rect x="3.5" y="7" width="17" height="8" rx="3"/><path d="M12 15v4M9 19h6"/>',
+    hazard: '<path d="M12 4L3 19.5h18z"/><path d="M12 9.5L8 16.5h8z"/>',
+    mic: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
+    replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/><path d="M10.5 9v6l4.5-3z" fill="currentColor"/>',
+    horn: '<path d="M4 10h3l8-4.5v13L7 14H4z"/><path d="M18 9.5a4 4 0 0 1 0 5"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/>',
+    left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+    right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+    up: '<path d="M5.5 14.5L12 8l6.5 6.5"/>',
+    down: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
+    enter: '<path d="M19 5.5v6a3 3 0 0 1-3 3H6"/><path d="M9.5 10.5L5.5 14.5l4 4"/>',
+    rec: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
+    stream: '<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8 8a5.5 5.5 0 0 0 0 8M16 8a5.5 5.5 0 0 1 0 8M5 5a9.5 9.5 0 0 0 0 14M19 5a9.5 9.5 0 0 1 0 14"/>',
+    recenter: '<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
+    seat: '<path d="M8 4v9.5h8l1.5 6.5M8 13.5L6.5 20M8 4h2.5v9.5"/>',
+    hud: '<rect x="3.5" y="5" width="17" height="12" rx="1.5"/><path d="M7 9h4M7 12.5h7M9 20h6"/>',
+    // 차·주행
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    power: '<path d="M12 3.5v8"/><path d="M7 6.5a7.5 7.5 0 1 0 10 0"/>',
+    engine: '<path d="M5 9h3l1.5-2h5L16 9h2.5v2.5H20v-2h1.5v7H20v-2h-1.5V17h-3l-1.5 2H9l-1.5-2H5z"/><path d="M8 6.5h4"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
+    shiftup: '<path d="M12 20V6M6.5 11.5L12 6l5.5 5.5"/><path d="M6 3.5h12"/>',
+    shiftdn: '<path d="M12 4v14M6.5 12.5L12 18l5.5-5.5"/><path d="M6 20.5h12"/>',
+    neutral: '<path d="M7 18V6l10 12V6"/>',
+    brake: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M5.5 6.5a8.5 8.5 0 0 1 4-2.6M14.5 3.9a8.5 8.5 0 0 1 4 2.6"/><path d="M15.5 15l3 3"/>',
+    handbrake: '<circle cx="12" cy="12" r="8.5"/><path d="M10 16.5V7.5h3a2.5 2.5 0 0 1 0 5h-3"/><path d="M2 8a11 11 0 0 0 0 8M22 8a11 11 0 0 1 0 8"/>',
+    abs: '<circle cx="12" cy="12" r="8.5"/><path d="M7.5 15l1.7-6 1.7 6M8 13.3h2.4M12.5 9h1.8a1.4 1.4 0 0 1 0 2.8h-1.8V9zm0 2.8h2a1.6 1.6 0 0 1 0 3.2h-2v-3.2zM2 8a11 11 0 0 0 0 8M22 8a11 11 0 0 1 0 8"/>',
+    tc: '<path d="M6 19c2-4 3-7 3-14M18 19c-2-4-3-7-3-14"/><path d="M10 9.5c1.3.8 2.7.8 4 0M9.5 14c1.7 1 3.3 1 5 0"/>',
+    ffbreset: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5"/><path d="M6 11l4.5 1M18 11l-4.5 1M12 13.5V18.5"/><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M19 2.5v3.5h-3.5"/>',
+    recover: '<path d="M7 11.5V9l1.8-3.5h6.4L17 9v2.5z"/><path d="M7 9h10"/><circle cx="9.3" cy="12" r="1.3"/><circle cx="14.7" cy="12" r="1.3"/><path d="M3 20.5h18"/><path d="M12 19v-3.5M10 17.2l2-2 2 2"/>',
+    steering: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5L10 12M20.2 10.5L14 12M12 14v6.5"/>',
+    car: '<path d="M4 15.5v-3l2-4.5h12l2 4.5v3z"/><path d="M4 12.5h16"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',
+    speed: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/>',
+    rpm: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M7 11l1.2.9M12 7v1.5M17 11l-1.2.9"/><path d="M12 17l-3-4.5"/>',
+    battery: '<rect x="3.5" y="7" width="15" height="10" rx="1.5"/><path d="M20.5 10v4"/><path d="M11.5 8.5L8.5 12.5h3.5l-1 3"/>',
+    drs: '<path d="M3.5 8h17M3.5 12h17"/><path d="M6 16h12M9 19h6"/>',
+    turbo: '<circle cx="12" cy="12" r="8.5"/><path d="M12 12c0-3 1.5-5 4-5.5M12 12c2.6 1.5 3.6 3.8 2.5 6.2M12 12c-2.6 1.5-5 1.2-6.5-.8"/><circle cx="12" cy="12" r="1.2"/>',
+    fan: '<circle cx="12" cy="12" r="1.5"/><path d="M12 10.5C11 6 13.5 3.5 16 5s0 5.5-4 5.5zM13.5 12.5c4.4-1.4 6.8 1.2 5.2 3.6s-5.2-.2-5.2-3.6zM10.5 12.6c-3.4 3-6.6 2-6.6-.9s4-3 6.6.9z"/>',
+    defog: '<path d="M4 18.5V9a8 8 0 0 1 16 0v9.5z"/><path d="M9 11c1 1.2-1 2.3 0 3.5M12 11c1 1.2-1 2.3 0 3.5M15 11c1 1.2-1 2.3 0 3.5"/>',
+    fog: '<path d="M10 6C6.5 6 4.5 8.7 4.5 12s2 6 5.5 6h1.5V6z"/><path d="M15 8h6M15 12h6M15 16h6"/><path d="M16.5 5.5c.8 1.7 1.2 3.7 1.2 6.5s-.4 4.8-1.2 6.5"/>',
+    blinkl: '<path d="M10 5L3 12l7 7v-4h6V9h-6z"/><path d="M20 9v6"/>',
+    blinkr: '<path d="M14 5l7 7-7 7v-4H8V9h6z"/><path d="M4 9v6"/>',
+    // 피트·세션
+    garage: '<path d="M3.5 20V9L12 4l8.5 5v11"/><path d="M7 20v-7.5h10V20M7 15.5h10"/>',
+    pitbox: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h16M9 4v5M15 4v5"/><path d="M10 16.5V12h1.8a1.6 1.6 0 0 1 0 3.2H10"/>',
+    timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 3h4M18 7l1.5-1.5"/>',
+    lap: '<path d="M5 20V4M5 4.5h4v3.5H5M9 4.5h4v3.5H9M13 4.5h4v3.5h-4M9 8h4v3.5H9M5 8h4v3.5H5M13 8h4v3.5h-4"/>',
+    checker: '<path d="M5.5 21V4"/><path d="M5.5 4.5h13v9h-13"/><path d="M5.5 9h13M9.8 4.5v9M14.2 4.5v9" stroke-width="1.2"/><path d="M5.5 4.5h4.3V9H5.5zM14.2 4.5h4.3V9h-4.3zM9.8 9h4.4v4.5H9.8z" fill="currentColor" stroke="none"/>',
+    warning: '<path d="M12 4L3 19.5h18z"/><path d="M12 10v4.5M12 17v.5"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>',
+    reset: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/>',
+    tow: '<path d="M3.5 17V9h8v8M11.5 12h4l3 3v2H11.5"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="16" cy="17.5" r="1.8"/><path d="M5 9l3-4"/>',
+    chat: '<path d="M4 5.5h16v10H10l-4 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    // 화면·시점
+    eye: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/>',
+    lookl: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="8.5" cy="12" r="2.5" fill="currentColor"/>',
+    lookr: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="15.5" cy="12" r="2.5" fill="currentColor"/>',
+    vr: '<path d="M3 8h18v8.5h-5.5l-2-2.5h-3l-2 2.5H3z"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/>',
+    zoomin: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5M10.5 7.5v6M7.5 10.5h6"/>',
+    zoomout: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5M7.5 10.5h6"/>',
+    pages: '<rect x="7" y="3.5" width="13" height="13" rx="1.5"/><path d="M4 7.5v11a1.5 1.5 0 0 0 1.5 1.5h11"/>',
+    menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+    map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+    video: '<rect x="3" y="7" width="12.5" height="10" rx="1.5"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/>',
+    save: '<path d="M5 4h11.5L19.5 7v13h-14.5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+    // 소리·기타
+    volup: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+    voldn: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/>',
+    mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>',
+    micoff: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M4 4l16 16"/>',
+    music: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1" fill="currentColor"/>',
+    skip: '<path d="M6 6v12l8.5-6zM17.5 6v12"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+    home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M6 9.5h1M9.5 9.5h1M13 9.5h1M16.5 9.5h1M6 12.5h1M9.5 12.5h1M13 12.5h1M16.5 12.5h1M8 15.5h8"/>',
+    mouse: '<rect x="6.5" y="3.5" width="11" height="17" rx="5.5"/><path d="M12 3.5V9"/>',
+    window: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 8.5h17M6.5 6.5h.5M9 6.5h.5"/>',
+    num1: '<path d="M10 7.5l2.5-2V19M9.5 19h6"/>',
+    num2: '<path d="M8 8.5A4 4 0 0 1 16 8c0 3.5-8 6-8 11h8"/>',
+    num3: '<path d="M8 6h7.5l-4 4.5a4 4 0 1 1-3.5 6"/>',
+    num4: '<path d="M14 19V5L7 14.5h10"/>'
   };
   // 게임 기능은 다른 데 안 쓰는 Ctrl+Shift+F1~F12 · Ctrl+Alt+F1~F12 — 게임 컨트롤 설정에서 버튼을 눌러 묶는다
   var DEFAULT_KEYS = [
-    { label: "PIT LIM", icon: "pitlim", keys: "Ctrl+Shift+F1", color: "orange", shape: "square" },
+    { label: "PIT LIM", lamp: "pit", icon: "pitlim", keys: "Ctrl+Shift+F1", color: "orange", shape: "square" },
     { label: "PIT REQ", icon: "pitreq", keys: "Ctrl+Shift+F2", color: "lime", shape: "square" },
-    { label: "LIGHTS", icon: "lights", keys: "Ctrl+Shift+F3", color: "yellow", shape: "square" },
-    { label: "FLASH", icon: "flash", keys: "Ctrl+Shift+F4", color: "yellow", shape: "square" },
-    { label: "IGN", icon: "ign", keys: "Ctrl+Shift+F6", color: "orange", shape: "tall" },
-    { label: "ENGINE START", keys: "Ctrl+Shift+F5", color: "red", shape: "start" },
-    { label: "WIPER", icon: "wiper", keys: "Ctrl+Shift+F7", color: "blue", shape: "round" },
+    { label: "LIGHTS", lamp: "lights", icon: "lights", keys: "Ctrl+Shift+F3", color: "yellow", shape: "square" },
+    { label: "FLASH", lamp: "flash", icon: "flash", keys: "Ctrl+Shift+F4", color: "yellow", shape: "square" },
+    { label: "IGN", lamp: "ign", icon: "ign", keys: "Ctrl+Shift+F6", color: "orange", shape: "tall" },
+    { label: "ENGINE START", lamp: "eng", keys: "Ctrl+Shift+F5", color: "red", shape: "start" },
+    { label: "WIPER", lamp: "wiper", icon: "wiper", keys: "Ctrl+Shift+F7", color: "blue", shape: "round" },
     { label: "RADIO", icon: "radio", keys: "Ctrl+Shift+F8", color: "blue", shape: "round" },
-    { label: "TC|−", keys: "Ctrl+Shift+F10", color: "blue", shape: "round" },
-    { label: "TC|+", keys: "Ctrl+Shift+F11", color: "blue", shape: "round" },
-    { label: "ABS|−", keys: "Ctrl+Shift+F12", color: "orange", shape: "round" },
-    { label: "ABS|+", keys: "Ctrl+Alt+F1", color: "orange", shape: "round" },
-    { label: "BB|−", keys: "Ctrl+Alt+F2", color: "mint", shape: "round" },
+    { label: "TC|+", lamp: "tc", keys: "Ctrl+Shift+F11", color: "blue", shape: "round" },
+    { label: "ABS|+", lamp: "abs", keys: "Ctrl+Alt+F1", color: "orange", shape: "round" },
     { label: "BB|+", keys: "Ctrl+Alt+F3", color: "mint", shape: "round" },
-    { label: "MAP|−", keys: "Ctrl+Alt+F4", color: "purple", shape: "round" },
-    { label: "MAP|+", keys: "Ctrl+Alt+F5", color: "purple", shape: "round" },
-    { label: "MFD ◀", icon: "prev", keys: "Ctrl+Alt+F6", color: "grey", shape: "square" },
-    { label: "MFD OK", icon: "ok", keys: "Ctrl+Alt+F7", color: "grey", shape: "square" },
-    { label: "MFD ▶", icon: "next", keys: "Ctrl+Alt+F8", color: "grey", shape: "square" },
-    { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" }
+    { label: "TC CUT|+", keys: "Ctrl+Alt+F5", color: "purple", shape: "round" },
+    { label: "TC|−", lamp: "tc", keys: "Ctrl+Shift+F10", color: "blue", shape: "round" },
+    { label: "ABS|−", lamp: "abs", keys: "Ctrl+Shift+F12", color: "orange", shape: "round" },
+    { label: "BB|−", keys: "Ctrl+Alt+F2", color: "mint", shape: "round" },
+    { label: "TC CUT|−", keys: "Ctrl+Alt+F4", color: "purple", shape: "round" },
+    { label: "RAIN", icon: "rain", keys: "Ctrl+Alt+F9", color: "blue", shape: "square" },
+    { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" },
+    { label: "UP", icon: "up", keys: "Up", color: "grey", shape: "square" },
+    { label: "ENTER", icon: "enter", keys: "Enter", color: "grey", shape: "square" },
+    { label: "HUD", icon: "hud", keys: "Ctrl+Alt+F10", color: "grey", shape: "square" },
+    { label: "LEFT", icon: "left", keys: "Left", color: "grey", shape: "square" },
+    { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
+    { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
   ];
-  var DEFAULTS = { pos: "left", box: 46, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
-                   mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
+  // 프리셋: 레이스카(위) · 가끔 쓰는 조작. 가끔 쓰는 조작은 Alt+Shift+F1~F12·Ctrl+Alt+Shift+F1~F4 —
+  // 레이스카와 겹치지 않아 프리셋을 바꿔도 게임에 묶은 것이 그대로다
+  var PRESETS = {
+    race: { name: "레이스카", keys: DEFAULT_KEYS },
+    // 레이스카와 칸 자리가 같다: 위 네모 4 · 시동 옆 동그라미 2 · ± 짝 4 · 아래 네모 2 · 화살표
+    util: { name: "가끔 쓰는 조작", keys: [
+      { label: "RECENTER", icon: "recenter", keys: "Alt+Shift+F1", color: "lime", shape: "square" },
+      { label: "CAMERA", icon: "camera", keys: "Alt+Shift+F2", color: "blue", shape: "square" },
+      { label: "LOOK BACK", icon: "mirror", keys: "Alt+Shift+F3", color: "blue", shape: "square" },
+      { label: "HUD", icon: "hud", keys: "Alt+Shift+F4", color: "grey", shape: "square" },
+      DEFAULT_KEYS[4], DEFAULT_KEYS[5],   // IGN·시동은 레이스카와 같은 버튼·같은 자리
+      { label: "CHAT", icon: "mic", keys: "Alt+Shift+F10", color: "blue", shape: "round" },
+      { label: "REPLAY", icon: "replay", keys: "Alt+Shift+F9", color: "yellow", shape: "round" },
+      { label: "FOV|+", keys: "Alt+Shift+F5", color: "mint", shape: "round" },
+      { label: "SEAT|▲", keys: "Alt+Shift+F7", color: "purple", shape: "round" },
+      { label: "SEAT FWD|+", keys: "Ctrl+Alt+Shift+F1", color: "purple", shape: "round" },
+      { label: "LOOK|◀", keys: "Ctrl+Alt+Shift+F3", color: "blue", shape: "round" },
+      { label: "FOV|−", keys: "Alt+Shift+F6", color: "mint", shape: "round" },
+      { label: "SEAT|▼", keys: "Alt+Shift+F8", color: "purple", shape: "round" },
+      { label: "SEAT FWD|−", keys: "Ctrl+Alt+Shift+F2", color: "purple", shape: "round" },
+      { label: "LOOK|▶", keys: "Ctrl+Alt+Shift+F4", color: "blue", shape: "round" },
+      { label: "SCREEN|SHOT", keys: "Alt+Shift+F11", color: "grey", shape: "square" },
+      { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" },
+      { label: "UP", icon: "up", keys: "Up", color: "grey", shape: "square" },
+      { label: "ENTER", icon: "enter", keys: "Enter", color: "grey", shape: "square" },
+      { label: "GARAGE", icon: "pitreq", keys: "Alt+Shift+F12", color: "orange", shape: "square" },
+      { label: "LEFT", icon: "left", keys: "Left", color: "grey", shape: "square" },
+      { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
+      { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
+    ] }
+  };
+  var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
+  // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
+  // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
+  var ORDER_P = {};
+  // 피트 리미터 위·피트 요청 아래, 라이트 위·하이빔(플래시) 아래로 짝을 세운다
+  ["IGN", "ENGINE START", "WIPER", "PIT LIM", "LIGHTS", "RAIN",
+   "RADIO", "PIT REQ", "FLASH", "HUD",
+   "TC|+", "ABS|+", "BB|+", "TC CUT|+", "ESC", "UP", "ENTER",
+   "TC|−", "ABS|−", "BB|−", "TC CUT|−", "LEFT", "DOWN", "RIGHT"]
+    .forEach(function (l, i) { ORDER_P[l] = i; });
+  // 다른 프리셋은 관련된 버튼끼리 세로 줄로 모은 자리표(가로 4칸·세로 7칸일 때만).
+  // 같은 이름이 위아래로 이어지면 그만큼 칸을 차지하고, null 은 빈칸.
+  var GRIDS = {
+    util: { sign: "RECENTER",
+      L: [["RECENTER",    "CAMERA",       "LOOK BACK",    "HUD"],
+          ["IGN",         "ENGINE START", "ENGINE START", "CHAT"],
+          ["IGN",         "ENGINE START", "ENGINE START", "REPLAY"],
+          ["FOV|+",       "SEAT|▲",       "SEAT FWD|+",     "LOOK|◀"],
+          ["FOV|−",       "SEAT|▼",       "SEAT FWD|−",    "LOOK|▶"],
+          ["SCREEN|SHOT", "ESC",          "UP",           "ENTER"],
+          ["GARAGE",      "LEFT",         "DOWN",         "RIGHT"]],
+      P: [["IGN",   "ENGINE START", "ENGINE START", "CHAT",   "RECENTER", "CAMERA",      "LOOK BACK"],
+          ["IGN",   "ENGINE START", "ENGINE START", "REPLAY", "HUD",      "SCREEN|SHOT", "GARAGE"],
+          ["FOV|+", "SEAT|▲",       "SEAT FWD|+",     "LOOK|◀", "ESC",      "UP",          "ENTER"],
+          ["FOV|−", "SEAT|▼",       "SEAT FWD|−",    "LOOK|▶", "LEFT",     "DOWN",        "RIGHT"]] }
+  };
+  // 지금 버튼 묶음에 맞는 자리표 → { 이름: [줄, 칸, 줄 수] }. 칸 수가 다르거나 자리표에 없는 버튼이 있으면 없음
+  function gridSpots(portrait) {
+    var names = cfg.keyList.map(function (k) { return k.label; });
+    for (var id in GRIDS) {
+      var g = GRIDS[id];
+      if (names.indexOf(g.sign) < 0) continue;
+      var rows = portrait ? g.P : g.L;
+      if (+(portrait ? cfg.colsP : cfg.cols) !== rows[0].length) return null;
+      var spots = {};
+      rows.forEach(function (row, r) {
+        row.forEach(function (l, c) {
+          if (l === null) return;
+          var sp = spots[l];
+          if (sp) {
+            if (sp[0] === r + 1) sp[3] = c + 2 - sp[1];      // 같은 줄에서 오른쪽으로 이어짐
+            else sp[2] = r + 2 - sp[0];                       // 아래로 이어짐
+            return;
+          }
+          spots[l] = [r + 1, c + 1, 1, 1];
+        });
+      });
+      for (var i = 0; i < names.length; i++) if (!spots[names[i]]) return null;
+      spots._rows = rows.length;
+      return spots;
+    }
+    return null;
+  }
 
   // 설정은 PC 의 플러그인 설정에 저장한다 (어느 기기로 열어도 같다). 이 기기의 저장소는
   // 연결 전에 바로 그리기 위한 사본일 뿐 — 연결되면 PC 의 것으로 바꾼다.
@@ -296,7 +518,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- 연결
-  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false };
+  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {} };
   var outbox = [];
   function connect() {
     try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
@@ -306,6 +528,7 @@
       try { s = JSON.parse(e.data); } catch (x) { return; }
       if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
       server.connected = !!s.connected; server.race = !!s.race;
+      gotLamps(s.lamps);
       status(); applyMode();
     };
     ws.onclose = function () { wsOk = false; status(); later(); };
@@ -335,10 +558,35 @@
   // ---------------------------------------------------------------- 배치
   function layout() {
     var app = $("app");
-    app.className = cfg.pos;
-    document.documentElement.style.setProperty("--box", cfg.box + "%");
-    document.documentElement.style.setProperty("--cols", cfg.cols);
-    seg("posSeg", cfg.pos); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
+    // 아이패드를 세로로 세우면 세로 배치(위·아래)를 따로 쓴다.
+    // 폰(짧은 변 540px 미만)은 대시를 빼고 버튼박스만 화면 가득: 화면이 넓으면(가로로 쥠) 넓은 버튼 배치(7칸),
+    // 세워 쥐면 좁은 배치(4칸). body.portrait 는 "넓은 버튼 배치"를 뜻한다
+    var tall = window.innerHeight > window.innerWidth;
+    var phone = Math.min(window.innerWidth, window.innerHeight) < 540 && !document.body.classList.contains("setup");
+    var portrait = phone ? !tall : tall;
+    app.className = portrait ? cfg.posP : cfg.pos;
+    document.body.classList.toggle("phone", phone);
+    document.body.classList.toggle("portrait", portrait);
+    document.documentElement.style.setProperty("--box", boxSize(portrait, phone));
+    document.documentElement.style.setProperty("--cols", portrait ? cfg.colsP : cfg.cols);
+    seg("fitSeg", String(cfg.fit)); seg("hapSeg", String(cfg.haptic)); seg("posSeg", cfg.pos); seg("posPSeg", cfg.posP); seg("colPSeg", String(cfg.colsP)); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
+  }
+  // 버튼박스 크기: [대시 비율에 맞춤]이면 대시 칸이 대시 비율이 되게 남는 자리를 버튼박스에 준다
+  // (버튼박스는 화면의 30~65% 안에서 — 그 밖이면 대시 둘레에 띠가 생긴다). 끄면 슬라이더 %.
+  function ratio(v, d) {
+    var m = /^\s*(\d+(?:\.\d+)?)\s*[x×*:]\s*(\d+(?:\.\d+)?)\s*$/.exec(v || "");
+    return m && +m[2] > 0 ? +m[1] / +m[2] : d;
+  }
+  function boxSize(portrait, phone) {
+    if (phone) return "100%";
+    if (!+cfg.fit) return (portrait ? cfg.boxP : cfg.box) + "%";
+    var app = $("app"), cs = getComputedStyle(app), gap = parseFloat(cs.columnGap) || 8;
+    var w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var h = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var total = portrait ? h : w;
+    var dash = portrait ? w / ratio(cfg.dashP, 820 / 640) : h * ratio(cfg.dashL, 600 / 800);
+    var box = Math.max(total * 0.30, Math.min(total * 0.65, total - gap - dash));
+    return Math.round(box) + "px";
   }
   function seg(id, v) {
     var b = $(id).querySelectorAll("button");
@@ -378,11 +626,51 @@
 
   // ---------------------------------------------------------------- 버튼박스
   var editing = false;
+  // ---------------------------------------------------------------- 차 상태 불빛
+  // 플러그인이 SimHub 값으로 보낸다: tc·abs 개입, pit 리미터, ign 점화, eng 시동, lights 전조등,
+  // flash 패싱, wiper 와이퍼. 버튼의 lamp 가 그 이름이면 켜진다 — TC·ABS 는 깜빡이고(개입이 짧아
+  // 꺼진 뒤 0.4초 더), 점화만 되고 시동이 안 걸렸으면 시동 버튼이 깜빡여 누르라고 알린다.
+  var LAMPS = ["tc", "abs", "pit", "ign", "eng", "lights", "flash", "wiper"];
+  var BLINK = { tc: 1, abs: 1 }, lampUntil = {}, blinkOn = false;
+  function gotLamps(l) {
+    var now = Date.now();
+    server.lamps = {};
+    String(l || "").split(",").forEach(function (k) { if (k) { server.lamps[k] = 1; lampUntil[k] = now + 400; } });
+    paintLamps();
+  }
+  function lampState(name) {
+    if (!name || !wsOk) return "";
+    if (name === "eng") return server.lamps.eng ? "lit" : (server.lamps.ign ? "blink" : "");
+    var on = server.lamps[name] || (BLINK[name] && lampUntil[name] > Date.now());
+    return on ? (BLINK[name] ? "blink" : "lit") : "";
+  }
+  function paintLamps() {
+    var cells = $("keys").children;
+    for (var i = 0; i < cfg.keyList.length && i < cells.length; i++) {
+      var st = lampState(cfg.keyList[i].lamp);
+      cells[i].classList.toggle("lit", st === "lit");
+      cells[i].classList.toggle("blink", st === "blink");
+      cells[i].classList.toggle("on", st === "blink" && blinkOn);
+    }
+  }
+  setInterval(function () { blinkOn = !blinkOn; paintLamps(); }, 220);
+
   function renderKeys() {
     var box = $("keys");
     box.innerHTML = "";
+    // 세로 순서는 레이스카 프리셋(시동 버튼이 있을 때), 다른 프리셋은 GRIDS 자리표 — 직접 만든 묶음은 적은 순서대로
+    var isP = document.body.classList.contains("portrait");
+    var spots = gridSpots(isP);
+    var portrait = !spots && isP && cfg.keyList.some(function (k) { return k.label === "ENGINE START"; });
+    // 세로에서 줄이 적은 묶음은 버튼이 늘어나지 않게 세 줄 높이로 두고 가운데로
+    box.style.gridAutoRows = spots && isP && spots._rows < 3 ? "calc((100% - 28px) / 3)" : "";
+    box.style.alignContent = spots && isP && spots._rows < 3 ? "center" : "";
     cfg.keyList.forEach(function (k, i) {
       var el = cell(k.label || k.keys, COLORS[k.color] || COLORS.grey, k.shape, k.icon);
+      // 세로 배치(6칸)에선 기본 버튼을 네 줄로 다시 묶는다. 사용자가 더한 버튼은 그 뒤에 원래 순서대로
+      if (portrait) el.style.order = k.label in ORDER_P ? ORDER_P[k.label] : 100 + i;
+      var sp = spots && spots[k.label];
+      if (sp) { el.style.gridRow = sp[0] + " / span " + sp[2]; el.style.gridColumn = sp[1] + " / span " + sp[3]; }
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
@@ -394,6 +682,7 @@
       add.onclick = function () { editKey(-1); };
       box.appendChild(add);
     }
+    paintLamps();
   }
   function cell(label, color, shape, icon) {
     shape = SHAPES.indexOf(shape) >= 0 ? shape : "round";
@@ -449,11 +738,32 @@
     var shape = prompt("모양 (round 동그라미, square 네모, tall 세로 네모(두 줄), start 시동 버튼)", cur.shape || "round");
     if (shape === null) return;
     shape = shape.trim().toLowerCase();
-    var icon = prompt("아이콘 (" + Object.keys(ICONS).join(", ") + ") — 비우면 글", cur.icon || "");
-    if (icon === null) return;
-    icon = icon.trim().toLowerCase();
+    pickIcon(cur.icon || "", function (icon) { finishKey(i, cur, keys, label, color, shape, icon); });
+  }
+  // 아이콘은 그림을 보고 고른다 (목록이 길어서)
+  function pickIcon(cur, done) {
+    var box = document.createElement("div");
+    box.id = "iconPick";
+    var html = '<div class="ipHead">아이콘 고르기<button class="chip" data-ic="">글만 (아이콘 없음)</button></div><div class="ipGrid">';
+    Object.keys(ICONS).forEach(function (k) {
+      html += '<button class="ipItem' + (k === cur ? " on" : "") + '" data-ic="' + k + '"><svg viewBox="0 0 24 24">' + ICONS[k] + '</svg><span>' + k + '</span></button>';
+    });
+    box.innerHTML = html + "</div>";
+    box.onclick = function (e) {
+      var b = e.target.closest && e.target.closest("[data-ic]");
+      if (!b) return;
+      box.remove(); done(b.getAttribute("data-ic"));
+    };
+    box.addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
+    document.body.appendChild(box);
+  }
+  function finishKey(i, cur, keys, label, color, shape, icon) {
+    var lamp = prompt("불빛 (" + LAMPS.join(", ") + ") — 그 상태일 때 버튼이 켜짐, 비우면 없음", cur.lamp || "");
+    if (lamp === null) return;
+    lamp = lamp.trim().toLowerCase();
     var item = { label: label.trim() || keys, keys: keys, color: COLORS[color] ? color : "grey",
-                 shape: SHAPES.indexOf(shape) >= 0 ? shape : "round", icon: ICONS[icon] ? icon : "" };
+                 shape: SHAPES.indexOf(shape) >= 0 ? shape : "round", icon: ICONS[icon] ? icon : "",
+                 lamp: LAMPS.indexOf(lamp) >= 0 ? lamp : "" };
     if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
     save(); renderKeys();
   }
@@ -466,12 +776,29 @@
 
   // 누르는 동안 (여러 손가락 동시에 — 버튼마다 따로)
   var held = [];
+  // 햅틱: 버튼을 누를 때 짧게. 안드로이드는 진동 기능, 아이폰(iOS 18+)은 Safari 가 진동을 막아 두어
+  // 숨긴 토글 스위치를 눌러 그 햅틱을 빌린다(공식 기능 아님). 아이패드는 진동 모터가 없어 아무 일도 없다.
+  var hapSwitch = null;
+  function haptic() {
+    if (!+cfg.haptic) return;
+    try {
+      if (navigator.vibrate) { navigator.vibrate(12); return; }
+      if (!hapSwitch) {
+        hapSwitch = document.createElement("label");
+        hapSwitch.setAttribute("aria-hidden", "true");
+        hapSwitch.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none";
+        hapSwitch.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+        document.body.appendChild(hapSwitch);
+      }
+      hapSwitch.click();
+    } catch (e) { /* 없으면 그만 */ }
+  }
   function hold(el, down, up) {
     var active = 0;
     el.addEventListener("touchstart", function (e) {
       e.preventDefault();
       for (var i = 0; i < e.changedTouches.length; i++) {
-        if (active++ === 0) { el.classList.add("down"); down(); held.push(release); }
+        if (active++ === 0) { el.classList.add("down"); haptic(); down(); held.push(release); }
       }
     }, { passive: false });
     function end(e) {
@@ -603,8 +930,8 @@
 
   // ---------------------------------------------------------------- 설정
   function openSheet() {
-    $("boxSize").value = cfg.box; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
-    $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl;
+    $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
+    $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl; $("dashL").value = cfg.dashL; $("dashP").value = cfg.dashP;
     layout(); $("sheet").classList.add("open");
   }
   $("setBtn").onclick = openSheet;
@@ -613,11 +940,17 @@
   if (/[?&]setup\b/.test(location.search)) document.body.classList.add("setup");
   $("closeSheet").onclick = function () {
     cfg.dashUrl = $("dashUrl").value.trim();
-    save(); $("sheet").classList.remove("open"); applyMode();
+    cfg.dashL = $("dashL").value.trim() || DEFAULTS.dashL; cfg.dashP = $("dashP").value.trim() || DEFAULTS.dashP;
+    save(); layout(); $("sheet").classList.remove("open"); applyMode();
   };
-  $("resetKeys").onclick = function () {
-    if (confirm("버튼을 처음 상태로 되돌릴까요?")) { cfg.keyList = DEFAULT_KEYS.slice(); save(); renderKeys(); }
-  };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+    b.onclick = function () {
+      var pr = PRESETS[b.getAttribute("data-preset")];
+      if (pr && confirm("버튼을 \"" + pr.name + "\" 프리셋으로 바꿀까요? 지금 버튼은 사라집니다.")) {
+        cfg.keyList = JSON.parse(JSON.stringify(pr.keys)); save(); renderKeys();
+      }
+    };
+  });
   function segWire(id, key, num) {
     $(id).addEventListener("click", function (e) {
       var v = e.target.getAttribute && e.target.getAttribute("data-v");
@@ -625,8 +958,8 @@
       cfg[key] = num ? Number(v) : v; save(); layout();
     });
   }
-  segWire("posSeg", "pos", false); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true);
-  [["boxSize", "box"], ["sens", "sens"], ["accel", "accel"], ["scroll", "scroll"]].forEach(function (p) {
+  segWire("posSeg", "pos", false); segWire("posPSeg", "posP", false); segWire("colPSeg", "colsP", true); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true); segWire("fitSeg", "fit", true); segWire("hapSeg", "haptic", true);
+  [["boxSize", "box"], ["boxPSize", "boxP"], ["sens", "sens"], ["accel", "accel"], ["scroll", "scroll"]].forEach(function (p) {
     $(p[0]).addEventListener("input", function () { cfg[p[1]] = Number(this.value); save(); layout(); });
   });
   // 설정 창 안에서는 글 입력·스크롤이 되게 (바깥은 touch-action: none)
@@ -635,6 +968,12 @@
     if (!e.target.closest || !e.target.closest("#sheet")) e.preventDefault();
   }, { passive: false });
 
+  var wasPortrait = null;
+  window.addEventListener("resize", function () {
+    layout();
+    var p = document.body.classList.contains("portrait");
+    if (p !== wasPortrait) { wasPortrait = p; renderKeys(); }
+  });
   layout(); renderKeys(); status(); applyMode(); connect();
 })();
 </script>
