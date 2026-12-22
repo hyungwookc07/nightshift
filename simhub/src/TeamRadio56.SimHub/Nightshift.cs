@@ -42,6 +42,7 @@ using DashCatalog = TeamRadio56.Core.Dashboards.DashCatalog;
 using DashController = TeamRadio56.Core.Dashboards.DashController;
 using DashRecords = TeamRadio56.Core.Dashboards.DashRecords;
 using TouchServer = TeamRadio56.Core.Touchpad.TouchServer;
+using TouchBand = TeamRadio56.Core.Touchpad.TouchBand;
 
 namespace TeamRadio56.SimHub
 {
