@@ -19,7 +19,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--ground); color: var(--ink);
     font: 15px/1.3 "Bahnschrift", "D-DIN", -apple-system, "Segoe UI", sans-serif;
-    overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+    overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none; overscroll-behavior: none; }
   #app { position: fixed; inset: 0; display: flex; gap: var(--gap);
     padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
@@ -184,6 +184,10 @@
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
   .layer.hide { visibility: hidden; pointer-events: none; }
+  /* 손가락 막기는 버튼박스·터치 층에만. 몸통에 none 을 걸면 대시(iframe) 안에도 먹어서
+     SimHub 위 메뉴를 위로 밀어 닫는 동작이 막힌다 */
+  #box, #padLayer { touch-action: none; }
+  #dashLayer, #dash { touch-action: auto; }
   /* 대시가 막 떴을 때: 터치 층을 잠깐 걷고 안내 */
   #graceHint { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; pointer-events: none;
     padding: 6px 12px; background: rgba(8,9,10,.85); border: 1px solid var(--lime); color: var(--lime); font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
