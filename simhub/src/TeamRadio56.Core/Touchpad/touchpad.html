@@ -226,7 +226,7 @@
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·맵)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
-      프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·리플레이 등, Alt+Shift+F1~F12). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
+      프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
@@ -310,32 +310,35 @@
     { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
     { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
   ];
-  // 프리셋: 레이스카(위) · 가끔 쓰는 조작. 가끔 쓰는 조작은 Alt+Shift+F1~F12 —
+  // 프리셋: 레이스카(위) · 가끔 쓰는 조작. 가끔 쓰는 조작은 Alt+Shift+F1~F12·Ctrl+Alt+Shift+F1~F4 —
   // 레이스카와 겹치지 않아 프리셋을 바꿔도 게임에 묶은 것이 그대로다
   var PRESETS = {
     race: { name: "레이스카", keys: DEFAULT_KEYS },
+    // 레이스카와 칸 자리가 같다: 위 네모 4 · 시동 옆 동그라미 2 · ± 짝 4 · 아래 네모 2 · 화살표
     util: { name: "가끔 쓰는 조작", keys: [
-      DEFAULT_KEYS[4], DEFAULT_KEYS[5],   // IGN·시동은 레이스카와 같은 버튼·같은 자리
       { label: "RECENTER", icon: "recenter", keys: "Alt+Shift+F1", color: "lime", shape: "square" },
       { label: "CAMERA", icon: "camera", keys: "Alt+Shift+F2", color: "blue", shape: "square" },
       { label: "LOOK BACK", icon: "mirror", keys: "Alt+Shift+F3", color: "blue", shape: "square" },
       { label: "HUD", icon: "hud", keys: "Alt+Shift+F4", color: "grey", shape: "square" },
+      DEFAULT_KEYS[4], DEFAULT_KEYS[5],   // IGN·시동은 레이스카와 같은 버튼·같은 자리
+      { label: "CHAT", icon: "mic", keys: "Alt+Shift+F10", color: "blue", shape: "round" },
+      { label: "REPLAY", icon: "replay", keys: "Alt+Shift+F9", color: "yellow", shape: "round" },
       { label: "FOV|+", keys: "Alt+Shift+F5", color: "mint", shape: "round" },
       { label: "SEAT|▲", keys: "Alt+Shift+F7", color: "purple", shape: "round" },
-      { label: "REPLAY", icon: "replay", keys: "Alt+Shift+F9", color: "yellow", shape: "square" },
-      { label: "CHAT", icon: "mic", keys: "Alt+Shift+F10", color: "blue", shape: "square" },
+      { label: "SEAT FWD|+", keys: "Ctrl+Alt+Shift+F1", color: "purple", shape: "round" },
+      { label: "LOOK|◀", keys: "Ctrl+Alt+Shift+F3", color: "blue", shape: "round" },
       { label: "FOV|−", keys: "Alt+Shift+F6", color: "mint", shape: "round" },
       { label: "SEAT|▼", keys: "Alt+Shift+F8", color: "purple", shape: "round" },
+      { label: "SEAT FWD|−", keys: "Ctrl+Alt+Shift+F2", color: "purple", shape: "round" },
+      { label: "LOOK|▶", keys: "Ctrl+Alt+Shift+F4", color: "blue", shape: "round" },
       { label: "SCREEN|SHOT", keys: "Alt+Shift+F11", color: "grey", shape: "square" },
-      { label: "GARAGE", icon: "pitreq", keys: "Alt+Shift+F12", color: "orange", shape: "square" },
       { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" },
       { label: "UP", icon: "up", keys: "Up", color: "grey", shape: "square" },
       { label: "ENTER", icon: "enter", keys: "Enter", color: "grey", shape: "square" },
-      { label: "TAB", keys: "Tab", color: "grey", shape: "square" },
+      { label: "GARAGE", icon: "pitreq", keys: "Alt+Shift+F12", color: "orange", shape: "square" },
       { label: "LEFT", icon: "left", keys: "Left", color: "grey", shape: "square" },
       { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
-      { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" },
-      { label: "ALT|TAB", keys: "Alt+Tab", color: "grey", shape: "square" }
+      { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
     ] }
   };
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
@@ -353,17 +356,17 @@
   // 같은 이름이 위아래로 이어지면 그만큼 칸을 차지하고, null 은 빈칸.
   var GRIDS = {
     util: { sign: "RECENTER",
-      L: [["IGN",   "ENGINE START", "ENGINE START", "RECENTER"],
-          ["IGN",   "ENGINE START", "ENGINE START", "CAMERA"],
-          ["FOV|+", "SEAT|▲",       "SCREEN|SHOT",  "LOOK BACK"],
-          ["FOV|−", "SEAT|▼",       "CHAT",         "HUD"],
-          ["TAB",   "ALT|TAB",      "GARAGE",       "REPLAY"],
-          ["ESC",   "UP",           "ENTER",        null],
-          ["LEFT",  "DOWN",         "RIGHT",        null]],
-      P: [["IGN",       "ENGINE START", "ENGINE START", "RECENTER", "HUD",    "FOV|+", "SEAT|▲"],
-          ["IGN",       "ENGINE START", "ENGINE START", "CAMERA",   "REPLAY", "FOV|−", "SEAT|▼"],
-          ["LOOK BACK", "CHAT",         "TAB",          null,       "ESC",    "UP",    "ENTER"],
-          ["SCREEN|SHOT", "GARAGE",     "ALT|TAB",      null,       "LEFT",   "DOWN",  "RIGHT"]] }
+      L: [["RECENTER",    "CAMERA",       "LOOK BACK",    "HUD"],
+          ["IGN",         "ENGINE START", "ENGINE START", "CHAT"],
+          ["IGN",         "ENGINE START", "ENGINE START", "REPLAY"],
+          ["FOV|+",       "SEAT|▲",       "SEAT FWD|+",     "LOOK|◀"],
+          ["FOV|−",       "SEAT|▼",       "SEAT FWD|−",    "LOOK|▶"],
+          ["SCREEN|SHOT", "ESC",          "UP",           "ENTER"],
+          ["GARAGE",      "LEFT",         "DOWN",         "RIGHT"]],
+      P: [["IGN",   "ENGINE START", "ENGINE START", "CHAT",   "RECENTER", "CAMERA",      "LOOK BACK"],
+          ["IGN",   "ENGINE START", "ENGINE START", "REPLAY", "HUD",      "SCREEN|SHOT", "GARAGE"],
+          ["FOV|+", "SEAT|▲",       "SEAT FWD|+",     "LOOK|◀", "ESC",      "UP",          "ENTER"],
+          ["FOV|−", "SEAT|▼",       "SEAT FWD|−",    "LOOK|▶", "LEFT",     "DOWN",        "RIGHT"]] }
   };
   // 지금 버튼 묶음에 맞는 자리표 → { 이름: [줄, 칸, 줄 수] }. 칸 수가 다르거나 자리표에 없는 버튼이 있으면 없음
   function gridSpots(portrait) {
