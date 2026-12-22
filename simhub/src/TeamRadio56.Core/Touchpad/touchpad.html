@@ -221,7 +221,7 @@
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·맵)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
-      프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·리플레이 등, Alt+Shift+F1~F12) · 방송(OBS 장면·방송·녹화·마이크, Ctrl+Alt+Shift+F1~F12 — OBS 단축키에 묶음). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
+      프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·리플레이 등, Alt+Shift+F1~F12). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
@@ -229,7 +229,6 @@
       <span style="flex:1;color:var(--dim);font-size:13px">프리셋</span>
       <button class="chip" data-preset="race">레이스카</button>
       <button class="chip" data-preset="util">가끔 쓰는 조작</button>
-      <button class="chip" data-preset="cast">방송 (OBS)</button>
       <button class="chip on" id="closeSheet">닫기</button>
     </div>
   </div>
@@ -306,8 +305,8 @@
     { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
     { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
   ];
-  // 프리셋: 레이스카(위) · 가끔 쓰는 조작 · 방송. 가끔 쓰는 조작은 Alt+Shift+F1~F12, 방송은
-  // Ctrl+Alt+Shift+F1~F12 — 레이스카와 겹치지 않아 프리셋을 바꿔도 게임·OBS 에 묶은 것이 그대로다
+  // 프리셋: 레이스카(위) · 가끔 쓰는 조작. 가끔 쓰는 조작은 Alt+Shift+F1~F12 —
+  // 레이스카와 겹치지 않아 프리셋을 바꿔도 게임에 묶은 것이 그대로다
   var PRESETS = {
     race: { name: "레이스카", keys: DEFAULT_KEYS },
     util: { name: "가끔 쓰는 조작", keys: [
@@ -331,20 +330,6 @@
       { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
       { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" },
       { label: "ALT|TAB", keys: "Alt+Tab", color: "grey", shape: "square" }
-    ] },
-    cast: { name: "방송 (OBS)", keys: [
-      { label: "SCENE|1", keys: "Ctrl+Alt+Shift+F1", color: "blue", shape: "square" },
-      { label: "SCENE|2", keys: "Ctrl+Alt+Shift+F2", color: "blue", shape: "square" },
-      { label: "SCENE|3", keys: "Ctrl+Alt+Shift+F3", color: "blue", shape: "square" },
-      { label: "SCENE|4", keys: "Ctrl+Alt+Shift+F4", color: "blue", shape: "square" },
-      { label: "STREAM", icon: "stream", keys: "Ctrl+Alt+Shift+F5", color: "red", shape: "tall" },
-      { label: "REC", icon: "rec", keys: "Ctrl+Alt+Shift+F6", color: "red", shape: "tall" },
-      { label: "MIC", icon: "mic", keys: "Ctrl+Alt+Shift+F7", color: "lime", shape: "round" },
-      { label: "DESKTOP|♪", keys: "Ctrl+Alt+Shift+F8", color: "lime", shape: "round" },
-      { label: "REPLAY", icon: "replay", keys: "Ctrl+Alt+Shift+F9", color: "yellow", shape: "square" },
-      { label: "MARKER", icon: "flag", keys: "Ctrl+Alt+Shift+F10", color: "yellow", shape: "square" },
-      { label: "CAMERA", icon: "camera", keys: "Ctrl+Alt+Shift+F11", color: "purple", shape: "square" },
-      { label: "BRB", icon: "pause", keys: "Ctrl+Alt+Shift+F12", color: "orange", shape: "square" }
     ] }
   };
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
@@ -369,14 +354,7 @@
           ["REPLAY",    "LEFT",        "DOWN",   "RIGHT"]],
       P: [["RECENTER",  "HUD",         "FOV|+", "SEAT|▲", "TAB",  null,   "ALT|TAB"],
           ["CAMERA",    "REPLAY",      "FOV|−", "SEAT|▼", "ESC",  "UP",   "ENTER"],
-          ["LOOK BACK", "SCREEN|SHOT", "CHAT",  "GARAGE", "LEFT", "DOWN", "RIGHT"]] },
-    cast: { sign: "SCENE|1",
-      L: [["SCENE|1", "STREAM", "MIC",       "REPLAY"],
-          ["SCENE|2", "STREAM", "DESKTOP|♪", "MARKER"],
-          ["SCENE|3", "REC",    "CAMERA",    null],
-          ["SCENE|4", "REC",    "BRB",       null]],
-      P: [["SCENE|1", "SCENE|3", "CAMERA", "STREAM", "REC", "MIC",       "REPLAY"],
-          ["SCENE|2", "SCENE|4", "BRB",    "STREAM", "REC", "DESKTOP|♪", "MARKER"]] }
+          ["LOOK BACK", "SCREEN|SHOT", "CHAT",  "GARAGE", "LEFT", "DOWN", "RIGHT"]] }
   };
   // 지금 버튼 묶음에 맞는 자리표 → { 이름: [줄, 칸, 줄 수] }. 칸 수가 다르거나 자리표에 없는 버튼이 있으면 없음
   function gridSpots(portrait) {
@@ -551,7 +529,7 @@
     var isP = document.body.classList.contains("portrait");
     var portrait = isP && cfg.keyList.some(function (k) { return k.label === "ENGINE START"; });
     var spots = gridSpots(isP);
-    // 세로에서 줄이 적은 묶음(방송 2줄)은 버튼이 늘어나지 않게 세 줄 높이로 두고 가운데로
+    // 세로에서 줄이 적은 묶음은 버튼이 늘어나지 않게 세 줄 높이로 두고 가운데로
     box.style.gridAutoRows = spots && isP && spots._rows < 3 ? "calc((100% - 28px) / 3)" : "";
     box.style.alignContent = spots && isP && spots._rows < 3 ? "center" : "";
     cfg.keyList.forEach(function (k, i) {
