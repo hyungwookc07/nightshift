@@ -389,6 +389,7 @@ namespace TeamRadio56.SimHub
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
             _touch.DashList = InstalledDashes;
             _touch.DashSize = InstalledDashSize;
+            _touch.Volume = new WinVolume();
             ApplyTouchpad();
 
             lock (_restartGate)

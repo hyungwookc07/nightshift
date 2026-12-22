@@ -78,6 +78,9 @@ namespace TeamRadio56.Core.Touchpad
         /// <summary>대시 폴더 이름 → "가로x세로" (djson.metadata 의 Width·Height). 모르면 null — 페이지가 대시 칸 비율을 맞추는 데 쓴다.</summary>
         public Func<string, string> DashSize { get; set; }
 
+        /// <summary>버튼박스 슬라이더가 바꾸는 볼륨. null 이면 볼륨 명령을 버린다.</summary>
+        public ITouchVolume Volume { get; set; }
+
         private static void AppendJsonString(StringBuilder sb, string n)
         {
             sb.Append('"');
@@ -415,6 +418,14 @@ namespace TeamRadio56.Core.Touchpad
                             if (msg.StartsWith("cfg ", StringComparison.Ordinal))
                             {
                                 OnConfig(c, msg.Substring(4));
+                            }
+                            else if (VolumeCommands.IsVolume(msg))
+                            {
+                                string reply = null;
+                                try { reply = VolumeCommands.Handle(msg, Volume); }
+                                catch (Exception ex) { FileLog.Warn("볼륨 명령 실패: " + ex.Message); }
+                                if (reply != null)
+                                    c.SendText(reply);
                             }
                             else
                             {

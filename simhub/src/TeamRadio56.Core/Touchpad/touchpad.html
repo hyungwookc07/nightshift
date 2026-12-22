@@ -92,6 +92,23 @@
     background: linear-gradient(90deg, #26292d, #5c6269 20%, #33373c 50%, #50565c 80%, #24272b); }
   .cell.tall { grid-row: span 2; }
 
+  /* 슬라이더(볼륨): 세로 두 칸. 금속 홈 안에 채워지는 띠 + 손잡이, 위에 아이콘, 아래에 값 */
+  .cell.slider { grid-row: span 2; flex-direction: column; gap: 6px; padding: 6px 0; --v: 0; }
+  .cell.slider .sl-top { height: 22%; max-height: 40px; display: flex; align-items: center; justify-content: center; color: #cfd3d6; }
+  .cell.slider .sl-top svg.ic { height: 100%; width: auto; }
+  .cell.slider .sl-top .legend { font-size: clamp(10px, 1.7vmin, 15px); }
+  .cell.slider .sl-track { flex: 1; width: 38%; max-width: 64px; border-radius: 10px; position: relative; overflow: hidden;
+    background: linear-gradient(90deg, #050506, #15171a 50%, #050506);
+    box-shadow: 0 0 0 1px #000, 0 0 0 3px #2b2f33, 0 0 0 4px #000, inset 0 3px 8px rgba(0,0,0,.9); }
+  .cell.slider .sl-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v) * 1%);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, #000), var(--c) 50%, color-mix(in srgb, var(--c) 55%, #000));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
+  .cell.slider .sl-knob { position: absolute; left: -2px; right: -2px; height: 10px; bottom: calc(var(--v) * 1% - 5px);
+    border-radius: 3px; background: linear-gradient(#9aa0a6, #4b5056); box-shadow: 0 2px 4px rgba(0,0,0,.8); }
+  .cell.slider .sl-val { font: 600 clamp(11px, 1.8vmin, 16px) var(--disp, inherit); color: var(--c); min-height: 1.2em; }
+  .cell.slider.none .sl-fill, .cell.slider.none .sl-knob { opacity: .2; }
+  .cell.slider.none .sl-val { color: #6b7076; }
+
   /* 캡: 무광 고무 돔. 둘레에 LED 링 + 구멍 그늘 */
   .cell .cap { width: 100%; height: 100%; border-radius: 50%; position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -171,6 +188,7 @@
     grid-template-rows: 1fr 1fr; background: #0a0b0c; padding: 8px; gap: 6px; }
   #keyEdit .kePrev .cell { grid-column: 1 / span 2; grid-row: 1 / span 2; }
   #keyEdit .kePrev .cell.round, #keyEdit .kePrev .cell.square:not(.tall) { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+  #keyEdit .kePrev .cell.slider { grid-column: 1 / span 2; grid-row: 1 / span 2; }
   #keyEdit .keFields { flex: 1; min-width: 0; }
   #keyEdit .row label { width: 52px; flex: none; }
   #keyEdit .seg.wrap { flex-wrap: wrap; justify-content: flex-start; }
@@ -297,7 +315,7 @@
   var COLORS = { orange: "#ff6a00", lime: "#c8f000", yellow: "#ffb000", blue: "#3fa3dc", mint: "#3ddcb0",
                  purple: "#a26bff", red: "#ff3b2f", grey: "#9aa1a7" };
   // shape: round 동그란 버튼(라벨은 판에) · square 네모 램프(글씨는 버튼 위) · start 가드 달린 시동 버튼(2×2)
-  var SHAPES = ["round", "square", "tall", "start"];
+  var SHAPES = ["round", "square", "tall", "start", "slider"];
   // 버튼 안 그림 — 24×24 선 아이콘. 이름 대신 "TC|−" 처럼 쓰면 작은 글 + 큰 글
   var ICONS = {
     pitlim: '<circle cx="12" cy="12" r="9"/><path d="M10 16.5V7.5h3a2.5 2.5 0 0 1 0 5h-3"/>',
@@ -556,6 +574,7 @@
       var s = null;
       try { s = JSON.parse(e.data); } catch (x) { return; }
       if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
+      if (s && ("vol" in s)) { gotVol(s.vol || {}); return; }
       if (s && ("dashes" in s)) { server.dashes = s.dashes || []; server.sizes = s.sizes || {}; fillDashPicks(); layout(); applyMode(); return; }
       server.connected = !!s.connected; server.race = !!s.race;
       gotLamps(s.lamps);
@@ -574,6 +593,11 @@
   // 버튼·키는 바로 (프레임을 기다리면 짧은 탭이 누름·뗌 한 묶음으로 간다 — 그래도 순서는 지켜짐)
   function sendNow(line) { send(line); flushOut(); }
   setInterval(function () { if (wsOk) sendNow("p"); }, 15000);
+  // 볼륨 명령은 한 메시지에 한 줄 (서버가 줄 묶음으로 받지 않음)
+  function sendAlone(line) {
+    flushOut();
+    if (wsOk && ws && ws.readyState === 1) ws.send(line);
+  }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && (!ws || ws.readyState > 1)) connect();
   });
@@ -740,7 +764,18 @@
     // 세로에서 줄이 적은 묶음은 버튼이 늘어나지 않게 세 줄 높이로 두고 가운데로
     box.style.gridAutoRows = spots && isP && spots._rows < 3 ? "calc((100% - 28px) / 3)" : "";
     box.style.alignContent = spots && isP && spots._rows < 3 ? "center" : "";
+    sliders = [];
     cfg.keyList.forEach(function (k, i) {
+      if (k.shape === "slider") {
+        var sl = sliderCell(k.label || k.keys, COLORS[k.color] || COLORS.grey, k.icon);
+        if (portrait) sl.style.order = 100 + i;
+        var ssp = spots && spots[k.label];
+        if (ssp) { sl.style.gridRow = ssp[0] + " / span " + ssp[2]; sl.style.gridColumn = ssp[1] + " / span " + ssp[3]; }
+        if (editing) { var sm2 = document.createElement("small"); sm2.textContent = targetName(k.keys); sl.appendChild(sm2); sl.onclick = function () { editKey(i); }; }
+        else slide(sl, k.keys);
+        box.appendChild(sl);
+        return;
+      }
       var el = cell(k.label || k.keys, COLORS[k.color] || COLORS.grey, k.shape, k.icon);
       // 세로 배치(6칸)에선 기본 버튼을 네 줄로 다시 묶는다. 사용자가 더한 버튼은 그 뒤에 원래 순서대로
       if (portrait) el.style.order = k.label in ORDER_P ? ORDER_P[k.label] : 100 + i;
@@ -759,8 +794,90 @@
     }
     paintLamps();
   }
+  // ---- 슬라이더(볼륨) ----
+  // 대상은 "master"(PC 전체 볼륨) 또는 앱 프로세스 이름(Discord, Spotify …). 플러그인이 Windows 볼륨 믹서 값을 바꾼다.
+  var sliders = [], vol = {}, volBusy = {};
+  function targetName(t) { return t === "master" ? "전체 볼륨" : t; }
+  function sliderCell(label, color, icon) {
+    var el = document.createElement("div");
+    el.className = "cell slider none";
+    el.style.setProperty("--c", color || COLORS.grey);
+    el.title = label;
+    var top = document.createElement("div"); top.className = "sl-top";
+    if (icon && ICONS[icon]) top.innerHTML = '<svg class="ic" viewBox="0 0 24 24">' + ICONS[icon] + "</svg>";
+    else { var lg = document.createElement("span"); lg.className = "legend"; lg.textContent = label; top.appendChild(lg); }
+    var tr = document.createElement("div"); tr.className = "sl-track";
+    tr.innerHTML = '<div class="sl-fill"></div><div class="sl-knob"></div>';
+    var val = document.createElement("div"); val.className = "sl-val"; val.textContent = "—";
+    el.appendChild(top); el.appendChild(tr); el.appendChild(val);
+    return el;
+  }
+  function paintSlider(el, v) {
+    el.classList.toggle("none", !(v >= 0));
+    el.style.setProperty("--v", v >= 0 ? v : 0);
+    el.querySelector(".sl-val").textContent = v >= 0 ? v : "꺼짐";
+  }
+  function slide(el, target) {
+    sliders.push({ el: el, target: target });
+    paintSlider(el, target in vol ? vol[target] : -1);
+    var tr = el.querySelector(".sl-track"), last = -1, lastSent = 0, timer = 0, touchId = null;
+    function at(y) {
+      var r = tr.getBoundingClientRect();
+      return Math.max(0, Math.min(100, Math.round((r.bottom - y) / r.height * 100)));
+    }
+    function push(v, force) {
+      vol[target] = v; paintSlider(el, v);
+      if (Math.floor(v / 10) !== Math.floor(last / 10) && navigator.vibrate && +cfg.haptic) navigator.vibrate(4);
+      last = v;
+      var now = Date.now();
+      clearTimeout(timer);
+      if (force || now - lastSent > 60) { lastSent = now; sendAlone("v " + target + " " + v); }
+      else timer = setTimeout(function () { lastSent = Date.now(); sendAlone("v " + target + " " + last); }, 60);
+    }
+    el.addEventListener("touchstart", function (e) {
+      e.preventDefault();
+      if (touchId !== null) return;
+      var t = e.changedTouches[0]; touchId = t.identifier; volBusy[target] = true;
+      last = vol[target] >= 0 ? vol[target] : -1;
+      push(at(t.clientY));
+    }, { passive: false });
+    el.addEventListener("touchmove", function (e) {
+      e.preventDefault();
+      for (var i = 0; i < e.changedTouches.length; i++)
+        if (e.changedTouches[i].identifier === touchId) push(at(e.changedTouches[i].clientY));
+    }, { passive: false });
+    function end(e) {
+      for (var i = 0; i < e.changedTouches.length; i++)
+        if (e.changedTouches[i].identifier === touchId) { touchId = null; push(last, true); setTimeout(function () { volBusy[target] = false; }, 800); }
+    }
+    el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
+    // PC 브라우저(설정 화면)에서도 마우스로
+    el.addEventListener("mousedown", function (e) {
+      volBusy[target] = true; push(at(e.clientY));
+      function mv(ev) { push(at(ev.clientY)); }
+      function up() { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); push(last, true); volBusy[target] = false; }
+      document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+    });
+  }
+  function gotVol(v) {
+    Object.keys(v).forEach(function (t) {
+      var key = null;
+      sliders.forEach(function (s) { if (s.target.toLowerCase() === t.toLowerCase()) key = s.target; });
+      if (key === null || volBusy[key]) return;
+      vol[key] = v[t];
+      sliders.forEach(function (s) { if (s.target === key) paintSlider(s.el, v[t]); });
+    });
+  }
+  // 슬라이더가 있으면 2초마다 지금 값을 묻는다 (PC 에서 바꾼 것도 따라오게)
+  setInterval(function () {
+    if (!sliders.length || document.visibilityState !== "visible") return;
+    var seen = {}, list = [];
+    sliders.forEach(function (s) { if (!seen[s.target]) { seen[s.target] = 1; list.push(s.target); } });
+    sendAlone("vq " + list.join(" "));
+  }, 2000);
+
   function cell(label, color, shape, icon) {
-    shape = SHAPES.indexOf(shape) >= 0 ? shape : "round";
+    shape = SHAPES.indexOf(shape) >= 0 && shape !== "slider" ? shape : "round";
     var el = document.createElement("div");
     el.className = "cell " + (shape === "tall" ? "square tall" : shape);
     el.title = label;
@@ -803,7 +920,7 @@
   // 키는 [키 누르기] 를 켜고 PC 키보드로 조합을 누르면 그대로 적힌다.
   var LAMP_NAMES = { "": "없음", tc: "TC 개입", abs: "ABS 개입", pit: "피트 리미터", ign: "점화", eng: "시동",
                      lights: "전조등", flash: "패싱", wiper: "와이퍼" };
-  var SHAPE_NAMES = { round: "동그라미", square: "네모", tall: "세로 네모", start: "시동 버튼" };
+  var SHAPE_NAMES = { round: "동그라미", square: "네모", tall: "세로 네모", start: "시동 버튼", slider: "볼륨 슬라이더" };
   var CODE_KEYS = { Escape: "Esc", Enter: "Enter", NumpadEnter: "Enter", Tab: "Tab", Space: "Space", Backspace: "Backspace",
                     ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Insert: "Insert", Delete: "Delete",
                     Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Pause: "Pause",
@@ -845,18 +962,22 @@
       box.innerHTML =
         '<div class="kePanel"><div class="keTop"><div class="kePrev"></div><div class="keFields">'
         + '<div class="row"><label>글</label><input type="text" id="keLabel" placeholder="TC|+ 처럼 | 로 나누면 작은 글 + 큰 글"></div>'
-        + '<div class="row"><label>키</label><input type="text" id="keKeys" placeholder="예: Ctrl+Shift+F1, Esc, F20">'
-        + '<button class="chip" id="keRec">키 누르기</button></div>'
+        + (it.shape === "slider"
+          ? '<div class="row"><label>대상</label><button class="chip' + (it.keys === "master" ? " on" : "") + '" id="keMaster">전체 볼륨</button>'
+            + '<input type="text" id="keKeys" placeholder="또는 앱 이름: Discord, Spotify, iRacingSim64DX11"></div>'
+          : '<div class="row"><label>키</label><input type="text" id="keKeys" placeholder="예: Ctrl+Shift+F1, Esc, F20">'
+            + '<button class="chip" id="keRec">키 누르기</button></div>')
         + '<div class="row"><label>색</label><div class="seg wrap">' + chips(Object.keys(COLORS), null, it.color, "data-col", true) + "</div></div>"
         + '<div class="row"><label>모양</label><div class="seg wrap">' + chips(SHAPES, SHAPE_NAMES, it.shape, "data-shape") + "</div></div>"
-        + '<div class="row"><label>불빛</label><div class="seg wrap">' + chips([""].concat(LAMPS), LAMP_NAMES, it.lamp, "data-lamp") + "</div></div>"
+        + (it.shape === "slider" ? "" : '<div class="row"><label>불빛</label><div class="seg wrap">' + chips([""].concat(LAMPS), LAMP_NAMES, it.lamp, "data-lamp") + "</div></div>")
         + '</div></div><div class="keIcons">' + icons + "</div>"
         + '<div class="keFoot">' + (i >= 0 ? '<button class="chip danger" id="keDel">버튼 지우기</button>' : "")
         + '<span></span><button class="chip" id="keCancel">취소</button><button class="chip on" id="keSave">저장</button></div></div>';
-      $("keLabel").value = it.label; $("keKeys").value = it.keys;
+      $("keLabel").value = it.label; $("keKeys").value = it.shape === "slider" && it.keys === "master" ? "" : it.keys;
       $("keLabel").oninput = function () { it.label = this.value; preview(); };
-      $("keKeys").oninput = function () { it.keys = this.value; };
-      $("keRec").onclick = function () {
+      $("keKeys").oninput = function () { it.keys = this.value.trim(); if ($("keMaster")) $("keMaster").classList.toggle("on", false); };
+      if ($("keMaster")) $("keMaster").onclick = function () { it.keys = "master"; $("keKeys").value = ""; this.classList.add("on"); };
+      if ($("keRec")) $("keRec").onclick = function () {
         var on = !this.classList.contains("on");
         this.classList.toggle("on", on); this.textContent = on ? "누르세요…" : "키 누르기";
         recording = on;
@@ -866,7 +987,9 @@
     function preview() {
       var pv = box.querySelector(".kePrev"); if (!pv) return;
       pv.innerHTML = "";
-      var el = cell(it.label || it.keys || "?", COLORS[it.color], it.shape, it.icon);
+      var el = it.shape === "slider" ? sliderCell(it.label || "VOL", COLORS[it.color], it.icon)
+                                     : cell(it.label || it.keys || "?", COLORS[it.color], it.shape, it.icon);
+      if (it.shape === "slider") paintSlider(el, 60);
       pv.appendChild(el);
     }
     var recording = false;
@@ -882,7 +1005,12 @@
       var t = e.target.closest ? e.target : null; if (!t) return;
       var b;
       if ((b = t.closest("[data-col]"))) { it.color = b.getAttribute("data-col"); draw(); return; }
-      if ((b = t.closest("[data-shape]"))) { it.shape = b.getAttribute("data-shape"); draw(); return; }
+      if ((b = t.closest("[data-shape]"))) {
+        var was = it.shape; it.shape = b.getAttribute("data-shape");
+        if (it.shape === "slider" && was !== "slider") { it.keys = "master"; if (!it.icon) it.icon = "volup"; }
+        else if (was === "slider" && it.shape !== "slider") it.keys = "";
+        draw(); return;
+      }
       if ((b = t.closest("[data-lamp]"))) { it.lamp = b.getAttribute("data-lamp"); draw(); return; }
       if ((b = t.closest("[data-ic]"))) {
         var y = box.querySelector(".keIcons").scrollTop;
@@ -891,9 +1019,11 @@
       if (t.closest("#keCancel") || t === box) { close(); return; }
       if (t.closest("#keDel")) { if (confirm("이 버튼을 지울까요?")) { cfg.keyList.splice(i, 1); save(); renderKeys(); close(); } return; }
       if (t.closest("#keSave")) {
-        var keys = (it.keys || "").trim();
-        if (!keys) { alert("키를 적거나 [키 누르기] 로 눌러 주세요"); return; }
-        var item = { label: (it.label || "").trim() || keys.toUpperCase(), keys: keys, color: it.color, shape: it.shape,
+        var keys = (it.keys || "").trim().replace(/\.exe$/i, "");
+        if (it.shape === "slider") {
+          if (!/^[A-Za-z0-9._-]{1,40}$/.test(keys)) { alert("[전체 볼륨] 을 누르거나 앱 이름(영문, .exe 없이)을 적어 주세요"); return; }
+        } else if (!keys) { alert("키를 적거나 [키 누르기] 로 눌러 주세요"); return; }
+        var item = { label: (it.label || "").trim() || (it.shape === "slider" ? (keys === "master" ? "VOL" : keys.toUpperCase()) : keys.toUpperCase()), keys: keys, color: it.color, shape: it.shape,
                      icon: ICONS[it.icon] ? it.icon : "", lamp: LAMPS.indexOf(it.lamp) >= 0 ? it.lamp : "" };
         if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
         save(); renderKeys(); close();
@@ -915,15 +1045,18 @@
   var held = [];
   // 햅틱: 버튼을 누를 때 짧게. 안드로이드는 진동 기능, 아이폰(iOS 18+)은 Safari 가 진동을 막아 두어
   // 숨긴 토글 스위치를 눌러 그 햅틱을 빌린다(공식 기능 아님). 아이패드는 진동 모터가 없어 아무 일도 없다.
+  // Safari 는 사용자 동작(손을 뗄 때 touchend)에서 부른 click 만 햅틱을 낸다 — 누를 때(touchstart)는 소용없다.
+  // 그래서 아이폰은 손을 뗄 때 울린다(haptic("up")).
   var hapSwitch = null;
-  function haptic() {
+  function haptic(phase) {
     if (!+cfg.haptic) return;
     try {
-      if (navigator.vibrate) { navigator.vibrate(12); return; }
+      if (navigator.vibrate) { if (phase !== "up") navigator.vibrate(12); return; }
+      if (phase !== "up") return;
       if (!hapSwitch) {
         hapSwitch = document.createElement("label");
         hapSwitch.setAttribute("aria-hidden", "true");
-        hapSwitch.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none";
+        hapSwitch.style.cssText = "display:none";
         hapSwitch.innerHTML = '<input type="checkbox" switch tabindex="-1">';
         document.body.appendChild(hapSwitch);
       }
@@ -940,7 +1073,7 @@
     }, { passive: false });
     function end(e) {
       e.preventDefault();
-      for (var i = 0; i < e.changedTouches.length; i++) if (active > 0 && --active === 0) release();
+      for (var i = 0; i < e.changedTouches.length; i++) if (active > 0 && --active === 0) { haptic("up"); release(); }
     }
     function release() {
       var at = held.indexOf(release);
