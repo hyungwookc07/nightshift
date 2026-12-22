@@ -233,7 +233,7 @@
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
       [대시 비율에 맞춤]을 켜면 대시 칸이 대시 크기(가로×세로) 비율 그대로가 되고 남는 자리는 버튼박스가 씁니다 — 화면 비율이 다른 기기에서도 대시 둘레가 비지 않아요. 기본값은 Nightshift Console(600×800, 세로 배치는 820×640).<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
-      차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·맵)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
+      차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·TC 컷)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
       프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
@@ -304,11 +304,11 @@
     { label: "TC|+", lamp: "tc", keys: "Ctrl+Shift+F11", color: "blue", shape: "round" },
     { label: "ABS|+", lamp: "abs", keys: "Ctrl+Alt+F1", color: "orange", shape: "round" },
     { label: "BB|+", keys: "Ctrl+Alt+F3", color: "mint", shape: "round" },
-    { label: "MAP|+", keys: "Ctrl+Alt+F5", color: "purple", shape: "round" },
+    { label: "TC CUT|+", keys: "Ctrl+Alt+F5", color: "purple", shape: "round" },
     { label: "TC|−", lamp: "tc", keys: "Ctrl+Shift+F10", color: "blue", shape: "round" },
     { label: "ABS|−", lamp: "abs", keys: "Ctrl+Shift+F12", color: "orange", shape: "round" },
     { label: "BB|−", keys: "Ctrl+Alt+F2", color: "mint", shape: "round" },
-    { label: "MAP|−", keys: "Ctrl+Alt+F4", color: "purple", shape: "round" },
+    { label: "TC CUT|−", keys: "Ctrl+Alt+F4", color: "purple", shape: "round" },
     { label: "RAIN", icon: "rain", keys: "Ctrl+Alt+F9", color: "blue", shape: "square" },
     { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" },
     { label: "UP", icon: "up", keys: "Up", color: "grey", shape: "square" },
@@ -358,8 +358,8 @@
   // 피트 리미터 위·피트 요청 아래, 라이트 위·하이빔(플래시) 아래로 짝을 세운다
   ["IGN", "ENGINE START", "WIPER", "PIT LIM", "LIGHTS", "RAIN",
    "RADIO", "PIT REQ", "FLASH", "HUD",
-   "TC|+", "ABS|+", "BB|+", "MAP|+", "ESC", "UP", "ENTER",
-   "TC|−", "ABS|−", "BB|−", "MAP|−", "LEFT", "DOWN", "RIGHT"]
+   "TC|+", "ABS|+", "BB|+", "TC CUT|+", "ESC", "UP", "ENTER",
+   "TC|−", "ABS|−", "BB|−", "TC CUT|−", "LEFT", "DOWN", "RIGHT"]
     .forEach(function (l, i) { ORDER_P[l] = i; });
   // 다른 프리셋은 관련된 버튼끼리 세로 줄로 모은 자리표(가로 4칸·세로 7칸일 때만).
   // 같은 이름이 위아래로 이어지면 그만큼 칸을 차지하고, null 은 빈칸.
