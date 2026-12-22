@@ -32,9 +32,17 @@ namespace TeamRadio56.Replay
             public string Joined() { lock (Log) return string.Join(" | ", Log); }
         }
 
+        private sealed class FakeVolume : ITouchVolume
+        {
+            public readonly Dictionary<string, int> Vol = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { { "master", 50 }, { "Discord", 80 } };
+            public bool Set(string t, int pct) { lock (Vol) { if (!Vol.ContainsKey(t)) return false; Vol[t] = pct; return true; } }
+            public int Get(string t) { lock (Vol) return Vol.TryGetValue(t, out int v) ? v : -1; }
+        }
+
         public static int Serve(int port)
         {
             var server = new TouchServer(new Recorder(true));
+            server.Volume = new FakeVolume();
             server.DashList = () => new[] { "Nightshift_Console", "Nightshift_Console_820x640", "Nightshift_Pitwall" };
             server.DashSize = n => n == "Nightshift_Console" ? "600x800" : n == "Nightshift_Console_820x640" ? "820x640" : "1194x834";
             if (!server.Start(port))
@@ -170,6 +178,15 @@ namespace TeamRadio56.Replay
                     check(ReadText(s) == "{\"cfg\":{\"box\":40}}", "다음 연결이 저장된 설정을 받음");
                     string dl = ReadText(s);
                     check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"],\"sizes\":{\"Nightshift_Console\":\"600x800\"}}", "대시 목록(따옴표 이스케이프): " + dl);
+                    ReadText(s);   // 상태
+                    var fv = new FakeVolume();
+                    server.Volume = fv;
+                    SendMasked(s, "v master 140");
+                    SendMasked(s, "v Discord 25");
+                    SendMasked(s, "v ../x 10");
+                    SendMasked(s, "vq master discord Spotify bad/name master");
+                    string vq = ReadText(s);
+                    check(vq == "{\"vol\":{\"master\":100,\"discord\":25,\"Spotify\":-1}}", "볼륨 정하기·묻기: " + vq);
                 }
                 check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
 

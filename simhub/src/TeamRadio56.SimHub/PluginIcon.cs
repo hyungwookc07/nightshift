@@ -17,17 +17,11 @@ namespace TeamRadio56.SimHub
         private static ImageSource _cached;
 
         private const string Base64 =
-            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACi0lEQVR42u2XPUgjURSFg9VsJaQxjWlECwuxWEEJqC" +
-            "BWItiIxG4RLWQt/AFREGxcf6pUgjZKQFMsdiIpXLASbbQQIVYKghAsNGgjCLNn4Dw4PCd/JqPLYuCD5M0k78w9597J" +
-            "hFzXDX0moS8B/6qAKfAT/AADoANEP1JADtyDa3AGDsAGmKWghqAFPIEX9+3LE3ZCMWOgJSgB02AeLINNsA8uLFFXYI" +
-            "s2RYMKoQPqQTuIg0WwB25EiGfRCuj6iC5wKGYCpMCdWLMDBkFNNQRMgnEwDHpAo8857bTpSKpxQEucanRBFmS4wTaY" +
-            "A32gTs6rpTUpycchRdRU2gWvPh3giVmlEL3KXob1SSoxWGkXLIAE+A3ORZB3pWnapNZ0UoSpxE4pwSymMAxawRD4Bf" +
-            "6IkAyr8d2qREoqtlKsRcvpAE9MP6uS4SZZflYRcQnmGfPwri4Y5YbN1rEmWnQsIlbFjlp2h2nRrUITM5+AR3ALTkGS" +
-            "gtqsaoyLiAzPcaRFUzIxx8oV8Gx1wC2FxGWTMCth7EizO8xvTMjE3Mh3A8snYAYsgV1wKUIOaY0jdiQYzBdaUSdV2O" +
-            "P3TngXLSuE3+jdCIU8i4i4nNfP7nAZvj4Z24sUluOt/N1d0A3WRURSMhFmi75yozmrIy7EhmglbdjNSphMTMqxIQ4r" +
-            "l2O7UWzYl+nYUUxABMRIxEfEiGQiKS3ayolpbOjhej2no5kJA4UEeJuuMc1pvo9ZX2iRKpzSf2NDQlpyWHKwzPVrv6" +
-            "GkV+5t+CCJf+BaxArmktgwKscWmIMsZ4RZn2cQ7/lH11dAjFdtv9I+VZhhGB+tHEzzbpgrsD5VDQGB/C0v1YJAnwtK" +
-            "CWHgDybF2vD/ezb8C2zo1o+biHhHAAAAAElFTkSuQmCC";
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA2ElEQVR42u2XvQ3CMBBGXaSkZIQMwBAZgzJjpGOMDM" +
+            "EAGSIDMAIDUKQwRjok88l/zX0nJFu65kWnPL9Ucd57ZzmuC/yDwOJ/zyZ8Av4MM4Q5hzng2Sg7D+DXFoEdlmbhK/BV" +
+            "+Ax8F34B/gpzqr18hKVDbjjIjeMzyc4GfBF+A35v+QSq+VsEVPPXBNTz1wTU89cE1POXBCj5SwKU/CUBSv6cAC1/To" +
+            "CWPydAy58SoOZPCVDzpwSo+VGAnh8F6PlRgJ4/FjDJHwuY5I8FTPJ/Bczy9z+jLvCZN2abhzQy+hyjAAAAAElFTkSu" +
+            "QmCC";
 
         public static ImageSource Get()
         {

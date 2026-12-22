@@ -69,7 +69,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.28.0-lite";
+        public const string Version = "0.29.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -389,6 +389,7 @@ namespace TeamRadio56.SimHub
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
             _touch.DashList = InstalledDashes;
             _touch.DashSize = InstalledDashSize;
+            _touch.Volume = new WinVolume();
             ApplyTouchpad();
 
             lock (_restartGate)
