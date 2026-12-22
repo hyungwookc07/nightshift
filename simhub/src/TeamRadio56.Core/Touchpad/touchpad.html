@@ -162,6 +162,31 @@
     color: var(--faint); font-size: 13px; text-align: center; padding: 20px; }
 
   /* 설정 */
+  #keyEdit { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.82); display: flex; align-items: center;
+    justify-content: center; padding: 16px; touch-action: pan-y; }
+  #keyEdit .kePanel { background: #0d0f11; border: 1px solid var(--strong); width: min(980px, 100%); max-height: 100%;
+    display: flex; flex-direction: column; padding: 16px; gap: 12px; }
+  #keyEdit .keTop { display: flex; gap: 18px; align-items: flex-start; }
+  #keyEdit .kePrev { width: 150px; height: 150px; flex: none; display: grid; grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr; background: #0a0b0c; padding: 8px; gap: 6px; }
+  #keyEdit .kePrev .cell { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+  #keyEdit .kePrev .cell.round, #keyEdit .kePrev .cell.square:not(.tall) { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+  #keyEdit .keFields { flex: 1; min-width: 0; }
+  #keyEdit .row label { width: 52px; flex: none; }
+  #keyEdit .seg.wrap { flex-wrap: wrap; justify-content: flex-start; }
+  #keyEdit .chip i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+  #keyEdit .chip.danger { color: #ff5247; border-color: #5a2522; }
+  #keyEdit .keIcons { flex: 1; min-height: 140px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px; align-content: start; }
+  #keyEdit .ipItem { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 5px;
+    background: #111315; border: 1.5px solid var(--strong); color: var(--ink); font: inherit; font-size: 10.5px; cursor: pointer; }
+  #keyEdit .ipItem.on { border-color: var(--lime); color: var(--lime); }
+  #keyEdit .ipItem svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
+  #keyEdit .ipItem b { height: 28px; line-height: 28px; font-size: 15px; }
+  #keyEdit .ipItem span { color: var(--dim); }
+  #keyEdit .keFoot { display: flex; gap: 8px; align-items: center; }
+  #keyEdit .keFoot span { flex: 1; }
   #iconPick { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.88); overflow-y: auto; padding: 16px;
     touch-action: pan-y; }
   #iconPick .ipHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;
@@ -241,7 +266,7 @@
       <div class="seg" id="hapSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
     <div class="row"><label>대시 (가로 배치)</label><select id="dashPick"></select></div>
     <div class="row"><label>대시 (세로 배치)</label><select id="dashPickP"></select></div>
-    <div class="row"><label>직접 주소 (목록에서 "직접 주소")</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><label>직접 주소 (목록에서 "직접 주소")</label><input type="text" id="dashUrl" placeholder="비우면 SimHub 대시 목록" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="row"><label>대시 칸을 대시 비율에 맞춤</label>
       <div class="seg" id="fitSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔 (위 크기 슬라이더)</button></div></div>
     <div class="row"><label>대시 크기 (가로 배치)</label><input type="text" id="dashL" autocomplete="off" spellcheck="false" placeholder="600x800"></div>
@@ -439,7 +464,7 @@
     ] }
   };
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
-                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashName: "auto", dashNameP: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
+                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashName: "auto", dashNameP: "auto", dashUrl: "" };
   var STORE = "nightshift.touchpad.v8";
   // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
   // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
@@ -629,9 +654,16 @@
     }
     return n;
   }
+  // 직접 주소: 비우면 SimHub 대시 목록. 설정은 PC(localhost)에서 하므로 localhost·127.0.0.1 주소는
+  // 이 기기가 페이지를 연 PC 주소로 바꾼다 — 안 그러면 아이패드가 자기 자신의 8888 을 찾아 빈 칸이 된다.
+  function listUrl(u) {
+    u = (u || "").trim();
+    if (!u) return "http://" + location.hostname + ":8888/";
+    return u.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:\/]|$)/i, "$1" + location.hostname);
+  }
   function dashTarget() {
     var n = dashName(document.body.classList.contains("portrait"));
-    if (n === "url") return (cfg.dashUrl || "").trim();
+    if (n === "url") return listUrl(cfg.dashUrl);
     return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
   }
   function fillDashPicks() {
@@ -767,48 +799,110 @@
     }
     return el;
   }
-  function editKey(i) {
-    var cur = i >= 0 ? cfg.keyList[i] : { label: "", keys: "" };
-    var keys = prompt("키 (예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)\n비우면 이 버튼을 지웁니다", cur.keys);
-    if (keys === null) return;
-    keys = keys.trim();
-    if (!keys) { if (i >= 0) cfg.keyList.splice(i, 1); save(); renderKeys(); return; }
-    var label = prompt("버튼 글 (\"TC|+\" 처럼 | 로 나누면 작은 글 + 큰 글)", cur.label || keys.toUpperCase());
-    if (label === null) return;
-    var color = prompt("색 (" + Object.keys(COLORS).join(", ") + ")", cur.color || "grey");
-    if (color === null) return;
-    color = color.trim().toLowerCase();
-    var shape = prompt("모양 (round 동그라미, square 네모, tall 세로 네모(두 줄), start 시동 버튼)", cur.shape || "round");
-    if (shape === null) return;
-    shape = shape.trim().toLowerCase();
-    pickIcon(cur.icon || "", function (icon) { finishKey(i, cur, keys, label, color, shape, icon); });
+  // 버튼 편집: 한 화면에서 미리보기를 보며 글·키·색·모양·불빛·아이콘을 고른다.
+  // 키는 [키 누르기] 를 켜고 PC 키보드로 조합을 누르면 그대로 적힌다.
+  var LAMP_NAMES = { "": "없음", tc: "TC 개입", abs: "ABS 개입", pit: "피트 리미터", ign: "점화", eng: "시동",
+                     lights: "전조등", flash: "패싱", wiper: "와이퍼" };
+  var SHAPE_NAMES = { round: "동그라미", square: "네모", tall: "세로 네모", start: "시동 버튼" };
+  var CODE_KEYS = { Escape: "Esc", Enter: "Enter", NumpadEnter: "Enter", Tab: "Tab", Space: "Space", Backspace: "Backspace",
+                    ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Insert: "Insert", Delete: "Delete",
+                    Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Pause: "Pause",
+                    Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'",
+                    BracketLeft: "[", BracketRight: "]", Backslash: "\\", Backquote: "`",
+                    NumpadAdd: "Num+", NumpadSubtract: "Num-", NumpadMultiply: "Num*", NumpadDivide: "Num/", NumpadDecimal: "Num." };
+  function comboFrom(e) {
+    var c = e.code || "", k = null, m;
+    if ((m = /^Key([A-Z])$/.exec(c))) k = m[1];
+    else if ((m = /^Digit(\d)$/.exec(c))) k = m[1];
+    else if ((m = /^Numpad(\d)$/.exec(c))) k = "Num" + m[1];
+    else if (/^F\d{1,2}$/.test(c)) k = c;
+    else k = CODE_KEYS[c] || null;
+    if (!k) return null;   // Ctrl·Shift·Alt 만 누른 순간은 기다린다
+    var mods = [];
+    if (e.ctrlKey) mods.push("Ctrl");
+    if (e.altKey) mods.push("Alt");
+    if (e.shiftKey) mods.push("Shift");
+    return mods.concat([k]).join("+");
   }
-  // 아이콘은 그림을 보고 고른다 (목록이 길어서)
-  function pickIcon(cur, done) {
+  function editKey(i) {
+    var cur = i >= 0 ? cfg.keyList[i] : { label: "", keys: "", color: "grey", shape: "square", icon: "", lamp: "" };
+    var it = { label: cur.label || "", keys: cur.keys || "", color: COLORS[cur.color] ? cur.color : "grey",
+               shape: SHAPES.indexOf(cur.shape) >= 0 ? cur.shape : "round", icon: cur.icon || "", lamp: cur.lamp || "" };
     var box = document.createElement("div");
-    box.id = "iconPick";
-    var html = '<div class="ipHead">아이콘 고르기<button class="chip" data-ic="">글만 (아이콘 없음)</button></div><div class="ipGrid">';
-    Object.keys(ICONS).forEach(function (k) {
-      html += '<button class="ipItem' + (k === cur ? " on" : "") + '" data-ic="' + k + '"><svg viewBox="0 0 24 24">' + ICONS[k] + '</svg><span>' + k + '</span></button>';
-    });
-    box.innerHTML = html + "</div>";
+    box.id = "keyEdit";
+    function chips(list, names, val, attr, swatch) {
+      return list.map(function (v) {
+        return '<button class="chip' + (v === val ? " on" : "") + '" ' + attr + '="' + v + '">'
+          + (swatch ? '<i style="background:' + COLORS[v] + '"></i>' : "") + (names ? names[v] : v) + "</button>";
+      }).join("");
+    }
+    function draw() {
+      var icons = '<button class="ipItem' + (it.icon ? "" : " on") + '" data-ic=""><b>Aa</b><span>글만</span></button>';
+      Object.keys(ICONS).forEach(function (k) {
+        icons += '<button class="ipItem' + (k === it.icon ? " on" : "") + '" data-ic="' + k + '"><svg viewBox="0 0 24 24">'
+              + ICONS[k] + '</svg><span>' + k + "</span></button>";
+      });
+      box.innerHTML =
+        '<div class="kePanel"><div class="keTop"><div class="kePrev"></div><div class="keFields">'
+        + '<div class="row"><label>글</label><input type="text" id="keLabel" placeholder="TC|+ 처럼 | 로 나누면 작은 글 + 큰 글"></div>'
+        + '<div class="row"><label>키</label><input type="text" id="keKeys" placeholder="예: Ctrl+Shift+F1, Esc, F20">'
+        + '<button class="chip" id="keRec">키 누르기</button></div>'
+        + '<div class="row"><label>색</label><div class="seg wrap">' + chips(Object.keys(COLORS), null, it.color, "data-col", true) + "</div></div>"
+        + '<div class="row"><label>모양</label><div class="seg wrap">' + chips(SHAPES, SHAPE_NAMES, it.shape, "data-shape") + "</div></div>"
+        + '<div class="row"><label>불빛</label><div class="seg wrap">' + chips([""].concat(LAMPS), LAMP_NAMES, it.lamp, "data-lamp") + "</div></div>"
+        + '</div></div><div class="keIcons">' + icons + "</div>"
+        + '<div class="keFoot">' + (i >= 0 ? '<button class="chip danger" id="keDel">버튼 지우기</button>' : "")
+        + '<span></span><button class="chip" id="keCancel">취소</button><button class="chip on" id="keSave">저장</button></div></div>';
+      $("keLabel").value = it.label; $("keKeys").value = it.keys;
+      $("keLabel").oninput = function () { it.label = this.value; preview(); };
+      $("keKeys").oninput = function () { it.keys = this.value; };
+      $("keRec").onclick = function () {
+        var on = !this.classList.contains("on");
+        this.classList.toggle("on", on); this.textContent = on ? "누르세요…" : "키 누르기";
+        recording = on;
+      };
+      preview();
+    }
+    function preview() {
+      var pv = box.querySelector(".kePrev"); if (!pv) return;
+      pv.innerHTML = "";
+      var el = cell(it.label || it.keys || "?", COLORS[it.color], it.shape, it.icon);
+      pv.appendChild(el);
+    }
+    var recording = false;
+    function onKey(e) {
+      if (!recording) return;
+      e.preventDefault(); e.stopPropagation();
+      var c = comboFrom(e); if (!c) return;
+      it.keys = c; $("keKeys").value = c;
+      recording = false; $("keRec").classList.remove("on"); $("keRec").textContent = "키 누르기";
+    }
+    function close() { document.removeEventListener("keydown", onKey, true); box.remove(); }
     box.onclick = function (e) {
-      var b = e.target.closest && e.target.closest("[data-ic]");
-      if (!b) return;
-      box.remove(); done(b.getAttribute("data-ic"));
+      var t = e.target.closest ? e.target : null; if (!t) return;
+      var b;
+      if ((b = t.closest("[data-col]"))) { it.color = b.getAttribute("data-col"); draw(); return; }
+      if ((b = t.closest("[data-shape]"))) { it.shape = b.getAttribute("data-shape"); draw(); return; }
+      if ((b = t.closest("[data-lamp]"))) { it.lamp = b.getAttribute("data-lamp"); draw(); return; }
+      if ((b = t.closest("[data-ic]"))) {
+        var y = box.querySelector(".keIcons").scrollTop;
+        it.icon = b.getAttribute("data-ic"); draw(); box.querySelector(".keIcons").scrollTop = y; return;
+      }
+      if (t.closest("#keCancel") || t === box) { close(); return; }
+      if (t.closest("#keDel")) { if (confirm("이 버튼을 지울까요?")) { cfg.keyList.splice(i, 1); save(); renderKeys(); close(); } return; }
+      if (t.closest("#keSave")) {
+        var keys = (it.keys || "").trim();
+        if (!keys) { alert("키를 적거나 [키 누르기] 로 눌러 주세요"); return; }
+        var item = { label: (it.label || "").trim() || keys.toUpperCase(), keys: keys, color: it.color, shape: it.shape,
+                     icon: ICONS[it.icon] ? it.icon : "", lamp: LAMPS.indexOf(it.lamp) >= 0 ? it.lamp : "" };
+        if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
+        save(); renderKeys(); close();
+      }
     };
     box.addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
+    document.addEventListener("keydown", onKey, true);
     document.body.appendChild(box);
-  }
-  function finishKey(i, cur, keys, label, color, shape, icon) {
-    var lamp = prompt("불빛 (" + LAMPS.join(", ") + ") — 그 상태일 때 버튼이 켜짐, 비우면 없음", cur.lamp || "");
-    if (lamp === null) return;
-    lamp = lamp.trim().toLowerCase();
-    var item = { label: label.trim() || keys, keys: keys, color: COLORS[color] ? color : "grey",
-                 shape: SHAPES.indexOf(shape) >= 0 ? shape : "round", icon: ICONS[icon] ? icon : "",
-                 lamp: LAMPS.indexOf(lamp) >= 0 ? lamp : "" };
-    if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
-    save(); renderKeys();
+    draw();
   }
   $("editBtn").onclick = function () {
     editing = !editing;
