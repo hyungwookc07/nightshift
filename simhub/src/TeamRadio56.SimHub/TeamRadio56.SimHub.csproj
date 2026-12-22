@@ -19,6 +19,8 @@
              Exclude="..\TeamRadio56.Core\bin\**;..\TeamRadio56.Core\obj\**" />
     <EmbeddedResource Include="..\TeamRadio56.Core\Touchpad\touchpad.html"
                       Link="Core\Touchpad\touchpad.html" LogicalName="Nightshift.touchpad.html" />
+    <EmbeddedResource Include="Assets\buttonbox-landscape.jpg" LogicalName="Nightshift.buttonbox-landscape.jpg" />
+    <EmbeddedResource Include="Assets\buttonbox-portrait.jpg" LogicalName="Nightshift.buttonbox-portrait.jpg" />
     <Reference Include="System.Numerics" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Runtime.Serialization" />

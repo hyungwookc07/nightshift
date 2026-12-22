@@ -362,6 +362,73 @@ namespace TeamRadio56.SimHub
                 OpenFile("http://localhost:" + _plugin.Touchpad.Port + "/?setup")));
             box.Children.Add(buttons);
             RefreshTouch();
+
+            // 처음 보는 사람이 무엇이 나오는지 알 수 있게 — 레이스카 프리셋 예시 그림(임베디드)과 쓰는 순서
+            StackPanel ex = Section(root, L("sec_touch_example"));
+            var pics = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (string name in new[] { "landscape", "portrait" })
+            {
+                ImageSource src = TouchExample(name);
+                if (src == null)
+                    continue;
+                pics.Children.Add(new Image
+                {
+                    Source = src,
+                    Height = 260,
+                    Stretch = Stretch.Uniform,
+                    Margin = new Thickness(0, 4, 12, 4),
+                    SnapsToDevicePixels = true,
+                });
+            }
+            if (pics.Children.Count > 0)
+                ex.Children.Add(pics);
+            ex.Children.Add(new TextBlock
+            {
+                Text = L("touch_example_cap"),
+                Foreground = Dim,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 6, 0, 0),
+            });
+            StackPanel steps = Section(root, L("sec_touch_steps"));
+            steps.Children.Add(new TextBlock
+            {
+                Text = L("touch_steps"),
+                Foreground = Fg,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 22,
+            });
+        }
+
+        private static readonly Dictionary<string, ImageSource> _touchExamples = new Dictionary<string, ImageSource>();
+
+        /// <summary>버튼박스 예시 그림 (Nightshift.buttonbox-{name}.jpg 임베디드). 없거나 못 읽으면 null.</summary>
+        private static ImageSource TouchExample(string name)
+        {
+            if (_touchExamples.TryGetValue(name, out ImageSource cached))
+                return cached;
+            ImageSource img = null;
+            try
+            {
+                using (var s = typeof(SettingsControl).Assembly.GetManifestResourceStream("Nightshift.buttonbox-" + name + ".jpg"))
+                {
+                    if (s != null)
+                    {
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                        bmp.BeginInit();
+                        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        bmp.StreamSource = s;
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        img = bmp;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                img = null;   // 그림 때문에 설정 화면이 죽지 않게
+            }
+            _touchExamples[name] = img;
+            return img;
         }
 
         private void RefreshTouch()
