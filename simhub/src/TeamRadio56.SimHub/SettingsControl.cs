@@ -362,6 +362,73 @@ namespace TeamRadio56.SimHub
                 OpenFile("http://localhost:" + _plugin.Touchpad.Port + "/?setup")));
             box.Children.Add(buttons);
             RefreshTouch();
+
+            // 처음 보는 사람이 무엇이 나오는지 알 수 있게 — 레이스카 프리셋 예시 그림(임베디드)과 쓰는 순서
+            StackPanel ex = Section(root, L("sec_touch_example"));
+            var pics = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (string name in new[] { "landscape", "portrait" })
+            {
+                ImageSource src = TouchExample(name);
+                if (src == null)
+                    continue;
+                pics.Children.Add(new Image
+                {
+                    Source = src,
+                    Height = 260,
+                    Stretch = Stretch.Uniform,
+                    Margin = new Thickness(0, 4, 12, 4),
+                    SnapsToDevicePixels = true,
+                });
+            }
+            if (pics.Children.Count > 0)
+                ex.Children.Add(pics);
+            ex.Children.Add(new TextBlock
+            {
+                Text = L("touch_example_cap"),
+                Foreground = Dim,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 6, 0, 0),
+            });
+            StackPanel steps = Section(root, L("sec_touch_steps"));
+            steps.Children.Add(new TextBlock
+            {
+                Text = L("touch_steps"),
+                Foreground = Fg,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 22,
+            });
+        }
+
+        private static readonly Dictionary<string, ImageSource> _touchExamples = new Dictionary<string, ImageSource>();
+
+        /// <summary>버튼박스 예시 그림 (Nightshift.buttonbox-{name}.jpg 임베디드). 없거나 못 읽으면 null.</summary>
+        private static ImageSource TouchExample(string name)
+        {
+            if (_touchExamples.TryGetValue(name, out ImageSource cached))
+                return cached;
+            ImageSource img = null;
+            try
+            {
+                using (var s = typeof(SettingsControl).Assembly.GetManifestResourceStream("Nightshift.buttonbox-" + name + ".jpg"))
+                {
+                    if (s != null)
+                    {
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                        bmp.BeginInit();
+                        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        bmp.StreamSource = s;
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        img = bmp;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                img = null;   // 그림 때문에 설정 화면이 죽지 않게
+            }
+            _touchExamples[name] = img;
+            return img;
         }
 
         private void RefreshTouch()
@@ -604,13 +671,13 @@ namespace TeamRadio56.SimHub
         {
             // NIGHTSHIFT ////  2      그 밖의 대시보드  3   — 탭과 같은 모양의 전환 (내용은 아래에 하나)
             var nsHead = new StackPanel { Orientation = Orientation.Horizontal };
-            nsHead.Children.Add(new TextBlock
+            nsHead.Children.Add(SubHeadText(new TextBlock
             {
                 Text = "NIGHTSHIFT",
                 FontFamily = NsTheme.Display,
                 FontSize = 15,
                 VerticalAlignment = VerticalAlignment.Center,
-            });
+            }));
             TextBlock slashes = NsTheme.Slashes(4, Accent, 14);
             slashes.Margin = new Thickness(8, 0, 0, 0);
             nsHead.Children.Add(slashes);
@@ -618,11 +685,11 @@ namespace TeamRadio56.SimHub
             nsHead.Children.Add(pane.NsCount);
             AutomationProperties.SetName(nsHead, "Nightshift");
             var otherHead = new StackPanel { Orientation = Orientation.Horizontal };
-            otherHead.Children.Add(new TextBlock { Text = L("dash_sub_other"), VerticalAlignment = VerticalAlignment.Center });
+            otherHead.Children.Add(SubHeadText(new TextBlock { Text = L("dash_sub_other"), VerticalAlignment = VerticalAlignment.Center }));
             pane.OtherCount = SubCount();
             otherHead.Children.Add(pane.OtherCount);
             var compHead = new StackPanel { Orientation = Orientation.Horizontal };
-            compHead.Children.Add(new TextBlock { Text = L("dash_sub_companion"), VerticalAlignment = VerticalAlignment.Center });
+            compHead.Children.Add(SubHeadText(new TextBlock { Text = L("dash_sub_companion"), VerticalAlignment = VerticalAlignment.Center }));
             pane.CompanionCount = SubCount();
             compHead.Children.Add(pane.CompanionCount);
             pane.SubNs = new TabItem { Style = NsTheme.TabItemStyle, Header = nsHead };
@@ -648,6 +715,22 @@ namespace TeamRadio56.SimHub
         }
 
         /// <summary>전환 옆의 개수 — 목록을 받기 전엔 비어 있다.</summary>
+        /// <summary>
+        /// 하위 탭 머리 글. 머리가 StackPanel(요소)이면 그 안 글은 탭 템플릿의 머리 글색(ContentPresenter)이 아니라
+        /// 논리 부모(TabItem → SimHub 창)의 글색을 물려받아 어두운 바탕에서 안 보인다 — 머리 글색에 직접 묶는다.
+        /// </summary>
+        private static TextBlock SubHeadText(TextBlock t)
+        {
+            var src = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(ContentPresenter), 1);
+            t.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding { RelativeSource = src, Path = new PropertyPath(System.Windows.Documents.TextElement.ForegroundProperty), FallbackValue = NsTheme.Ink });
+            if (t.FontFamily == null || !ReferenceEquals(t.FontFamily, NsTheme.Display))
+            {
+                t.FontSize = 14;
+                t.FontWeight = FontWeights.SemiBold;
+            }
+            return t;
+        }
+
         private static TextBlock SubCount() => new TextBlock
         {
             Foreground = NsTheme.Faint,

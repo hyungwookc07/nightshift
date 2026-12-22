@@ -69,7 +69,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.27.0-lite";
+        public const string Version = "0.28.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -387,6 +387,8 @@ namespace TeamRadio56.SimHub
             AttachOverlayProperties();
             _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
+            _touch.DashList = InstalledDashes;
+            _touch.DashSize = InstalledDashSize;
             ApplyTouchpad();
 
             lock (_restartGate)
@@ -797,6 +799,46 @@ namespace TeamRadio56.SimHub
             if (_touch.Running && _touch.Port == port)
                 return;
             _touch.Start(port);
+        }
+
+        /// <summary>대시 폴더의 djson.metadata 에서 "가로x세로". 못 읽으면 null.</summary>
+        private string InstalledDashSize(string name)
+        {
+            string dir = PluginDirectory();
+            if (dir == null || string.IsNullOrEmpty(name) || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
+                return null;
+            string folder = System.IO.Path.Combine(dir, "DashTemplates", name);
+            if (!System.IO.Directory.Exists(folder))
+                return null;
+            foreach (string meta in System.IO.Directory.GetFiles(folder, "*.djson.metadata"))
+            {
+                string text = System.IO.File.ReadAllText(meta);
+                var w = System.Text.RegularExpressions.Regex.Match(text, "\"Width\"\\s*:\\s*(\\d+)");
+                var h = System.Text.RegularExpressions.Regex.Match(text, "\"Height\"\\s*:\\s*(\\d+)");
+                if (w.Success && h.Success && w.Groups[1].Value != "0" && h.Groups[1].Value != "0")
+                    return w.Groups[1].Value + "x" + h.Groups[1].Value;
+            }
+            return null;
+        }
+
+        /// <summary>SimHub DashTemplates 안의 대시 폴더 이름 (djson 이 있는 것만, 이름순). 버튼박스 페이지의 대시 고르기용.</summary>
+        private IList<string> InstalledDashes()
+        {
+            var list = new List<string>();
+            string dir = PluginDirectory();
+            if (dir == null)
+                return list;
+            string templates = System.IO.Path.Combine(dir, "DashTemplates");
+            if (!System.IO.Directory.Exists(templates))
+                return list;
+            foreach (string d in System.IO.Directory.GetDirectories(templates))
+            {
+                string name = System.IO.Path.GetFileName(d);
+                if (System.IO.Directory.GetFiles(d, "*.djson").Length > 0)
+                    list.Add(name);
+            }
+            list.Sort(StringComparer.OrdinalIgnoreCase);
+            return list;
         }
 
         // -- 오버레이 프로퍼티 --------------------------------------------------
