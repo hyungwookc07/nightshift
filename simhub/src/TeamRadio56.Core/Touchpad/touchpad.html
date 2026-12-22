@@ -187,7 +187,19 @@
     background: linear-gradient(180deg, #050607, #0b0d0e 60%, #08090a);
     box-shadow: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.08), 0 0 0 2px #1a1c1e; }
   #lcd::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(170deg, rgba(255,255,255,.06), transparent 40%); }
-  #nsb { position: absolute; left: 12px; right: 26px; top: 8px; bottom: 8px; display: flex; gap: 5px; }
+  #nsb { position: absolute; left: 12px; right: 26px; top: 8px; bottom: 8px; display: flex; gap: 5px; transition: opacity .2s; }
+  /* 페이지가 둘 이상이면 LCD 왼쪽에 페이지 점, 누르면 다음 페이지 (넘길 때 잠깐 이름) */
+  body.paged #lcd { pointer-events: auto; cursor: pointer; }
+  body.paged #nsb { left: calc(16px + var(--pgw, 30px)); }
+  #pgDots { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 5px; }
+  #pgDots b { width: 6px; height: 6px; border-radius: 1px; transform: skewX(-25deg); background: rgba(255,255,255,.14); }
+  #pgDots b.on { background: var(--lime); box-shadow: 0 0 5px var(--lime); }
+  #pgName { position: absolute; left: calc(16px + var(--pgw, 30px)); right: 26px; top: 0; bottom: 0; display: flex; align-items: center;
+    font: 600 12px/1 "Oxanium", "Bahnschrift", sans-serif; letter-spacing: .28em; color: var(--lime); text-shadow: 0 0 6px rgba(200,240,0,.5);
+    opacity: 0; transition: opacity .2s; text-transform: uppercase; pointer-events: none; }
+  body.pgflash #pgName { opacity: 1; }
+  body.pgflash #nsb { opacity: 0; }
+  #pgList .chip { white-space: nowrap; }
   #nsb i { flex: 1 1 0; transform: skewX(-25deg); background: rgba(255,255,255,.05); }
   #nsb i.on { background: var(--bc); box-shadow: 0 0 5px var(--bc); }
   #plate { padding-top: 62px; }
@@ -295,7 +307,7 @@
 <body>
 <div id="app" class="left">
   <div id="box">
-    <div id="plate"><div id="lcd"><div id="nsb"></div><div id="led"></div></div><div id="bar">
+    <div id="plate"><div id="lcd"><div id="pgDots"></div><div id="nsb"></div><div id="pgName"></div><div id="led"></div></div><div id="bar">
       <div id="status"><b></b><span>연결 중</span></div>
       <button class="chip" id="modeBtn">자동</button>
       <button class="chip" id="editBtn">편집</button>
@@ -361,10 +373,17 @@
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
+    <div class="row"><label>페이지 (버튼박스 위 띠를 누르면 넘어감)</label>
+      <div class="seg wrap" id="pgList"></div></div>
+    <div class="row"><label>이 페이지</label>
+      <div class="seg wrap"><input type="text" id="pgNameIn" placeholder="페이지 이름" autocomplete="off" spellcheck="false" style="width:140px">
+        <button class="chip" id="pgLeft">◀</button><button class="chip" id="pgRight">▶</button>
+        <button class="chip" id="pgDel">지우기</button></div></div>
+    <div class="row"><label>새 페이지 · 이 페이지를 프리셋으로 채우기</label>
+      <div class="seg wrap"><button class="chip" id="pgAdd">+ 빈 페이지</button>
+        <button class="chip" data-preset="race">레이스카</button>
+        <button class="chip" data-preset="util">가끔 쓰는 조작</button></div></div>
     <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
-      <span style="flex:1;color:var(--dim);font-size:13px">프리셋</span>
-      <button class="chip" data-preset="race">레이스카</button>
-      <button class="chip" data-preset="util">가끔 쓰는 조작</button>
       <button class="chip on" id="closeSheet">닫기</button>
     </div>
   </div>
@@ -610,6 +629,13 @@
     c = (c && typeof c === "object") ? c : {};
     for (var k in DEFAULTS) if (!(k in c)) c[k] = DEFAULTS[k];
     if (!Array.isArray(c.keyList)) c.keyList = DEFAULT_KEYS.slice();
+    // 페이지(스트림덱처럼): [{ name, keys }]. 예전 설정(페이지 없음)은 지금 버튼을 첫 페이지로.
+    // keyList 는 지금 보는 페이지의 keys 와 같은 배열 — 편집은 그 페이지를 바로 고친다
+    if (!Array.isArray(c.pages) || !c.pages.length) c.pages = [{ name: "레이스카", keys: c.keyList }];
+    c.pages = c.pages.filter(function (pg) { return pg && Array.isArray(pg.keys); });
+    if (!c.pages.length) c.pages = [{ name: "레이스카", keys: DEFAULT_KEYS.slice() }];
+    c.page = Math.max(0, Math.min(c.pages.length - 1, Number(c.page) || 0));
+    c.keyList = c.pages[c.page].keys;
     return c;
   }
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
@@ -622,8 +648,12 @@
   /* PC 가 보낸 설정: 없으면(처음) 이 기기 것을 올리고, 있으면 그것으로 다시 그린다. */
   function gotCfg(c) {
     if (c == null) { pushCfg(); return; }
-    cfg = fill(c); keep();
-    renderKeys(); layout(); applyMode();
+    // 보는 페이지는 기기마다 따로 — PC 가 보낸 설정의 page 대신 이 기기가 보던 페이지를 지킨다(PC 설정 화면은 PC 것)
+    var mine = document.body.classList.contains("setup") ? null : myPage();
+    cfg = fill(c);
+    if (mine != null) { cfg.page = Math.min(mine, cfg.pages.length - 1); cfg.keyList = cfg.pages[cfg.page].keys; }
+    keep();
+    renderKeys(); layout(); applyMode(); fillPages();
   }
   var $ = function (id) { return document.getElementById(id); };
 
@@ -916,6 +946,44 @@
   }
   if (window.ResizeObserver) new ResizeObserver(sizeUnit).observe(document.getElementById("keys"));
 
+  // 페이지 넘기기: 버튼박스 위 LCD 창을 누르면 다음 페이지. 어느 페이지를 보는지는 기기마다 따로(PC 에 안 올림)
+  function myPage() { var v = Number(localStorage.getItem(STORE + ".page")); return isFinite(v) ? v : 0; }
+  function showPage(n) {
+    var len = cfg.pages.length;
+    cfg.page = ((n % len) + len) % len;
+    try { localStorage.setItem(STORE + ".page", String(cfg.page)); } catch (e) {}
+    cfg.keyList = cfg.pages[cfg.page].keys;
+    keep(); renderKeys(); paintPages(true);
+    if (document.body.classList.contains("setup")) { save(); fillPages(); }
+  }
+  var pageFlash = 0;
+  function paintPages(flash) {
+    var el = $("pgDots"), n = cfg.pages.length;
+    el.textContent = "";
+    document.body.classList.toggle("paged", n > 1);
+    if (n < 2) return;
+    for (var i = 0; i < n; i++) { var d = document.createElement("b"); if (i === cfg.page) d.className = "on"; el.appendChild(d); }
+    var nm = $("pgName"); nm.textContent = cfg.pages[cfg.page].name || ("PAGE " + (cfg.page + 1));
+    if (flash) {
+      document.body.classList.add("pgflash"); clearTimeout(pageFlash);
+      pageFlash = setTimeout(function () { document.body.classList.remove("pgflash"); }, 1200);
+    }
+  }
+  // PC 설정: 페이지 목록 · 추가 · 이름 · 지우기 · 순서
+  function fillPages() {
+    var box = $("pgList"); if (!box) return;
+    box.textContent = "";
+    cfg.pages.forEach(function (pg, i) {
+      var b = document.createElement("button");
+      b.className = "chip" + (i === cfg.page ? " on" : "");
+      b.textContent = (i + 1) + ". " + (pg.name || "페이지");
+      b.onclick = function () { showPage(i); };
+      box.appendChild(b);
+    });
+    $("pgNameIn").value = cfg.pages[cfg.page].name || "";
+    $("pgDel").disabled = cfg.pages.length < 2;
+  }
+
   function renderKeys() {
     var box = $("keys");
     box.innerHTML = "";
@@ -956,6 +1024,7 @@
     }
     paintLamps();
     sizeUnit();
+    paintPages(false);
   }
   // ---- 슬라이더(볼륨) ----
   // 대상은 "master"(PC 전체 볼륨) 또는 앱 프로세스 이름(Discord, Spotify …). 플러그인이 Windows 볼륨 믹서 값을 바꾼다.
@@ -1368,7 +1437,7 @@
   function openSheet() {
     $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl; $("dashL").value = cfg.dashL; $("dashP").value = cfg.dashP;
-    fillDashPicks(); layout(); $("sheet").classList.add("open");
+    fillDashPicks(); fillPages(); layout(); $("sheet").classList.add("open");
   }
   $("setBtn").onclick = openSheet;
   // 설정은 PC 에서: 플러그인 설정의 [버튼박스 설정 열기] 가 /?setup 으로 연다. 바꾸면 PC 에
@@ -1382,11 +1451,32 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
     b.onclick = function () {
       var pr = PRESETS[b.getAttribute("data-preset")];
-      if (pr && confirm("버튼을 \"" + pr.name + "\" 프리셋으로 바꿀까요? 지금 버튼은 사라집니다.")) {
-        cfg.keyList = JSON.parse(JSON.stringify(pr.keys)); save(); renderKeys();
+      if (pr && confirm("이 페이지 버튼을 \"" + pr.name + "\" 프리셋으로 바꿀까요? 이 페이지의 지금 버튼은 사라집니다.")) {
+        var pg = cfg.pages[cfg.page];
+        pg.keys = cfg.keyList = JSON.parse(JSON.stringify(pr.keys));
+        if (!pg.name || /^페이지 \d+$/.test(pg.name)) pg.name = pr.name;
+        save(); renderKeys(); fillPages(); paintPages(false);
       }
     };
   });
+  $("pgAdd").onclick = function () {
+    cfg.pages.push({ name: "페이지 " + (cfg.pages.length + 1), keys: [] });
+    showPage(cfg.pages.length - 1);
+  };
+  $("pgDel").onclick = function () {
+    if (cfg.pages.length < 2 || !confirm("\"" + (cfg.pages[cfg.page].name || "이 페이지") + "\" 페이지를 지울까요?")) return;
+    cfg.pages.splice(cfg.page, 1); showPage(Math.min(cfg.page, cfg.pages.length - 1));
+  };
+  function movePage(d) {
+    var i = cfg.page, j = i + d; if (j < 0 || j >= cfg.pages.length) return;
+    var t = cfg.pages[i]; cfg.pages[i] = cfg.pages[j]; cfg.pages[j] = t; showPage(j);
+  }
+  $("pgLeft").onclick = function () { movePage(-1); };
+  $("pgRight").onclick = function () { movePage(1); };
+  $("pgNameIn").addEventListener("change", function () {
+    cfg.pages[cfg.page].name = this.value.trim().slice(0, 24); save(); fillPages(); paintPages(false);
+  });
+  $("lcd").addEventListener("click", function () { if (cfg.pages.length > 1 && !editing) showPage(cfg.page + 1); });
   function segWire(id, key, num) {
     $(id).addEventListener("click", function (e) {
       var v = e.target.getAttribute && e.target.getAttribute("data-v");
@@ -1410,6 +1500,7 @@
     var p = document.body.classList.contains("portrait");
     if (p !== wasPortrait) { wasPortrait = p; renderKeys(); ensureDash(); }
   });
+  if (!document.body.classList.contains("setup")) { cfg.page = Math.min(myPage(), cfg.pages.length - 1); cfg.keyList = cfg.pages[cfg.page].keys; }
   layout(); renderKeys(); status(); applyMode(); connect();
 })();
 </script>
