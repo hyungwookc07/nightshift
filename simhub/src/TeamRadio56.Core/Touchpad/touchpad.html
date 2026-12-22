@@ -200,7 +200,7 @@
       </div></div>
     <div class="row"><label>세로로 세웠을 때 칸 수</label>
       <div class="seg" id="colPSeg">
-        <button class="chip" data-v="4">4</button><button class="chip" data-v="5">5</button><button class="chip" data-v="6">6</button><button class="chip" data-v="8">8</button>
+        <button class="chip" data-v="4">4</button><button class="chip" data-v="5">5</button><button class="chip" data-v="6">6</button><button class="chip" data-v="7">7</button><button class="chip" data-v="8">8</button>
       </div></div>
     <div class="row"><label>세로로 세웠을 때 크기</label><input type="range" id="boxPSize" min="25" max="75" step="1"></div>
     <div class="row"><label>버튼 칸 수 (가로)</label>
@@ -216,7 +216,7 @@
     <div class="note">
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
-      차량 버튼(피트·라이트·시동·와이퍼·무전·TC·ABS·BB·맵·MFD)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F8 키를 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
+      차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·맵)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
@@ -262,6 +262,9 @@
     flag: '<path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/>',
     left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
     right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+    up: '<path d="M5.5 14.5L12 8l6.5 6.5"/>',
+    down: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
+    enter: '<path d="M19 5.5v6a3 3 0 0 1-3 3H6"/><path d="M9.5 10.5L5.5 14.5l4 4"/>',
     hud: '<rect x="3.5" y="5" width="17" height="12" rx="1.5"/><path d="M7 9h4M7 12.5h7M9 20h6"/>'
   };
   // 게임 기능은 다른 데 안 쓰는 Ctrl+Shift+F1~F12 · Ctrl+Alt+F1~F12 — 게임 컨트롤 설정에서 버튼을 눌러 묶는다
@@ -282,20 +285,25 @@
     { label: "BB|+", keys: "Ctrl+Alt+F3", color: "mint", shape: "round" },
     { label: "MAP|−", keys: "Ctrl+Alt+F4", color: "purple", shape: "round" },
     { label: "MAP|+", keys: "Ctrl+Alt+F5", color: "purple", shape: "round" },
-    { label: "MFD ◀", icon: "prev", keys: "Ctrl+Alt+F6", color: "grey", shape: "square" },
-    { label: "MFD OK", icon: "ok", keys: "Ctrl+Alt+F7", color: "grey", shape: "square" },
-    { label: "MFD ▶", icon: "next", keys: "Ctrl+Alt+F8", color: "grey", shape: "square" },
-    { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" }
+    { label: "RAIN", icon: "rain", keys: "Ctrl+Alt+F9", color: "blue", shape: "square" },
+    { label: "ESC", icon: "pause", keys: "Esc", color: "grey", shape: "square" },
+    { label: "UP", icon: "up", keys: "Up", color: "grey", shape: "square" },
+    { label: "ENTER", icon: "enter", keys: "Enter", color: "grey", shape: "square" },
+    { label: "HUD", icon: "hud", keys: "Ctrl+Alt+F10", color: "grey", shape: "square" },
+    { label: "LEFT", icon: "left", keys: "Left", color: "grey", shape: "square" },
+    { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
+    { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
   ];
-  var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 6, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
+  var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
                    mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
-  // 세로 배치 순서(6칸): 왼쪽 네 칸 위 IGN·시동·와이퍼·무전, 아래 ± 버튼(+ 위·− 아래 짝) /
-  // 오른쪽 두 칸에 네모 버튼(피트·라이트·MFD·ESC)
+  // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
+  // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
   var ORDER_P = {};
-  ["IGN", "ENGINE START", "WIPER", "PIT LIM", "PIT REQ", "RADIO", "LIGHTS", "FLASH",
-   "TC|+", "ABS|+", "BB|+", "MAP|+", "MFD ◀", "MFD ▶",
-   "TC|−", "ABS|−", "BB|−", "MAP|−", "MFD OK", "ESC"]
+  ["IGN", "ENGINE START", "WIPER", "PIT LIM", "PIT REQ", "LIGHTS",
+   "RADIO", "FLASH", "RAIN", "HUD",
+   "TC|+", "ABS|+", "BB|+", "MAP|+", "ESC", "UP", "ENTER",
+   "TC|−", "ABS|−", "BB|−", "MAP|−", "LEFT", "DOWN", "RIGHT"]
     .forEach(function (l, i) { ORDER_P[l] = i; });
 
   // 설정은 PC 의 플러그인 설정에 저장한다 (어느 기기로 열어도 같다). 이 기기의 저장소는
