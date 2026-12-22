@@ -671,13 +671,13 @@ namespace TeamRadio56.SimHub
         {
             // NIGHTSHIFT ////  2      그 밖의 대시보드  3   — 탭과 같은 모양의 전환 (내용은 아래에 하나)
             var nsHead = new StackPanel { Orientation = Orientation.Horizontal };
-            nsHead.Children.Add(new TextBlock
+            nsHead.Children.Add(SubHeadText(new TextBlock
             {
                 Text = "NIGHTSHIFT",
                 FontFamily = NsTheme.Display,
                 FontSize = 15,
                 VerticalAlignment = VerticalAlignment.Center,
-            });
+            }));
             TextBlock slashes = NsTheme.Slashes(4, Accent, 14);
             slashes.Margin = new Thickness(8, 0, 0, 0);
             nsHead.Children.Add(slashes);
@@ -685,11 +685,11 @@ namespace TeamRadio56.SimHub
             nsHead.Children.Add(pane.NsCount);
             AutomationProperties.SetName(nsHead, "Nightshift");
             var otherHead = new StackPanel { Orientation = Orientation.Horizontal };
-            otherHead.Children.Add(new TextBlock { Text = L("dash_sub_other"), VerticalAlignment = VerticalAlignment.Center });
+            otherHead.Children.Add(SubHeadText(new TextBlock { Text = L("dash_sub_other"), VerticalAlignment = VerticalAlignment.Center }));
             pane.OtherCount = SubCount();
             otherHead.Children.Add(pane.OtherCount);
             var compHead = new StackPanel { Orientation = Orientation.Horizontal };
-            compHead.Children.Add(new TextBlock { Text = L("dash_sub_companion"), VerticalAlignment = VerticalAlignment.Center });
+            compHead.Children.Add(SubHeadText(new TextBlock { Text = L("dash_sub_companion"), VerticalAlignment = VerticalAlignment.Center }));
             pane.CompanionCount = SubCount();
             compHead.Children.Add(pane.CompanionCount);
             pane.SubNs = new TabItem { Style = NsTheme.TabItemStyle, Header = nsHead };
@@ -715,6 +715,22 @@ namespace TeamRadio56.SimHub
         }
 
         /// <summary>전환 옆의 개수 — 목록을 받기 전엔 비어 있다.</summary>
+        /// <summary>
+        /// 하위 탭 머리 글. 머리가 StackPanel(요소)이면 그 안 글은 탭 템플릿의 머리 글색(ContentPresenter)이 아니라
+        /// 논리 부모(TabItem → SimHub 창)의 글색을 물려받아 어두운 바탕에서 안 보인다 — 머리 글색에 직접 묶는다.
+        /// </summary>
+        private static TextBlock SubHeadText(TextBlock t)
+        {
+            var src = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(ContentPresenter), 1);
+            t.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding { RelativeSource = src, Path = new PropertyPath(System.Windows.Documents.TextElement.ForegroundProperty), FallbackValue = NsTheme.Ink });
+            if (t.FontFamily == null || !ReferenceEquals(t.FontFamily, NsTheme.Display))
+            {
+                t.FontSize = 14;
+                t.FontWeight = FontWeights.SemiBold;
+            }
+            return t;
+        }
+
         private static TextBlock SubCount() => new TextBlock
         {
             Foreground = NsTheme.Faint,
