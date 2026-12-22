@@ -48,6 +48,7 @@ namespace TeamRadio56.Replay
                 line = line.Trim();
                 if (line == "race") server.SetState(true, true);
                 else if (line == "pad") server.SetState(true, false);
+                else if (line.StartsWith("lamps")) server.SetState(true, false, line.Substring(5).Trim());
                 else if (line == "quit") break;
             }
             // stdin 이 닫혀도(백그라운드 실행) 계속 돈다
@@ -118,9 +119,11 @@ namespace TeamRadio56.Replay
                     string head = ReadHead(s);
                     check(head.Contains("101") && head.Contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "WebSocket 핸드셰이크: " + head);
                     check(ReadText(s) == "{\"cfg\":null}", "연결하자마자 설정(아직 없음)");
-                    check(ReadText(s) == "{\"connected\":true,\"race\":false}", "연결하자마자 상태");
+                    check(ReadText(s) == "{\"connected\":true,\"race\":false,\"lamps\":\"\"}", "연결하자마자 상태");
                     server.SetState(true, true);
-                    check(ReadText(s) == "{\"connected\":true,\"race\":true}", "상태가 바뀌면 푸시");
+                    check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"\"}", "상태가 바뀌면 푸시");
+                    server.SetState(true, true, "tc,ign\"} 1");
+                    check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"tc,ign\"}", "불빛 푸시(이름 말고는 걸러냄)");
                     SendMasked(s, "m 3 4\nk d Alt+Tab\nk u Alt+Tab");
                     SendMasked(s, "b l d");
                     WaitFor(() => rec.Log.Count >= 4);

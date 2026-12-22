@@ -605,6 +605,7 @@ namespace TeamRadio56.SimHub
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
+            _pm = pluginManager;
             if (!_layoutOk)
                 return;
 
@@ -1118,6 +1119,60 @@ namespace TeamRadio56.SimHub
 
         // -- 내부 ------------------------------------------------------------
 
+        // 터치패드 버튼박스 불빛 — 불빛 이름과 SimHub 값 (게임과 상관없이 SimHub 이 채우는 GameData)
+        private static readonly string[][] TouchLampProps =
+        {
+            new[] { "tc", "DataCorePlugin.GameData.TCActive" },
+            new[] { "abs", "DataCorePlugin.GameData.ABSActive" },
+            new[] { "pit", "DataCorePlugin.GameData.PitLimiterOn" },
+            new[] { "ign", "DataCorePlugin.GameData.EngineIgnitionOn" },
+            new[] { "eng", "DataCorePlugin.GameData.EngineStarted" },
+            new[] { "lights", "DataCorePlugin.GameData.LowBeamActive" },
+            new[] { "flash", "DataCorePlugin.GameData.HeadlightFlashActive" },
+            new[] { "wiper", "DataCorePlugin.GameData.WipersActive" },
+        };
+        private PluginManager _pm;
+
+        /// <summary>지금 켜진 불빛 이름들 ("tc,pit"). 값이 없거나 못 읽으면 꺼짐으로 본다.</summary>
+        private string TouchLamps()
+        {
+            PluginManager pm = _pm;
+            if (pm == null)
+                return "";
+            var on = new List<string>();
+            foreach (string[] lp in TouchLampProps)
+            {
+                try
+                {
+                    if (IsOn(pm.GetPropertyValue(lp[1])))
+                        on.Add(lp[0]);
+                }
+                catch (Exception)
+                {
+                    // 못 읽는 값은 꺼짐
+                }
+            }
+            return string.Join(",", on);
+        }
+
+        private static bool IsOn(object v)
+        {
+            if (v == null)
+                return false;
+            if (v is bool b)
+                return b;
+            if (v is string str)
+                return str == "1" || string.Equals(str, "true", StringComparison.OrdinalIgnoreCase);
+            try
+            {
+                return Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) > 0.5;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         private void Tick()
         {
             Snapshot snap = _reader.Poll();
@@ -1126,7 +1181,8 @@ namespace TeamRadio56.SimHub
             Record(snap);
             // 터치패드 페이지: 차에 타고 달리는 동안은 대시, 아니면 패드
             _touch.SetState(_reader.Connected,
-                _reader.Connected && snap != null && snap.Session != null && snap.Session.InRealtime);
+                _reader.Connected && snap != null && snap.Session != null && snap.Session.InRealtime,
+                _touch.Running ? TouchLamps() : "");
             if (_touchConfigDirty && Settings != null)
             {
                 // 페이지가 바꾼 설정은 네트워크 스레드에서 오므로 여기(갱신 루프)에서 저장한다

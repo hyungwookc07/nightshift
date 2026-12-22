@@ -96,11 +96,14 @@
   .cell.square .cap, .cell.tall .cap { border-radius: 6px;
     background: var(--noise), linear-gradient(#26292c, #141618 55%, #0c0d0e); }
   .cell.tall .cap { gap: 8%; }
-  .cell.down .cap { transform: scale(.97) translateY(1px); color: var(--c);
+  .cell.down .cap { transform: scale(.97) translateY(1px); }
+  /* 차 상태 불빛(플러그인이 보냄): .lit 켜짐, .blink 깜빡임 — 누를 때와 같은 빛 */
+  .cell.down .cap, .cell.lit .cap, .cell.blink.on .cap { color: var(--c);
     box-shadow:
       0 0 0 3px var(--c), 0 0 14px 4px color-mix(in srgb, var(--c) 55%, transparent), 0 0 0 5px #060606,
       inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 18px color-mix(in srgb, var(--c) 22%, transparent); }
-  .cell.down svg.ic, .cell.down .legend { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent)); }
+  .cell.down svg.ic, .cell.down .legend, .cell.lit svg.ic, .cell.lit .legend,
+  .cell.blink.on svg.ic, .cell.blink.on .legend { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent)); }
 
   .cell small { position: absolute; bottom: 0; font-size: 10px; color: var(--amber); }
   .cell .legend { position: relative; font-family: "Oxanium", "Bahnschrift", sans-serif; font-size: clamp(14px, 2.5vmin, 23px); font-weight: 700; letter-spacing: .1em; line-height: 1.05; }
@@ -125,11 +128,11 @@
     background: var(--noise), radial-gradient(circle at 50% 30%, #2a2d30 0%, #16181a 50%, #0a0b0c 100%);
     box-shadow: 0 0 0 4px #ff3b2f, 0 0 14px 4px rgba(255,59,47,.45), 0 0 0 7px #060606,
                 inset 0 2px 2px rgba(255,255,255,.1), inset 0 -6px 12px rgba(0,0,0,.75); }
-  .cell.start.down .cap { color: #fff;
+  .cell.start.down .cap, .cell.start.lit .cap, .cell.start.blink.on .cap { color: #fff;
     background: radial-gradient(circle at 50% 35%, #ff5a4f 0%, #d41d12 60%, #7d0d07 100%);
     box-shadow: 0 0 0 4px #ff6a5f, 0 0 30px 10px rgba(255,59,47,.6), 0 0 0 7px #060606, inset 0 -4px 10px rgba(0,0,0,.4); }
   .cell.start .legend { font-size: clamp(14px, 2.6vmin, 24px); letter-spacing: .14em; text-shadow: 0 0 6px rgba(255,59,47,.7); }
-  .cell.start.down .legend { text-shadow: 0 0 8px rgba(255,255,255,.6); }
+  .cell.start.down .legend, .cell.start.lit .legend, .cell.start.blink.on .legend { text-shadow: 0 0 8px rgba(255,255,255,.6); }
 
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
@@ -269,20 +272,20 @@
   };
   // 게임 기능은 다른 데 안 쓰는 Ctrl+Shift+F1~F12 · Ctrl+Alt+F1~F12 — 게임 컨트롤 설정에서 버튼을 눌러 묶는다
   var DEFAULT_KEYS = [
-    { label: "PIT LIM", icon: "pitlim", keys: "Ctrl+Shift+F1", color: "orange", shape: "square" },
+    { label: "PIT LIM", lamp: "pit", icon: "pitlim", keys: "Ctrl+Shift+F1", color: "orange", shape: "square" },
     { label: "PIT REQ", icon: "pitreq", keys: "Ctrl+Shift+F2", color: "lime", shape: "square" },
-    { label: "LIGHTS", icon: "lights", keys: "Ctrl+Shift+F3", color: "yellow", shape: "square" },
-    { label: "FLASH", icon: "flash", keys: "Ctrl+Shift+F4", color: "yellow", shape: "square" },
-    { label: "IGN", icon: "ign", keys: "Ctrl+Shift+F6", color: "orange", shape: "tall" },
-    { label: "ENGINE START", keys: "Ctrl+Shift+F5", color: "red", shape: "start" },
-    { label: "WIPER", icon: "wiper", keys: "Ctrl+Shift+F7", color: "blue", shape: "round" },
+    { label: "LIGHTS", lamp: "lights", icon: "lights", keys: "Ctrl+Shift+F3", color: "yellow", shape: "square" },
+    { label: "FLASH", lamp: "flash", icon: "flash", keys: "Ctrl+Shift+F4", color: "yellow", shape: "square" },
+    { label: "IGN", lamp: "ign", icon: "ign", keys: "Ctrl+Shift+F6", color: "orange", shape: "tall" },
+    { label: "ENGINE START", lamp: "eng", keys: "Ctrl+Shift+F5", color: "red", shape: "start" },
+    { label: "WIPER", lamp: "wiper", icon: "wiper", keys: "Ctrl+Shift+F7", color: "blue", shape: "round" },
     { label: "RADIO", icon: "radio", keys: "Ctrl+Shift+F8", color: "blue", shape: "round" },
-    { label: "TC|+", keys: "Ctrl+Shift+F11", color: "blue", shape: "round" },
-    { label: "ABS|+", keys: "Ctrl+Alt+F1", color: "orange", shape: "round" },
+    { label: "TC|+", lamp: "tc", keys: "Ctrl+Shift+F11", color: "blue", shape: "round" },
+    { label: "ABS|+", lamp: "abs", keys: "Ctrl+Alt+F1", color: "orange", shape: "round" },
     { label: "BB|+", keys: "Ctrl+Alt+F3", color: "mint", shape: "round" },
     { label: "MAP|+", keys: "Ctrl+Alt+F5", color: "purple", shape: "round" },
-    { label: "TC|−", keys: "Ctrl+Shift+F10", color: "blue", shape: "round" },
-    { label: "ABS|−", keys: "Ctrl+Shift+F12", color: "orange", shape: "round" },
+    { label: "TC|−", lamp: "tc", keys: "Ctrl+Shift+F10", color: "blue", shape: "round" },
+    { label: "ABS|−", lamp: "abs", keys: "Ctrl+Shift+F12", color: "orange", shape: "round" },
     { label: "BB|−", keys: "Ctrl+Alt+F2", color: "mint", shape: "round" },
     { label: "MAP|−", keys: "Ctrl+Alt+F4", color: "purple", shape: "round" },
     { label: "RAIN", icon: "rain", keys: "Ctrl+Alt+F9", color: "blue", shape: "square" },
@@ -334,7 +337,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- 연결
-  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false };
+  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {} };
   var outbox = [];
   function connect() {
     try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
@@ -344,6 +347,7 @@
       try { s = JSON.parse(e.data); } catch (x) { return; }
       if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
       server.connected = !!s.connected; server.race = !!s.race;
+      gotLamps(s.lamps);
       status(); applyMode();
     };
     ws.onclose = function () { wsOk = false; status(); later(); };
@@ -419,6 +423,35 @@
 
   // ---------------------------------------------------------------- 버튼박스
   var editing = false;
+  // ---------------------------------------------------------------- 차 상태 불빛
+  // 플러그인이 SimHub 값으로 보낸다: tc·abs 개입, pit 리미터, ign 점화, eng 시동, lights 전조등,
+  // flash 패싱, wiper 와이퍼. 버튼의 lamp 가 그 이름이면 켜진다 — TC·ABS 는 깜빡이고(개입이 짧아
+  // 꺼진 뒤 0.4초 더), 점화만 되고 시동이 안 걸렸으면 시동 버튼이 깜빡여 누르라고 알린다.
+  var LAMPS = ["tc", "abs", "pit", "ign", "eng", "lights", "flash", "wiper"];
+  var BLINK = { tc: 1, abs: 1 }, lampUntil = {}, blinkOn = false;
+  function gotLamps(l) {
+    var now = Date.now();
+    server.lamps = {};
+    String(l || "").split(",").forEach(function (k) { if (k) { server.lamps[k] = 1; lampUntil[k] = now + 400; } });
+    paintLamps();
+  }
+  function lampState(name) {
+    if (!name || !wsOk) return "";
+    if (name === "eng") return server.lamps.eng ? "lit" : (server.lamps.ign ? "blink" : "");
+    var on = server.lamps[name] || (BLINK[name] && lampUntil[name] > Date.now());
+    return on ? (BLINK[name] ? "blink" : "lit") : "";
+  }
+  function paintLamps() {
+    var cells = $("keys").children;
+    for (var i = 0; i < cfg.keyList.length && i < cells.length; i++) {
+      var st = lampState(cfg.keyList[i].lamp);
+      cells[i].classList.toggle("lit", st === "lit");
+      cells[i].classList.toggle("blink", st === "blink");
+      cells[i].classList.toggle("on", st === "blink" && blinkOn);
+    }
+  }
+  setInterval(function () { blinkOn = !blinkOn; paintLamps(); }, 220);
+
   function renderKeys() {
     var box = $("keys");
     box.innerHTML = "";
@@ -438,6 +471,7 @@
       add.onclick = function () { editKey(-1); };
       box.appendChild(add);
     }
+    paintLamps();
   }
   function cell(label, color, shape, icon) {
     shape = SHAPES.indexOf(shape) >= 0 ? shape : "round";
@@ -496,8 +530,12 @@
     var icon = prompt("아이콘 (" + Object.keys(ICONS).join(", ") + ") — 비우면 글", cur.icon || "");
     if (icon === null) return;
     icon = icon.trim().toLowerCase();
+    var lamp = prompt("불빛 (" + LAMPS.join(", ") + ") — 그 상태일 때 버튼이 켜짐, 비우면 없음", cur.lamp || "");
+    if (lamp === null) return;
+    lamp = lamp.trim().toLowerCase();
     var item = { label: label.trim() || keys, keys: keys, color: COLORS[color] ? color : "grey",
-                 shape: SHAPES.indexOf(shape) >= 0 ? shape : "round", icon: ICONS[icon] ? icon : "" };
+                 shape: SHAPES.indexOf(shape) >= 0 ? shape : "round", icon: ICONS[icon] ? icon : "",
+                 lamp: LAMPS.indexOf(lamp) >= 0 ? lamp : "" };
     if (i >= 0) cfg.keyList[i] = item; else cfg.keyList.push(item);
     save(); renderKeys();
   }
