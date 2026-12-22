@@ -68,6 +68,41 @@ namespace TeamRadio56.Core.Touchpad
             return t.StartsWith("{", StringComparison.Ordinal) && t.EndsWith("}", StringComparison.Ordinal);
         }
 
+        /// <summary>
+        /// 설치된 SimHub 대시 폴더 이름 목록을 주는 함수 (DashTemplates 의 하위 폴더). 기기가 붙을 때마다 불러
+        /// {"dashes":[...]} 로 보낸다 — PC 설정 화면이 대시를 목록에서 고르게. SimHub 웹 대시 주소는
+        /// http://PC:8888/Dash#폴더이름 이다.
+        /// </summary>
+        public Func<IList<string>> DashList { get; set; }
+
+        private string DashesMessage()
+        {
+            IList<string> names = null;
+            try { names = DashList != null ? DashList() : null; }
+            catch (Exception ex) { FileLog.Warn("대시 목록을 못 읽음: " + ex.Message); }
+            var sb = new StringBuilder("{\"dashes\":[");
+            if (names != null)
+            {
+                bool first = true;
+                foreach (string n in names)
+                {
+                    if (string.IsNullOrEmpty(n))
+                        continue;
+                    if (!first) sb.Append(',');
+                    first = false;
+                    sb.Append('"');
+                    foreach (char ch in n)
+                    {
+                        if (ch == '"' || ch == '\\') sb.Append('\\').Append(ch);
+                        else if (ch < ' ') sb.Append(' ');
+                        else sb.Append(ch);
+                    }
+                    sb.Append('"');
+                }
+            }
+            return sb.Append("]}").ToString();
+        }
+
         private static string CfgMessage(string config)
         {
             return "{\"cfg\":" + (config ?? "null") + "}";
@@ -268,6 +303,7 @@ namespace TeamRadio56.Core.Touchpad
                     }
                     FileLog.Info("터치패드 연결: {0}", remote.Address);
                     client.SendText(CfgMessage(config));
+                    client.SendText(DashesMessage());
                     client.SendText(state);
                     WsLoop(client);
                     return;

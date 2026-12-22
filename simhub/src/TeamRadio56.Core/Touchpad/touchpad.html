@@ -182,6 +182,8 @@
   .row label { color: var(--dim); font-size: 13px; }
   .row input[type=text] { flex: 1; min-width: 0; background: var(--ground); color: var(--ink); border: 1px solid var(--strong);
     padding: 7px 8px; font: inherit; font-size: 14px; -webkit-user-select: text; user-select: text; }
+  .row select { flex: 1; min-width: 0; background: var(--ground); color: var(--ink); border: 1px solid var(--strong);
+    padding: 7px 8px; font: inherit; font-size: 14px; }
   .row input[type=range] { flex: 1; accent-color: var(--lime); }
   .seg { display: flex; gap: 4px; }
   .seg .chip { min-width: 0; }
@@ -237,7 +239,9 @@
       <div class="seg" id="natSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
     <div class="row"><label>버튼 햅틱 (안드로이드·아이폰)</label>
       <div class="seg" id="hapSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
-    <div class="row"><label>SimHub 대시 주소</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><label>대시 (가로 배치)</label><select id="dashPick"></select></div>
+    <div class="row"><label>대시 (세로 배치)</label><select id="dashPickP"></select></div>
+    <div class="row"><label>직접 주소 (목록에서 "직접 주소")</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="row"><label>대시 칸을 대시 비율에 맞춤</label>
       <div class="seg" id="fitSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔 (위 크기 슬라이더)</button></div></div>
     <div class="row"><label>대시 크기 (가로 배치)</label><input type="text" id="dashL" autocomplete="off" spellcheck="false" placeholder="600x800"></div>
@@ -245,7 +249,7 @@
     <div class="note">
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
       [대시 비율에 맞춤]을 켜면 대시 칸이 대시 크기(가로×세로) 비율 그대로가 되고 남는 자리는 버튼박스가 씁니다 — 화면 비율이 다른 기기에서도 대시 둘레가 비지 않아요. 기본값은 Nightshift Console(600×800, 세로 배치는 820×640).<br>
-      대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
+      대시는 이 PC 의 SimHub 에 설치된 대시 목록에서 고릅니다(SimHub 웹 대시 8888 포트의 그 대시). [자동]은 Nightshift Console 이 설치돼 있으면 그것(세로 배치는 820×640 판), 없으면 SimHub 대시 목록 화면입니다. "직접 주소"를 고르면 아래 칸의 주소를 띄웁니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·TC 컷)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
       프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
@@ -435,7 +439,7 @@
     ] }
   };
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
-                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashUrl: "http://" + location.hostname + ":8888/" };
+                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashName: "auto", dashNameP: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
   // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
   // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
@@ -518,7 +522,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- 연결
-  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {} };
+  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {}, dashes: [] };
   var outbox = [];
   function connect() {
     try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
@@ -527,6 +531,7 @@
       var s = null;
       try { s = JSON.parse(e.data); } catch (x) { return; }
       if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
+      if (s && ("dashes" in s)) { server.dashes = s.dashes || []; fillDashPicks(); applyMode(); return; }
       server.connected = !!s.connected; server.race = !!s.race;
       gotLamps(s.lamps);
       status(); applyMode();
@@ -607,8 +612,42 @@
     if (!padOn) releaseAll();
   }
   // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
+  // SimHub 웹 대시 주소: http://PC:8888/Dash?v=…#DashTemplates폴더이름 (v 는 SimHub 이 붙이는 캐시 막이)
+  var STAMP = Date.now();
+  var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" };
+  function dashName(p) {
+    var n = p ? cfg.dashNameP : cfg.dashName, have = server.dashes || [];
+    if (!n || n === "auto") {
+      // 설치된 Console 판 중 이 배치에 맞는 것, 없으면 다른 판, 둘 다 없으면 목록 화면
+      var want = p ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
+      n = "url";
+      for (var i = 0; i < want.length; i++) if (have.indexOf(want[i]) >= 0) { n = want[i]; break; }
+    }
+    return n;
+  }
+  function dashTarget() {
+    var n = dashName(document.body.classList.contains("portrait"));
+    if (n === "url") return (cfg.dashUrl || "").trim();
+    return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
+  }
+  function fillDashPicks() {
+    [["dashPick", "dashName"], ["dashPickP", "dashNameP"]].forEach(function (pair) {
+      var sel = $(pair[0]); if (!sel) return;
+      sel.innerHTML = "";
+      var opts = [["auto", "자동 (Nightshift Console)"]].concat((server.dashes || []).map(function (d) { return [d, d.replace(/_/g, " ")]; }))
+                 .concat([["url", "직접 주소 / SimHub 대시 목록"]]);
+      var cur = cfg[pair[1]] || "auto", found = false;
+      opts.forEach(function (o) {
+        var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1];
+        if (o[0] === cur) { op.selected = true; found = true; }
+        sel.appendChild(op);
+      });
+      if (!found) { var op = document.createElement("option"); op.value = cur; op.textContent = cur + " (설치 안 됨)"; op.selected = true; sel.appendChild(op); }
+      sel.onchange = function () { cfg[pair[1]] = sel.value; save(); applyMode(); };
+    });
+  }
   function ensureDash() {
-    var url = (cfg.dashUrl || "").trim();
+    var url = dashTarget();
     document.body.classList.toggle("hasdash", !!url);
     if (!url) { if (iframe) { iframe.remove(); iframe = null; } return; }
     if (iframe && iframe.getAttribute("data-url") === url) return;
@@ -932,7 +971,7 @@
   function openSheet() {
     $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl; $("dashL").value = cfg.dashL; $("dashP").value = cfg.dashP;
-    layout(); $("sheet").classList.add("open");
+    fillDashPicks(); layout(); $("sheet").classList.add("open");
   }
   $("setBtn").onclick = openSheet;
   // 설정은 PC 에서: 플러그인 설정의 [버튼박스 설정 열기] 가 /?setup 으로 연다. 바꾸면 PC 에
@@ -972,7 +1011,7 @@
   window.addEventListener("resize", function () {
     layout();
     var p = document.body.classList.contains("portrait");
-    if (p !== wasPortrait) { wasPortrait = p; renderKeys(); }
+    if (p !== wasPortrait) { wasPortrait = p; renderKeys(); ensureDash(); }
   });
   layout(); renderKeys(); status(); applyMode(); connect();
 })();

@@ -387,6 +387,7 @@ namespace TeamRadio56.SimHub
             AttachOverlayProperties();
             _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
+            _touch.DashList = InstalledDashes;
             ApplyTouchpad();
 
             lock (_restartGate)
@@ -797,6 +798,26 @@ namespace TeamRadio56.SimHub
             if (_touch.Running && _touch.Port == port)
                 return;
             _touch.Start(port);
+        }
+
+        /// <summary>SimHub DashTemplates 안의 대시 폴더 이름 (djson 이 있는 것만, 이름순). 버튼박스 페이지의 대시 고르기용.</summary>
+        private IList<string> InstalledDashes()
+        {
+            var list = new List<string>();
+            string dir = PluginDirectory();
+            if (dir == null)
+                return list;
+            string templates = System.IO.Path.Combine(dir, "DashTemplates");
+            if (!System.IO.Directory.Exists(templates))
+                return list;
+            foreach (string d in System.IO.Directory.GetDirectories(templates))
+            {
+                string name = System.IO.Path.GetFileName(d);
+                if (System.IO.Directory.GetFiles(d, "*.djson").Length > 0)
+                    list.Add(name);
+            }
+            list.Sort(StringComparer.OrdinalIgnoreCase);
+            return list;
         }
 
         // -- 오버레이 프로퍼티 --------------------------------------------------

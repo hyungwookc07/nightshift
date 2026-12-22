@@ -35,6 +35,7 @@ namespace TeamRadio56.Replay
         public static int Serve(int port)
         {
             var server = new TouchServer(new Recorder(true));
+            server.DashList = () => new[] { "Nightshift_Console", "Nightshift_Console_820x640", "Nightshift_Pitwall" };
             if (!server.Start(port))
             {
                 Console.Error.WriteLine("서버 시작 실패: " + server.Error);
@@ -119,6 +120,7 @@ namespace TeamRadio56.Replay
                     string head = ReadHead(s);
                     check(head.Contains("101") && head.Contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "WebSocket 핸드셰이크: " + head);
                     check(ReadText(s) == "{\"cfg\":null}", "연결하자마자 설정(아직 없음)");
+                    check(ReadText(s) == "{\"dashes\":[]}", "연결하자마자 대시 목록(없음)");
                     check(ReadText(s) == "{\"connected\":true,\"race\":false,\"lamps\":\"\"}", "연결하자마자 상태");
                     server.SetState(true, true);
                     check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"\"}", "상태가 바뀌면 푸시");
@@ -147,12 +149,13 @@ namespace TeamRadio56.Replay
                         "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
-                    ReadHead(s); ReadText(s); ReadText(s);
+                    ReadHead(s); ReadText(s); ReadText(s); ReadText(s);
                     SendMasked(s, "cfg {\"box\":40}");
                     SendMasked(s, "cfg [1]");
                     WaitFor(() => saved != null);
                 }
                 check(saved == "{\"box\":40}" && server.Config == "{\"box\":40}", "설정 저장: " + saved);
+                server.DashList = () => new[] { "Nightshift_Console", "My \"dash\"" };
                 using (var tcp = new TcpClient("127.0.0.1", port))
                 {
                     NetworkStream s = tcp.GetStream();
@@ -163,6 +166,8 @@ namespace TeamRadio56.Replay
                     s.Write(req, 0, req.Length);
                     ReadHead(s);
                     check(ReadText(s) == "{\"cfg\":{\"box\":40}}", "다음 연결이 저장된 설정을 받음");
+                    string dl = ReadText(s);
+                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"]}", "대시 목록(따옴표 이스케이프): " + dl);
                 }
                 check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
 
