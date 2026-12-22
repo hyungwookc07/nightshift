@@ -310,6 +310,7 @@
   var PRESETS = {
     race: { name: "레이스카", keys: DEFAULT_KEYS },
     util: { name: "가끔 쓰는 조작", keys: [
+      DEFAULT_KEYS[4], DEFAULT_KEYS[5],   // IGN·시동은 레이스카와 같은 버튼·같은 자리
       { label: "RECENTER", icon: "recenter", keys: "Alt+Shift+F1", color: "lime", shape: "square" },
       { label: "CAMERA", icon: "camera", keys: "Alt+Shift+F2", color: "blue", shape: "square" },
       { label: "LOOK BACK", icon: "mirror", keys: "Alt+Shift+F3", color: "blue", shape: "square" },
@@ -347,14 +348,17 @@
   // 같은 이름이 위아래로 이어지면 그만큼 칸을 차지하고, null 은 빈칸.
   var GRIDS = {
     util: { sign: "RECENTER",
-      L: [["RECENTER",  "FOV|+",       "SEAT|▲", "TAB"],
-          ["CAMERA",    "FOV|−",       "SEAT|▼", "ALT|TAB"],
-          ["LOOK BACK", "SCREEN|SHOT", "CHAT",   "GARAGE"],
-          ["HUD",       "ESC",         "UP",     "ENTER"],
-          ["REPLAY",    "LEFT",        "DOWN",   "RIGHT"]],
-      P: [["RECENTER",  "HUD",         "FOV|+", "SEAT|▲", "TAB",  null,   "ALT|TAB"],
-          ["CAMERA",    "REPLAY",      "FOV|−", "SEAT|▼", "ESC",  "UP",   "ENTER"],
-          ["LOOK BACK", "SCREEN|SHOT", "CHAT",  "GARAGE", "LEFT", "DOWN", "RIGHT"]] }
+      L: [["IGN",   "ENGINE START", "ENGINE START", "RECENTER"],
+          ["IGN",   "ENGINE START", "ENGINE START", "CAMERA"],
+          ["FOV|+", "SEAT|▲",       "SCREEN|SHOT",  "LOOK BACK"],
+          ["FOV|−", "SEAT|▼",       "CHAT",         "HUD"],
+          ["TAB",   "ALT|TAB",      "GARAGE",       "REPLAY"],
+          ["ESC",   "UP",           "ENTER",        null],
+          ["LEFT",  "DOWN",         "RIGHT",        null]],
+      P: [["IGN",       "ENGINE START", "ENGINE START", "RECENTER", "HUD",    "FOV|+", "SEAT|▲"],
+          ["IGN",       "ENGINE START", "ENGINE START", "CAMERA",   "REPLAY", "FOV|−", "SEAT|▼"],
+          ["LOOK BACK", "CHAT",         "TAB",          null,       "ESC",    "UP",    "ENTER"],
+          ["SCREEN|SHOT", "GARAGE",     "ALT|TAB",      null,       "LEFT",   "DOWN",  "RIGHT"]] }
   };
   // 지금 버튼 묶음에 맞는 자리표 → { 이름: [줄, 칸, 줄 수] }. 칸 수가 다르거나 자리표에 없는 버튼이 있으면 없음
   function gridSpots(portrait) {
@@ -368,8 +372,13 @@
       rows.forEach(function (row, r) {
         row.forEach(function (l, c) {
           if (l === null) return;
-          if (spots[l]) { if (spots[l][1] === c + 1) spots[l][2] = r + 2 - spots[l][0]; return; }
-          spots[l] = [r + 1, c + 1, 1];
+          var sp = spots[l];
+          if (sp) {
+            if (sp[0] === r + 1) sp[3] = c + 2 - sp[1];      // 같은 줄에서 오른쪽으로 이어짐
+            else sp[2] = r + 2 - sp[0];                       // 아래로 이어짐
+            return;
+          }
+          spots[l] = [r + 1, c + 1, 1, 1];
         });
       });
       for (var i = 0; i < names.length; i++) if (!spots[names[i]]) return null;
@@ -527,8 +536,8 @@
     box.innerHTML = "";
     // 세로 순서는 레이스카 프리셋(시동 버튼이 있을 때), 다른 프리셋은 GRIDS 자리표 — 직접 만든 묶음은 적은 순서대로
     var isP = document.body.classList.contains("portrait");
-    var portrait = isP && cfg.keyList.some(function (k) { return k.label === "ENGINE START"; });
     var spots = gridSpots(isP);
+    var portrait = !spots && isP && cfg.keyList.some(function (k) { return k.label === "ENGINE START"; });
     // 세로에서 줄이 적은 묶음은 버튼이 늘어나지 않게 세 줄 높이로 두고 가운데로
     box.style.gridAutoRows = spots && isP && spots._rows < 3 ? "calc((100% - 28px) / 3)" : "";
     box.style.alignContent = spots && isP && spots._rows < 3 ? "center" : "";
@@ -537,7 +546,7 @@
       // 세로 배치(6칸)에선 기본 버튼을 네 줄로 다시 묶는다. 사용자가 더한 버튼은 그 뒤에 원래 순서대로
       if (portrait) el.style.order = k.label in ORDER_P ? ORDER_P[k.label] : 100 + i;
       var sp = spots && spots[k.label];
-      if (sp) { el.style.gridRow = sp[0] + " / span " + sp[2]; el.style.gridColumn = String(sp[1]); }
+      if (sp) { el.style.gridRow = sp[0] + " / span " + sp[2]; el.style.gridColumn = sp[1] + " / span " + sp[3]; }
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
