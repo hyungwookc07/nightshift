@@ -67,16 +67,29 @@ def _band(signed_dist, feather=1.0):
     return (signed_dist + feather) / (2 * feather)
 
 
+def slash_cover(px, py):
+    """(px,py)가 빗금 네 개(////) 안이면 True — Nightshift 대시의 빗금 무늬."""
+    top, h = 4.0, 24.0          # 빗금 위·높이
+    lean, w, gap, x0 = 8.0, 4.2, 6.2, 0.7
+    if py < top or py > top + h:
+        return False
+    shift = lean * (1.0 - (py - top) / h)   # 위로 갈수록 오른쪽
+    for i in range(4):
+        left = x0 + i * gap + shift
+        if left <= px <= left + w:
+            return True
+    return False
+
+
 def draw_icon():
-    """무전 송신 심볼 — 왼쪽 아래 점에서 오른쪽 위로 퍼지는 사분원 호 3개."""
-    cx, cy = 5.0, 27.0
-    radii = (9.0, 15.0, 21.0)
+    """빗금 네 개 — 8×8 표본으로 가장자리를 부드럽게."""
+    n = 8
     pixels = []
     for y in range(SIZE):
         for x in range(SIZE):
-            a = coverage(x + 0.5, y + 0.5, cx, cy, radii,
-                         thickness=1.4, dot_r=3.0)
-            pixels.append((255, 255, 255, int(min(a, 1.0) * 255)))
+            hit = sum(slash_cover(x + (i + 0.5) / n, y + (j + 0.5) / n)
+                      for i in range(n) for j in range(n))
+            pixels.append((255, 255, 255, int(round(hit * 255 / (n * n)))))
     return pixels
 
 
