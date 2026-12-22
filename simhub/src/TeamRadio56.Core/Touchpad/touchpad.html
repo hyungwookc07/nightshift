@@ -29,6 +29,9 @@
   #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
   /* 폰: 대시 없이 버튼박스만, 여백·틈을 줄인다 */
+  /* 넓은 버튼 배치(세로 화면): 오른쪽 끝 버튼이 판 가장자리에 붙지 않게 판 좌우 여백·칸 사이를 넓힌다 */
+  body.portrait #plate { padding-left: 30px; padding-right: 30px; }
+  body.portrait #keys { column-gap: 14px; }
   body.phone #main { display: none; }
   body.phone #box { flex: 1 1 auto; }
   body.phone #plate { padding: 14px 10px; }
