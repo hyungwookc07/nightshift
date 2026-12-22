@@ -28,12 +28,16 @@
   #app.top { flex-direction: column; } #app.bottom { flex-direction: column-reverse; }
   #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
-  /* 폰: 대시 없이 버튼박스만, 여백·틈을 줄인다 */
+  /* 폰: 대시 없이 버튼박스 + 작은 터치패드 칸. 여백·틈을 줄인다 */
   /* 넓은 버튼 배치(세로 화면): 오른쪽 끝 버튼이 판 가장자리에 붙지 않게 판 좌우 여백·칸 사이를 넓힌다 */
   body.portrait #plate { padding-left: 30px; padding-right: 30px; }
   body.portrait #keys { column-gap: 14px; }
-  body.phone #main { display: none; }
-  body.phone #box { flex: 1 1 auto; }
+  body.phone #pad .hint { display: none; }
+  body.phone #pad::before { content: "TOUCHPAD"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--faint); font-size: 11px; letter-spacing: .2em; pointer-events: none; }
+  body.phone.padoff #main::after { content: "레이스 중 · 터치 꺼짐"; position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: var(--faint); font-size: 12px; letter-spacing: .06em;
+    border: 1.5px dashed var(--line); }
   body.phone #plate { padding: 14px 10px; }
   body.phone #keys { gap: 8px 4px; }
 
@@ -639,7 +643,8 @@
     var tall = window.innerHeight > window.innerWidth;
     var phone = Math.min(window.innerWidth, window.innerHeight) < 540 && !document.body.classList.contains("setup");
     var portrait = phone ? !tall : tall;
-    app.className = portrait ? cfg.posP : cfg.pos;
+    // 폰: 가로로 쥐면 버튼박스 왼쪽·터치패드 오른쪽, 세워 쥐면 터치패드 위·버튼박스 아래
+    app.className = phone ? (tall ? "bottom" : "left") : portrait ? cfg.posP : cfg.pos;
     document.body.classList.toggle("phone", phone);
     document.body.classList.toggle("portrait", portrait);
     document.documentElement.style.setProperty("--box", boxSize(portrait, phone));
@@ -653,7 +658,7 @@
     return m && +m[2] > 0 ? +m[1] / +m[2] : d;
   }
   function boxSize(portrait, phone) {
-    if (phone) return "100%";
+    if (phone) return window.innerHeight > window.innerWidth ? "64%" : "70%";
     if (!+cfg.fit) return (portrait ? cfg.boxP : cfg.box) + "%";
     var app = $("app"), cs = getComputedStyle(app), gap = parseFloat(cs.columnGap) || 8;
     var w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -680,6 +685,7 @@
   function applyMode() {
     var padOn = (cfg.mode === "pad" || (cfg.mode === "auto" && !server.race)) && Date.now() >= graceUntil;
     document.body.classList.toggle("grace", Date.now() < graceUntil && !!iframe);
+    document.body.classList.toggle("padoff", !padOn);
     ensureDash();
     $("padLayer").classList.toggle("hide", !padOn);
     $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (padOn ? "·패드" : "·레이스") : "");
@@ -708,6 +714,7 @@
     return u.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:\/]|$)/i, "$1" + location.hostname);
   }
   function dashTarget() {
+    if (document.body.classList.contains("phone")) return "";   // 폰엔 대시 없음 (자리가 없다)
     var n = dashName(document.body.classList.contains("portrait"));
     if (n === "url") return listUrl(cfg.dashUrl);
     return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
