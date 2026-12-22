@@ -36,6 +36,7 @@ namespace TeamRadio56.Core.Touchpad
         private Thread _acceptThread;
         private volatile bool _running;
         private string _stateJson = "{}";
+        private string _bandJson = "";
         private string _config;   // 페이지 설정(버튼박스·감도 등) JSON — 플러그인 설정에 저장
         private byte[] _page;
 
@@ -210,6 +211,27 @@ namespace TeamRadio56.Core.Touchpad
                 c.SendText(json);
         }
 
+        /// <summary>
+        /// 버튼박스 위 상태 띠 값. 바뀔 때만 보낸다 — 부르는 쪽이 값을 칸 단위로 끊어서 넘기므로
+        /// 같은 값이 계속 오면 아무것도 보내지 않는다.
+        /// </summary>
+        public void SetBand(TouchBand band)
+        {
+            string json = band == null ? "" : band.ToJson();
+            Client[] all;
+            lock (_gate)
+            {
+                if (json == _bandJson)
+                    return;
+                _bandJson = json;
+                all = _clients.ToArray();
+            }
+            if (json.Length == 0)
+                return;
+            foreach (Client c in all)
+                c.SendText(json);
+        }
+
         /// <summary>이 PC 의 LAN 주소로 만든 페이지 주소들 (설정 화면 표시용).</summary>
         public static List<string> Addresses(int port)
         {
@@ -321,17 +343,20 @@ namespace TeamRadio56.Core.Touchpad
                     stream.Write(hs, 0, hs.Length);
                     stream.ReadTimeout = Timeout.Infinite;
                     client = new Client(tcp, stream);
-                    string state, config;
+                    string state, config, band;
                     lock (_gate)
                     {
                         _clients.Add(client);
                         state = _stateJson;
                         config = _config;
+                        band = _bandJson;
                     }
                     FileLog.Info("터치패드 연결: {0}", remote.Address);
                     client.SendText(CfgMessage(config));
                     client.SendText(DashesMessage());
                     client.SendText(state);
+                    if (band.Length > 0)
+                        client.SendText(band);
                     WsLoop(client);
                     return;
                 }
