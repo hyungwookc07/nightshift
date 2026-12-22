@@ -179,6 +179,10 @@
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
   .layer.hide { visibility: hidden; pointer-events: none; }
+  /* 대시가 막 떴을 때: 터치 층을 잠깐 걷고 안내 */
+  #graceHint { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+    padding: 6px 12px; background: rgba(8,9,10,.85); border: 1px solid var(--lime); color: var(--lime); font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
+  body.grace #graceHint { display: block; }
   /* 터치 층 — 대시 위에 투명하게. 대시가 없으면 패널 바탕 */
   #padLayer { z-index: 2; }
   #pad { flex: 1 1 auto; position: relative; background: var(--panel); border: 1.5px solid var(--line); }
@@ -263,6 +267,7 @@
     <div class="layer" id="dashLayer">
       <div id="dashbox"><div id="dashempty"></div></div>
     </div>
+    <div id="graceHint">대시 위 메뉴는 위로 밀어 닫으세요 · 곧 터치패드가 켜집니다</div>
     <div class="layer" id="padLayer">
       <div id="pad"><div class="hint">한 손가락 이동 · 탭 클릭 · 두 손가락 탭 오른쪽 클릭<br>두 손가락 끌기 스크롤 · 탭 후 바로 끌기 드래그</div></div>
     </div>
@@ -673,7 +678,8 @@
   var MODES = ["auto", "pad", "dash"], MODE_LABEL = { auto: "자동", pad: "패드 켬", dash: "패드 끔" };
   var iframe = null;
   function applyMode() {
-    var padOn = cfg.mode === "pad" || (cfg.mode === "auto" && !server.race);
+    var padOn = (cfg.mode === "pad" || (cfg.mode === "auto" && !server.race)) && Date.now() >= graceUntil;
+    document.body.classList.toggle("grace", Date.now() < graceUntil && !!iframe);
     ensureDash();
     $("padLayer").classList.toggle("hide", !padOn);
     $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (padOn ? "·패드" : "·레이스") : "");
@@ -732,7 +738,17 @@
     iframe.id = "dash";
     iframe.setAttribute("data-url", url);
     iframe.src = url;
+    // SimHub 웹 대시는 터치 기기에서 열릴 때 위쪽에 메뉴(Fullscreen·Reload…)를 띄우고, 위로 밀어야 닫힌다.
+    // 다른 주소(8888)라 이 페이지가 닫을 수 없으니, 대시가 뜬 뒤 잠깐 터치 층을 걷어 직접 밀게 한다.
+    iframe.addEventListener("load", function () { dashGrace(10000); });
     $("dashbox").appendChild(iframe);
+  }
+  var graceUntil = 0, graceTimer = 0;
+  function dashGrace(ms) {
+    graceUntil = Date.now() + ms;
+    clearTimeout(graceTimer);
+    graceTimer = setTimeout(applyMode, ms + 50);
+    applyMode();
   }
   $("modeBtn").onclick = function () {
     cfg.mode = MODES[(MODES.indexOf(cfg.mode) + 1) % MODES.length];
