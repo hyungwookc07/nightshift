@@ -352,8 +352,9 @@
   // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
   // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
   var ORDER_P = {};
-  ["IGN", "ENGINE START", "WIPER", "PIT LIM", "PIT REQ", "LIGHTS",
-   "RADIO", "FLASH", "RAIN", "HUD",
+  // 피트 리미터 위·피트 요청 아래, 라이트 위·하이빔(플래시) 아래로 짝을 세운다
+  ["IGN", "ENGINE START", "WIPER", "PIT LIM", "LIGHTS", "RAIN",
+   "RADIO", "PIT REQ", "FLASH", "HUD",
    "TC|+", "ABS|+", "BB|+", "MAP|+", "ESC", "UP", "ENTER",
    "TC|−", "ABS|−", "BB|−", "MAP|−", "LEFT", "DOWN", "RIGHT"]
     .forEach(function (l, i) { ORDER_P[l] = i; });
