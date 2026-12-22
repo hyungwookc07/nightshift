@@ -92,21 +92,36 @@
     background: linear-gradient(90deg, #26292d, #5c6269 20%, #33373c 50%, #50565c 80%, #24272b); }
   .cell.tall { grid-row: span 2; }
 
-  /* 슬라이더(볼륨): 세로 두 칸. 금속 홈 안에 채워지는 띠 + 손잡이, 위에 아이콘, 아래에 값 */
-  .cell.slider { grid-row: span 2; flex-direction: column; gap: 6px; padding: 6px 0; --v: 0; }
-  .cell.slider .sl-top { height: 22%; max-height: 40px; display: flex; align-items: center; justify-content: center; color: #cfd3d6; }
+  /* 슬라이더(볼륨): 세로 세 칸. 믹서 페이더 — 판에 파인 가는 홈, 홈 옆 눈금, 금속 손잡이(가운데 색 줄),
+     반대쪽에 LED 열(값만큼 켜짐). 위에 아이콘, 아래에 값 */
+  .cell.slider { grid-row: span 3; flex-direction: column; gap: 8px; padding: 10px 0 8px; --v: 0; }
+  .cell.slider .sl-top { height: 30px; flex: none; display: flex; align-items: center; justify-content: center; color: #cfd3d6; }
   .cell.slider .sl-top svg.ic { height: 100%; width: auto; }
-  .cell.slider .sl-top .legend { font-size: clamp(10px, 1.7vmin, 15px); }
-  .cell.slider .sl-track { flex: 1; width: 38%; max-width: 64px; border-radius: 10px; position: relative; overflow: hidden;
-    background: linear-gradient(90deg, #050506, #15171a 50%, #050506);
-    box-shadow: 0 0 0 1px #000, 0 0 0 3px #2b2f33, 0 0 0 4px #000, inset 0 3px 8px rgba(0,0,0,.9); }
-  .cell.slider .sl-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v) * 1%);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, #000), var(--c) 50%, color-mix(in srgb, var(--c) 55%, #000));
-    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
-  .cell.slider .sl-knob { position: absolute; left: -2px; right: -2px; height: 10px; bottom: calc(var(--v) * 1% - 5px);
-    border-radius: 3px; background: linear-gradient(#9aa0a6, #4b5056); box-shadow: 0 2px 4px rgba(0,0,0,.8); }
-  .cell.slider .sl-val { font: 600 clamp(11px, 1.8vmin, 16px) var(--disp, inherit); color: var(--c); min-height: 1.2em; }
-  .cell.slider.none .sl-fill, .cell.slider.none .sl-knob { opacity: .2; }
+  .cell.slider .sl-top .legend { font-size: clamp(10px, 1.7vmin, 15px); letter-spacing: .12em; }
+  .cell.slider .sl-track { flex: 1; width: 78%; max-width: 120px; position: relative; }
+  /* 홈 */
+  .cell.slider .sl-slot { position: absolute; left: 50%; top: 14px; bottom: 14px; width: 8px; margin-left: -4px; border-radius: 4px;
+    background: #020203; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255,255,255,.07); }
+  /* 눈금 (왼쪽) */
+  .cell.slider .sl-ticks { position: absolute; left: 6%; width: 22%; top: 14px; bottom: 14px;
+    background: repeating-linear-gradient(to top, rgba(255,255,255,.28) 0 1px, transparent 1px 10%) ; 
+    -webkit-mask: linear-gradient(90deg, transparent, #000 40%); mask: linear-gradient(90deg, transparent, #000 40%); }
+  /* LED 열 (오른쪽) — 열 칸 */
+  .cell.slider .sl-leds { position: absolute; right: 8%; width: 7px; top: 14px; bottom: 14px; display: flex; flex-direction: column-reverse; gap: 3px; }
+  .cell.slider .sl-leds i { flex: 1; border-radius: 1.5px; background: color-mix(in srgb, var(--c) 14%, #0b0c0d); }
+  .cell.slider .sl-leds i.on { background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); }
+  /* 손잡이: 홈 위를 오르내리는 금속 캡 */
+  .cell.slider .sl-knob { position: absolute; left: 50%; width: 46%; margin-left: -23%; height: 28px;
+    bottom: calc(14px + (100% - 56px) * var(--v) / 100); border-radius: 4px;
+    background: linear-gradient(#8d939a 0%, #4d5258 22%, #2b2e32 50%, #3c4045 78%, #6b7177 100%);
+    box-shadow: 0 0 0 1px #050505, 0 6px 10px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.35); }
+  .cell.slider .sl-knob::before { content: ""; position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; margin-top: -1px;
+    background: var(--c); box-shadow: 0 0 5px var(--c); border-radius: 1px; }
+  .cell.slider .sl-knob::after { content: ""; position: absolute; left: 10%; right: 10%; top: 4px; bottom: 4px;
+    background: repeating-linear-gradient(#0000 0 3px, rgba(0,0,0,.35) 3px 4px); -webkit-mask: linear-gradient(#000 35%, #0000 35% 65%, #000 65%);
+    mask: linear-gradient(#000 35%, #0000 35% 65%, #000 65%); }
+  .cell.slider .sl-val { flex: none; font-weight: 600; font-size: clamp(11px, 1.8vmin, 16px); letter-spacing: .08em; color: var(--c); min-height: 1.2em; }
+  .cell.slider.none .sl-knob::before { background: #555; box-shadow: none; }
   .cell.slider.none .sl-val { color: #6b7076; }
 
   /* 캡: 무광 고무 돔. 둘레에 LED 링 + 구멍 그늘 */
@@ -188,7 +203,7 @@
     grid-template-rows: 1fr 1fr; background: #0a0b0c; padding: 8px; gap: 6px; }
   #keyEdit .kePrev .cell { grid-column: 1 / span 2; grid-row: 1 / span 2; }
   #keyEdit .kePrev .cell.round, #keyEdit .kePrev .cell.square:not(.tall) { grid-column: 1 / span 2; grid-row: 1 / span 2; }
-  #keyEdit .kePrev .cell.slider { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+  #keyEdit .kePrev .cell.slider { grid-column: 1 / span 2; grid-row: 1 / span 3; }
   #keyEdit .keFields { flex: 1; min-width: 0; }
   #keyEdit .row label { width: 52px; flex: none; }
   #keyEdit .seg.wrap { flex-wrap: wrap; justify-content: flex-start; }
@@ -807,7 +822,8 @@
     if (icon && ICONS[icon]) top.innerHTML = '<svg class="ic" viewBox="0 0 24 24">' + ICONS[icon] + "</svg>";
     else { var lg = document.createElement("span"); lg.className = "legend"; lg.textContent = label; top.appendChild(lg); }
     var tr = document.createElement("div"); tr.className = "sl-track";
-    tr.innerHTML = '<div class="sl-fill"></div><div class="sl-knob"></div>';
+    tr.innerHTML = '<div class="sl-ticks"></div><div class="sl-slot"></div><div class="sl-leds">' + "<i></i>".repeat(10)
+      + '</div><div class="sl-knob"></div>';
     var val = document.createElement("div"); val.className = "sl-val"; val.textContent = "—";
     el.appendChild(top); el.appendChild(tr); el.appendChild(val);
     return el;
@@ -816,14 +832,16 @@
     el.classList.toggle("none", !(v >= 0));
     el.style.setProperty("--v", v >= 0 ? v : 0);
     el.querySelector(".sl-val").textContent = v >= 0 ? v : "꺼짐";
+    var leds = el.querySelectorAll(".sl-leds i");
+    for (var i = 0; i < leds.length; i++) leds[i].classList.toggle("on", v > 0 && i < Math.ceil(v / 10));
   }
   function slide(el, target) {
     sliders.push({ el: el, target: target });
     paintSlider(el, target in vol ? vol[target] : -1);
     var tr = el.querySelector(".sl-track"), last = -1, lastSent = 0, timer = 0, touchId = null;
     function at(y) {
-      var r = tr.getBoundingClientRect();
-      return Math.max(0, Math.min(100, Math.round((r.bottom - y) / r.height * 100)));
+      var r = tr.getBoundingClientRect(), pad = 28;   // 손잡이 가운데가 움직이는 구간: 위아래 28px 안쪽
+      return Math.max(0, Math.min(100, Math.round((r.bottom - pad - y) / (r.height - 2 * pad) * 100)));
     }
     function push(v, force) {
       vol[target] = v; paintSlider(el, v);
