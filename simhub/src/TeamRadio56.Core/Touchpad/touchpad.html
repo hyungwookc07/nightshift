@@ -19,7 +19,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--ground); color: var(--ink);
     font: 15px/1.3 "Bahnschrift", "D-DIN", -apple-system, "Segoe UI", sans-serif;
-    overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+    overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none; overscroll-behavior: none; }
   #app { position: fixed; inset: 0; display: flex; gap: var(--gap);
     padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
@@ -28,12 +28,17 @@
   #app.top { flex-direction: column; } #app.bottom { flex-direction: column-reverse; }
   #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
-  /* 폰: 대시 없이 버튼박스만, 여백·틈을 줄인다 */
+  /* 폰: 대시 없이 버튼박스 + 작은 터치패드 칸. 여백·틈을 줄인다 */
   /* 넓은 버튼 배치(세로 화면): 오른쪽 끝 버튼이 판 가장자리에 붙지 않게 판 좌우 여백·칸 사이를 넓힌다 */
   body.portrait #plate { padding-left: 30px; padding-right: 30px; }
   body.portrait #keys { column-gap: 14px; }
-  body.phone #main { display: none; }
-  body.phone #box { flex: 1 1 auto; }
+  body.phone #pad .hint { display: none; }
+  body.phone.hasdash #pad::before { display: none; }
+  body.phone #pad::before { content: "TOUCHPAD"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--faint); font-size: 11px; letter-spacing: .2em; pointer-events: none; }
+  body.phone.padoff #main::after { content: "레이스 중 · 터치 꺼짐"; position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: var(--faint); font-size: 12px; letter-spacing: .06em;
+    border: 1.5px dashed var(--line); }
   body.phone #plate { padding: 14px 10px; }
   body.phone #keys { gap: 8px 4px; }
 
@@ -179,6 +184,10 @@
   /* 터치패드 · 대시 */
   .layer { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap); }
   .layer.hide { visibility: hidden; pointer-events: none; }
+  /* 손가락 막기는 버튼박스·터치 층에만. 몸통에 none 을 걸면 대시(iframe) 안에도 먹어서
+     SimHub 위 메뉴를 위로 밀어 닫는 동작이 막힌다 */
+  #box, #padLayer { touch-action: none; }
+  #dashLayer, #dash { touch-action: auto; }
   /* 대시가 막 떴을 때: 터치 층을 잠깐 걷고 안내 */
   #graceHint { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; pointer-events: none;
     padding: 6px 12px; background: rgba(8,9,10,.85); border: 1px solid var(--lime); color: var(--lime); font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
@@ -305,6 +314,7 @@
       <div class="seg" id="hapSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
     <div class="row"><label>대시 (가로 배치)</label><select id="dashPick"></select></div>
     <div class="row"><label>대시 (세로 배치)</label><select id="dashPickP"></select></div>
+    <div class="row"><label>대시 (폰)</label><select id="dashPickPh"></select></div>
     <div class="row"><label>직접 주소 (목록에서 "직접 주소")</label><input type="text" id="dashUrl" placeholder="비우면 SimHub 대시 목록" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="row"><label>대시 칸을 대시 비율에 맞춤</label>
       <div class="seg" id="fitSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔 (위 크기 슬라이더)</button></div></div>
@@ -503,7 +513,7 @@
     ] }
   };
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
-                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashName: "auto", dashNameP: "auto", dashUrl: "" };
+                   mode: "auto", haptic: 1, fit: 1, dashL: "600x800", dashP: "820x640", dashName: "auto", dashNameP: "auto", dashNamePh: "auto", dashUrl: "" };
   var STORE = "nightshift.touchpad.v8";
   // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
   // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
@@ -639,7 +649,8 @@
     var tall = window.innerHeight > window.innerWidth;
     var phone = Math.min(window.innerWidth, window.innerHeight) < 540 && !document.body.classList.contains("setup");
     var portrait = phone ? !tall : tall;
-    app.className = portrait ? cfg.posP : cfg.pos;
+    // 폰: 가로로 쥐면 버튼박스 왼쪽·터치패드 오른쪽, 세워 쥐면 터치패드 위·버튼박스 아래
+    app.className = phone ? (tall ? "bottom" : "left") : portrait ? cfg.posP : cfg.pos;
     document.body.classList.toggle("phone", phone);
     document.body.classList.toggle("portrait", portrait);
     document.documentElement.style.setProperty("--box", boxSize(portrait, phone));
@@ -653,7 +664,14 @@
     return m && +m[2] > 0 ? +m[1] / +m[2] : d;
   }
   function boxSize(portrait, phone) {
-    if (phone) return "100%";
+    if (phone) {
+      // 세워 쥐면 위 칸이 대시 비율에 맞게(버튼박스 60~74%), 가로로 쥐면 오른쪽 30%
+      if (window.innerHeight <= window.innerWidth) return "70%";
+      var kn = (server.sizes || {})[dashName(false)], rr = kn ? ratio(kn, 0) : 0;
+      if (!rr || !iframe) return "66%";
+      var hh = window.innerHeight, top = window.innerWidth / rr + 16;
+      return Math.round(Math.max(hh * 0.60, Math.min(hh * 0.74, hh - top))) + "px";
+    }
     if (!+cfg.fit) return (portrait ? cfg.boxP : cfg.box) + "%";
     var app = $("app"), cs = getComputedStyle(app), gap = parseFloat(cs.columnGap) || 8;
     var w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -680,6 +698,7 @@
   function applyMode() {
     var padOn = (cfg.mode === "pad" || (cfg.mode === "auto" && !server.race)) && Date.now() >= graceUntil;
     document.body.classList.toggle("grace", Date.now() < graceUntil && !!iframe);
+    document.body.classList.toggle("padoff", !padOn);
     ensureDash();
     $("padLayer").classList.toggle("hide", !padOn);
     $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (padOn ? "·패드" : "·레이스") : "");
@@ -689,13 +708,16 @@
   // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
   // SimHub 웹 대시 주소: http://PC:8888/Dash?v=…#DashTemplates폴더이름 (v 는 SimHub 이 붙이는 캐시 막이)
   var STAMP = Date.now();
-  var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" };
+  var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" }, PHONE_DASH = "Nightshift_Matrix_iPhone";
   function dashName(p) {
-    var n = p ? cfg.dashNameP : cfg.dashName, have = server.dashes || [];
+    var phone = document.body.classList.contains("phone");
+    var n = phone ? cfg.dashNamePh : p ? cfg.dashNameP : cfg.dashName, have = server.dashes || [];
+    if (n === "none") return "none";
     if (!n || n === "auto") {
       // 설치된 Console 판 중 이 배치에 맞는 것, 없으면 다른 판, 둘 다 없으면 목록 화면
-      var want = p ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
-      n = "url";
+      // 폰은 Matrix(폰 크기 Nightshift), 없으면 터치패드만
+      var want = phone ? [PHONE_DASH] : p ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
+      n = phone ? "none" : "url";
       for (var i = 0; i < want.length; i++) if (have.indexOf(want[i]) >= 0) { n = want[i]; break; }
     }
     return n;
@@ -709,14 +731,16 @@
   }
   function dashTarget() {
     var n = dashName(document.body.classList.contains("portrait"));
+    if (n === "none") return "";
     if (n === "url") return listUrl(cfg.dashUrl);
     return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
   }
   function fillDashPicks() {
-    [["dashPick", "dashName"], ["dashPickP", "dashNameP"]].forEach(function (pair) {
+    [["dashPick", "dashName", "Nightshift Console"], ["dashPickP", "dashNameP", "Nightshift Console"],
+     ["dashPickPh", "dashNamePh", "Nightshift Matrix"]].forEach(function (pair) {
       var sel = $(pair[0]); if (!sel) return;
       sel.innerHTML = "";
-      var opts = [["auto", "자동 (Nightshift Console)"]].concat((server.dashes || []).map(function (d) { return [d, d.replace(/_/g, " ")]; }))
+      var opts = [["auto", "자동 (" + pair[2] + ")"], ["none", "없음 (터치패드만)"]].concat((server.dashes || []).map(function (d) { return [d, d.replace(/_/g, " ")]; }))
                  .concat([["url", "직접 주소 / SimHub 대시 목록"]]);
       var cur = cfg[pair[1]] || "auto", found = false;
       opts.forEach(function (o) {
