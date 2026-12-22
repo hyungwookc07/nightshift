@@ -61,7 +61,14 @@ namespace TeamRadio56.Core.Update
     /// </summary>
     public static class PluginSwap
     {
-        public static readonly string[] DllNames = { "Nightshift.Core.dll", "Nightshift.SimHub.dll" };
+        /// <summary>설치하는 DLL — 0.27부터 하나 (Core는 이 안에 같이 컴파일된다).</summary>
+        public static readonly string[] DllNames = { "Nightshift.SimHub.dll" };
+
+        /// <summary>
+        /// 0.21~0.26이 따로 두던 DLL. 그 버전의 업데이터는 zip에 이것도 있어야 설치하므로 업데이터용 zip에는
+        /// 빈 DLL로 남아 있다 — 플러그인이 시작할 때 치운다 (<see cref="RetireMerged"/>).
+        /// </summary>
+        public const string MergedDllName = "Nightshift.Core.dll";
 
         /// <summary>
         /// 예전 이름 (teamradio56 0.20.x까지와 첫 Nightshift 테스트 빌드). 이 이름의 DLL이 같은 폴더에 남아
@@ -252,6 +259,34 @@ namespace TeamRadio56.Core.Update
                 catch (Exception) { }
             }
             return moved;
+        }
+
+        /// <summary>
+        /// 이제 안 쓰는 <see cref="MergedDllName"/>을 치운다. 잠겨 있으면 .old로 비켜 두고 다음 시작의
+        /// <see cref="CleanupLeftovers"/>가 지운다. 플러그인이 아니라 라이브러리였으므로 SimHub을 다시 시작할
+        /// 필요는 없다. 치웠으면 true (실패는 무시 — 남아 있어도 아무도 쓰지 않는다).
+        /// </summary>
+        public static bool RetireMerged(string pluginDir, IFileOps ops)
+        {
+            string live = Path.Combine(pluginDir, MergedDllName);
+            try
+            {
+                if (!ops.Exists(live))
+                    return false;
+                try
+                {
+                    ops.Delete(live);
+                    if (!ops.Exists(live))
+                        return true;
+                }
+                catch (Exception) { }
+                ops.Move(live, ChooseBackupPath(live, ops));
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         /// <summary>플러그인 시작 시 지난 업데이트의 Nightshift.*/TeamRadio56.*.dll.old* 정리 (실패는 무시).</summary>

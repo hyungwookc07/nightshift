@@ -921,13 +921,17 @@ echo "  · publish-release.sh"
 P=$W/pub
 mkdir -p "$P/dist/ci/assets" "$P/dist/ci/meta"
 ZIPNAME=teamradio56-plugin-$NUM.zip
+SETUPNAME=Nightshift-plugin-$NUM.zip
 printf 'PK fake plugin zip' > "$P/dist/ci/assets/$ZIPNAME"
+printf 'PK fake setup zip' > "$P/dist/ci/assets/$SETUPNAME"
 {
     echo "format=1"
     echo "version=$NUM"
     echo "tag=$TAG"
     echo "plugin_asset=$ZIPNAME"
     echo "plugin_sha256=$(sha256sum "$P/dist/ci/assets/$ZIPNAME" | cut -d' ' -f1)"
+    echo "setup_asset=$SETUPNAME"
+    echo "setup_sha256=$(sha256sum "$P/dist/ci/assets/$SETUPNAME" | cut -d' ' -f1)"
     echo "audio_pack=test-v016"
     echo "audio_tag=audio-test-v016"
     echo "audio_assets=$(basename "$AZ")"
@@ -936,11 +940,12 @@ printf 'PK fake plugin zip' > "$P/dist/ci/assets/$ZIPNAME"
 } > "$P/dist/ci/assets/teamradio56-release.txt"
 {
     printf 'format=1\nversion=%s\ntag=%s\ntitle=teamradio56 %s\ncommit=%s\n' "$NUM" "$TAG" "$FULL" "$SHA"
-    grep -E '^(plugin_asset|plugin_sha256|audio_pack|audio_tag)=' "$P/dist/ci/assets/teamradio56-release.txt"
+    grep -E '^(plugin_asset|plugin_sha256|setup_asset|setup_sha256|audio_pack|audio_tag)=' "$P/dist/ci/assets/teamradio56-release.txt"
     printf 'simhub_wpf_version=9.13.3.0\nsimhub_plugins_version=1.0.0.0\n'
 } > "$P/dist/ci/meta/release-info.txt"
 printf 'teamradio56 %s\n\n생성한 본문\n' "$FULL" > "$P/dist/ci/meta/release-notes.md"
 ZIPSHA=$(sha256sum "$P/dist/ci/assets/$ZIPNAME" | cut -d' ' -f1)
+SETUPSHA=$(sha256sum "$P/dist/ci/assets/$SETUPNAME" | cut -d' ' -f1)
 MANSHA=$(sha256sum "$P/dist/ci/assets/teamradio56-release.txt" | cut -d' ' -f1)
 
 # Windows 빌드의 Defender 검사 보고서 — 게시 파일(asset) + 매니페스트가 가리키는 음성 팩 zip(audio_file)
@@ -976,7 +981,7 @@ UP_MAN="^release upload $TAG dist/ci/assets/teamradio56-release.txt"
 pub_reset
 publish tag
 [ "$RC" = 0 ] \
-    && called "^release create $TAG dist/ci/assets/$ZIPNAME dist/ci/assets/teamradio56-release.txt .*--latest --verify-tag" \
+    && called "^release create $TAG dist/ci/assets/$SETUPNAME dist/ci/assets/$ZIPNAME dist/ci/assets/teamradio56-release.txt .*--latest --verify-tag" \
     && ! called '^release (upload|edit)' && [ "$(cat "$ST/latest")" = "$TAG" ]
 expect "새로 만들기: create --latest --verify-tag (zip·매니페스트 함께)"
 body_of() { jq -r .body "$ST/releases/$1.json"; }
@@ -985,8 +990,8 @@ body_line() { body_of "$TAG" | grep -nF -- "$1" | head -n1 | cut -d: -f1; }
 body_has '생성한 본문' && body_has '### 파일 검증' \
     && body_has "| \`$ZIPNAME\` | \`$ZIPSHA\` |" \
     && body_has "| \`teamradio56-release.txt\` | \`$MANSHA\` |" \
-    && body_has "Get-FileHash .\\$ZIPNAME -Algorithm SHA256" \
-    && body_has "gh attestation verify $ZIPNAME -R $REPO" \
+    && body_has "Get-FileHash .\\$SETUPNAME -Algorithm SHA256" \
+    && body_has "gh attestation verify $SETUPNAME -R $REPO" \
     && body_has '엔진 1.1.25100.9, 서명 1.441.123.0, 서명 갱신 2026-11-23 06:00 UTC' \
     && body_has '음성 팩 test-v016 (`audio-test-v016` 릴리스의 zip 1개' \
     && [ "$(body_line '생성한 본문')" -lt "$(body_line '### 파일 검증')" ]
@@ -1004,13 +1009,13 @@ el=$(line_of "^release edit $TAG ")
     && [ -n "$zl" ] && [ -n "$ml" ] && [ -n "$el" ] && [ "$zl" -lt "$ml" ] && [ "$ml" -lt "$el" ] \
     && called "^release edit $TAG .*--prerelease=false --latest" && ! called '^release create'
 expect "이어받기: zip → 매니페스트 → edit --latest, create 없음"
-[ "$(jq '.assets | length' "$ST/releases/$TAG.json")" = 2 ] \
+[ "$(jq '.assets | length' "$ST/releases/$TAG.json")" = 3 ] \
     && [ "$(jq -r .prerelease "$ST/releases/$TAG.json")" = false ] \
     && jq -r .body "$ST/releases/$TAG.json" | grep -q '생성한 본문' \
     && jq -r .body "$ST/releases/$TAG.json" | grep -q '화면에서 쓴 설명'
-expect "이어받기: 자산 2개, 프리릴리스 해제, 화면 본문 보존"
+expect "이어받기: 자산 3개, 프리릴리스 해제, 화면 본문 보존"
 body_has "| \`$ZIPNAME\` | \`$ZIPSHA\` |" && body_has "| \`teamradio56-release.txt\` | \`$MANSHA\` |" \
-    && body_has "gh attestation verify $ZIPNAME -R $REPO" \
+    && body_has "gh attestation verify $SETUPNAME -R $REPO" \
     && [ "$(body_line '생성한 본문')" -lt "$(body_line '### 파일 검증')" ] \
     && [ "$(body_line '### 파일 검증')" -lt "$(body_line '화면에서 쓴 설명')" ]
 expect "이어받기: 본문 = 생성한 본문 → 파일 검증 절 → 화면에서 쓴 설명"
@@ -1056,7 +1061,7 @@ pub_reset
 rm -f "$ST/commits/$TAG"
 publish dispatch
 [ "$RC" = 0 ] \
-    && called "^release create $TAG dist/ci/assets/$ZIPNAME dist/ci/assets/teamradio56-release.txt .*--latest --target $SHA" \
+    && called "^release create $TAG dist/ci/assets/$SETUPNAME dist/ci/assets/$ZIPNAME dist/ci/assets/teamradio56-release.txt .*--latest --target $SHA" \
     && ! called 'verify-tag' && [ "$(cat "$ST/latest")" = "$TAG" ]
 expect "태그 없이 게시(dispatch): create --latest --target <커밋>"
 
@@ -1181,7 +1186,7 @@ pt_reset() {
     mk_plugin_release 0.0.1
     echo v0.0.1 > "$ST/latest"
 }
-PT_CREATE="^release create $TT dist/ci/assets/$ZIPNAME dist/ci/assets/teamradio56-release.txt .*--prerelease --latest=false --target $SHA"
+PT_CREATE="^release create $TT dist/ci/assets/$SETUPNAME dist/ci/assets/$ZIPNAME dist/ci/assets/teamradio56-release.txt .*--prerelease --latest=false --target $SHA"
 nothing_tested() { ! called '^release (create|delete)' && ! called '^api -X DELETE'; }
 
 pt_reset
@@ -1189,12 +1194,12 @@ publish_test
 [ "$RC" = 0 ] && called "$PT_CREATE" && ! called '^release delete' && ! called '^api -X DELETE' \
     && [ "$(cat "$ST/latest")" = v0.0.1 ] && [ "$(rel_field $TT .prerelease)" = true ] \
     && [ "$(cat "$ST/commits/$TT")" = "$SHA" ] \
-    && [ "$(jq -r '[.assets[].name] | sort | join(" ")' "$ST/releases/$TT.json")" = "$ZIPNAME teamradio56-release.txt" ]
+    && [ "$(jq -r '[.assets[].name] | sort | join(" ")' "$ST/releases/$TT.json")" = "$SETUPNAME $ZIPNAME teamradio56-release.txt" ]
 expect "테스트 빌드 새로: create --prerelease --latest=false --target <커밋>, latest 그대로"
 body_of $TT | grep -qF 'Nightshift 테스트 빌드 — 브랜치 `feature/x` 커밋 `1111111`' \
     && body_of $TT | grep -qF 'simracing-utils.pages.dev/nightshift/test' \
     && body_of $TT | grep -qF "| \`$ZIPNAME\` | \`$ZIPSHA\` |" \
-    && body_of $TT | grep -qF "gh attestation verify $ZIPNAME -R $REPO"
+    && body_of $TT | grep -qF "gh attestation verify $SETUPNAME -R $REPO"
 expect "테스트 빌드 본문: 브랜치·커밋 · 사이트 받기 주소 · 파일 검증 절"
 
 # 지난 테스트 빌드(프리릴리스, 다른 커밋의 태그)를 지우고 이 커밋에 다시
@@ -1206,7 +1211,7 @@ dl=$(line_of "^release delete $TT .*--cleanup-tag")
 cl=$(line_of "$PT_CREATE")
 [ "$RC" = 0 ] && [ -n "$dl" ] && [ -n "$cl" ] && [ "$dl" -lt "$cl" ] \
     && [ "$(cat "$ST/commits/$TT")" = "$SHA" ] && [ "$(cat "$ST/latest")" = v0.0.1 ] \
-    && [ "$(jq '.assets | length' "$ST/releases/$TT.json")" = 2 ]
+    && [ "$(jq '.assets | length' "$ST/releases/$TT.json")" = 3 ]
 expect "테스트 빌드 덮어쓰기: 프리릴리스와 태그를 지우고 이 커밋에 다시 (latest 그대로)"
 
 # 릴리스 없이 태그만 남음 (지난 실행이 중간에 멈춤) → 태그를 지우고 이 커밋에
@@ -1284,7 +1289,7 @@ verify_art() {      # [PUBLISH]
 reset_state
 verify_art
 [ "$RC" = 0 ] && grep -q '^replay --release-check' "$ST/dotnet.log" \
-    && grep -qF "| \`$ZIPNAME\` | \`$ZIPSHA\` |" "$W/vsum" && grep -qF "gh attestation verify $ZIPNAME -R $REPO" "$W/vsum" \
+    && grep -qF "| \`$ZIPNAME\` | \`$ZIPSHA\` |" "$W/vsum" && grep -qF "gh attestation verify $SETUPNAME -R $REPO" "$W/vsum" \
     && grep -q 'Defender 검사: 엔진 1.1.25100.9' "$W/vsum" && grep -q 'Defender: zip 1개 + 푼 내용 깨끗함' "$W/vsum"
 expect "아티팩트 검증: 보고서 통과 → 리플레이 흐름, 요약에 파일 검증 절 미리 보기 · 음성 팩 검사"
 rm -f "$AVR"
@@ -1362,25 +1367,36 @@ attest_check files
 [ "$RC" = 1 ] && has 'plugin_sha256'
 expect "증명 전 확인: zip이 매니페스트 sha256과 다름 → 실패"
 cp "$W/zip.bak" "$P/dist/ci/assets/$ZIPNAME"
+cp "$P/dist/ci/assets/$SETUPNAME" "$W/zip.bak"
+printf 'tampered' >> "$P/dist/ci/assets/$SETUPNAME"
+mk_av "$P/dist/ci"
+attest_check files
+[ "$RC" = 1 ] && has 'setup_sha256'
+expect "증명 전 확인: 받는 용 zip이 매니페스트 sha256과 다름 → 실패"
+cp "$W/zip.bak" "$P/dist/ci/assets/$SETUPNAME"
+mk_av "$P/dist/ci"
 reset_state
+attest_mark "$SETUPSHA" "$REPO"
 attest_mark "$ZIPSHA" "$REPO"
 attest_mark "$MANSHA" "$REPO"
 attest_check verify
 [ "$RC" = 0 ] && called "^attestation verify dist/ci/assets/$ZIPNAME -R $REPO\$" \
     && called "^attestation verify dist/ci/assets/teamradio56-release.txt -R $REPO\$" \
-    && grep -qF "gh attestation verify $ZIPNAME -R $REPO" "$W/asum"
-expect "증명 후 확인: 두 파일 다 gh attestation verify -R <저장소> 통과"
+    && grep -qF "gh attestation verify $SETUPNAME -R $REPO" "$W/asum"
+expect "증명 후 확인: 세 파일 다 gh attestation verify -R <저장소> 통과"
 reset_state
+attest_mark "$SETUPSHA" "$REPO"
 attest_mark "$ZIPSHA" "$REPO"
 attest_check verify
 [ "$RC" = 1 ] && has 'teamradio56-release.txt 의 빌드 출처 증명을 확인하지 못했습니다' \
     && [ "$(grep -c '^attestation verify dist/ci/assets/teamradio56-release.txt' "$ST/calls.log")" = 6 ]
 expect "증명 후 확인: 매니페스트 증명 없음 → 6번 다시 본 뒤 실패"
 reset_state
+attest_mark "$SETUPSHA" someone/fork
 attest_mark "$ZIPSHA" someone/fork
 attest_mark "$MANSHA" someone/fork
 attest_check verify
-[ "$RC" = 1 ] && has "$ZIPNAME 의 빌드 출처 증명"
+[ "$RC" = 1 ] && has "$SETUPNAME 의 빌드 출처 증명"
 expect "증명 후 확인: 다른 저장소의 증명 → 실패"
 attest_check verify someone/fork
 [ "$RC" = 0 ]
@@ -1407,10 +1423,10 @@ if [ -n "$PWSH" ]; then
     sed -i 's/^running_mode=sample$/running_mode=Normal/' "$SR/meta/av-scan.txt"
     why=$(lib_check av_report_problem "$SR/meta/av-scan.txt" "$SR/assets")
     echo "$why" > "$W/out"
-    [ -z "$why" ] && [ "$(grep -c '^asset=' "$SR/meta/av-scan.txt")" = 2 ] \
+    [ -z "$why" ] && [ "$(grep -c '^asset=' "$SR/meta/av-scan.txt")" = 3 ] \
         && [ "$(grep -c '^audio_file=' "$SR/meta/av-scan.txt")" = 1 ] \
         && ! LC_ALL=C grep -q $'\r' "$SR/meta/av-scan.txt" && [ "$(head -c3 "$SR/meta/av-scan.txt")" = "for" ]
-    expect "scan-defender.ps1이 쓰는 보고서 형식을 bash 검사기가 그대로 읽음 (LF, BOM 없음, asset 줄 2개, 매니페스트의 팩 zip 줄 1개)"
+    expect "scan-defender.ps1이 쓰는 보고서 형식을 bash 검사기가 그대로 읽음 (LF, BOM 없음, asset 줄 3개, 매니페스트의 팩 zip 줄 1개)"
     # audio-pack scan 잡 모양 — 팩만 (-AudioDir), publish-audio.sh의 검사기가 기술자와 대조
     RC=0
     "$PWSH" -NoProfile -NonInteractive -File simhub/ci/scan-defender.ps1 -SampleReport \
@@ -1630,9 +1646,10 @@ elif check == "attest":
     if "if" in s or s.get("continue-on-error"):
         fail("증명 단계에 if/continue-on-error")
     sp = [l.strip() for l in str((s.get("with") or {}).get("subject-path", "")).splitlines() if l.strip()]
-    if sp != ["dist/ci/assets/teamradio56-plugin-${{ needs.preflight.outputs.version }}.zip",
+    if sp != ["dist/ci/assets/Nightshift-plugin-${{ needs.preflight.outputs.version }}.zip",
+              "dist/ci/assets/teamradio56-plugin-${{ needs.preflight.outputs.version }}.zip",
               "dist/ci/assets/teamradio56-release.txt"]:
-        fail(f"증명 대상이 게시 파일 둘(zip, 매니페스트)이 아니다: {sp}")
+        fail(f"증명 대상이 게시 파일 셋(zip 둘, 매니페스트)이 아니다: {sp}")
     dl = find(st, lambda s: str(s.get("uses", "")).startswith("actions/download-artifact@")
               and (s.get("with") or {}).get("name") == "teamradio56-release-${{ needs.preflight.outputs.version }}")
     pre = find(st, lambda s: "attest-check.sh files" in str(s.get("run", "")))

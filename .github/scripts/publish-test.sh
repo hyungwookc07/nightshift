@@ -31,14 +31,16 @@ MAN="$DIST/assets/teamradio56-release.txt"
 INFO="$DIST/meta/release-info.txt"
 AV="$DIST/meta/av-scan.txt"
 V=$(kv version "$MAN")
-ZIP="$DIST/assets/teamradio56-plugin-$V.zip"
+ZIP="$DIST/assets/teamradio56-plugin-$V.zip"      # 업데이터가 받는 zip
+SETUP="$DIST/assets/Nightshift-plugin-$V.zip"     # 사람이 받는 zip (DLL 하나)
 SHORT=${SHA:0:7}
 
 # 1. 아티팩트 재확인 (verify-artifact 잡이 본 파일과 같은지) — 매니페스트는 빌드한 그대로 (tag=v<버전>)
 mapfile -t files < <(find "$DIST/assets" -mindepth 1 -maxdepth 1 -printf "%f\n" | LC_ALL=C sort)
-[ "${files[*]}" = "teamradio56-plugin-$V.zip teamradio56-release.txt" ] || err "assets 구성이 다릅니다: ${files[*]}"
+[ "${files[*]}" = "Nightshift-plugin-$V.zip teamradio56-plugin-$V.zip teamradio56-release.txt" ] || err "assets 구성이 다릅니다: ${files[*]}"
 [ "$(kv tag "$MAN")" = "v$V" ] || err "매니페스트 tag $(kv tag "$MAN") ≠ v$V"
 [ "$(sha256sum "$ZIP" | cut -d' ' -f1)" = "$(kv plugin_sha256 "$MAN")" ] || err "plugin_sha256 불일치"
+[ "$(sha256sum "$SETUP" | cut -d' ' -f1)" = "$(kv setup_sha256 "$MAN")" ] || err "setup_sha256 불일치"
 [ "$(kv commit "$INFO")" = "$SHA" ] || err "빌드 커밋 $(kv commit "$INFO") ≠ 이 실행의 커밋 $SHA"
 AV_AUDIO_OPTIONAL=
 why=$(av_report_problem "$AV" "$DIST/assets")
@@ -71,11 +73,11 @@ body=$(mktemp)
     echo "Nightshift 테스트 빌드 — 브랜치 \`$REF_NAME\` 커밋 \`$SHORT\`."
     echo
     echo "정식 릴리스가 아닙니다. 플러그인의 자동 업데이트에는 나오지 않고, 다음 테스트 빌드가 이 릴리스를 덮어씁니다."
-    echo "받기: $SITE_TEST (zip 안의 DLL 두 개를 SimHub 폴더에 넣습니다)"
+    echo "받기: $SITE_TEST (zip 안의 Nightshift.SimHub.dll 을 SimHub 폴더에 넣습니다)"
     echo
     release_verify_section "$AV" "$DIST/assets" "$V"
 } > "$body"
-gh release create "$TEST_TAG" "$ZIP" "$MAN" --repo "$REPO" \
+gh release create "$TEST_TAG" "$SETUP" "$ZIP" "$MAN" --repo "$REPO" \
     --title "Nightshift 테스트 빌드 $V ($REF_NAME @ $SHORT)" --notes-file "$body" \
     --prerelease --latest=false --target "$SHA"
 rm -f "$body"

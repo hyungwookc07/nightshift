@@ -316,6 +316,7 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
+            dist/ci/assets/Nightshift-plugin-${{ needs.preflight.outputs.version }}.zip
             dist/ci/assets/teamradio56-plugin-${{ needs.preflight.outputs.version }}.zip
             dist/ci/assets/teamradio56-release.txt
       - name: 사용자 안내 명령으로 증명 확인 (gh attestation verify)

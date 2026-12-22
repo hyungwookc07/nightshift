@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 빈 Nightshift.Core.dll — 0.21~0.26 의 업데이터는 받은 zip 에 Nightshift.Core.dll 과
+       Nightshift.SimHub.dll 이 둘 다 있어야 설치한다. 0.27 부터 Core 는 Nightshift.SimHub.dll 안에
+       들어 있으므로, 업데이터용 zip(teamradio56-plugin-x.y.z.zip)에만 이 빈 DLL 을 같이 넣는다.
+       설치된 뒤에는 플러그인이 시작할 때 치운다 (PluginSwap.RetireMerged).
+       사람이 받는 zip(Nightshift-plugin-x.y.z.zip)에는 없다. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>Nightshift.Core</AssemblyName>
+    <Version>0.8.0</Version>
+    <AssemblyDescription>Placeholder for older updaters - the code is in Nightshift.SimHub.dll</AssemblyDescription>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+</Project>

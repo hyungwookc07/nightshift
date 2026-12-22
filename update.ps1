@@ -37,15 +37,16 @@ if ($simhubProc) {
 }
 
 Write-Host "▶ DLL 복사 → $SimHubPath" -ForegroundColor Cyan
-Copy-Item "simhub\src\TeamRadio56.SimHub\bin\Release\net48\Nightshift.*.dll" `
+Copy-Item "simhub\src\TeamRadio56.SimHub\bin\Release\net48\Nightshift.SimHub.dll" `
           $SimHubPath -Force
 
-# 0.20.x까지의 파일 이름 — 남아 있으면 SimHub이 같은 플러그인을 두 번 띄운다
-foreach ($old in @("TeamRadio56.Core.dll", "TeamRadio56.SimHub.dll")) {
+# TeamRadio56.*: 0.20.x까지의 파일 이름 — 남아 있으면 SimHub이 같은 플러그인을 두 번 띄운다.
+# Nightshift.Core.dll: 0.26까지 따로 있던 DLL — 이제 Nightshift.SimHub.dll 안에 있다
+foreach ($old in @("Nightshift.Core.dll", "TeamRadio56.Core.dll", "TeamRadio56.SimHub.dll")) {
     $p = Join-Path $SimHubPath $old
     if (Test-Path $p) {
         Remove-Item $p -Force
-        Write-Host "  예전 이름 DLL 삭제: $old" -ForegroundColor Yellow
+        Write-Host "  안 쓰는 DLL 삭제: $old" -ForegroundColor Yellow
     }
 }
 

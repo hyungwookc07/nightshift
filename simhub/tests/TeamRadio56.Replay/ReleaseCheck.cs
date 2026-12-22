@@ -214,6 +214,65 @@ namespace TeamRadio56.Replay
             return m.Groups[1].Value;
         }
 
+        /// <summary>사람이 받는 zip — 플러그인 DLL 하나만, 업데이터용 zip의 것과 같은 바이트.</summary>
+        private static void CheckSetupZip(string manifestPath, string dir, string v, string pluginZip)
+        {
+            string[] lines = File.ReadAllLines(manifestPath, Encoding.UTF8);
+            string Value(string key) =>
+                lines.Where(l => l.StartsWith(key + "=", StringComparison.Ordinal))
+                     .Select(l => l.Substring(key.Length + 1)).SingleOrDefault() ?? "";
+            Check(Value("setup_asset") == "Nightshift-plugin-" + v + ".zip", "setup_asset 이름");
+            string setup = Path.Combine(dir, "Nightshift-plugin-" + v + ".zip");
+            Check(File.Exists(setup), "받는 용 zip이 매니페스트 옆에 있음");
+            if (!File.Exists(setup))
+                return;
+            Check(Sha256Util.FileMatches(setup, Value("setup_sha256")), "setup_sha256 = zip 실제 해시");
+            string dll = PluginSwap.DllNames[0];
+            using (ZipArchive za = ZipFile.OpenRead(setup))
+            {
+                Check(za.Entries.Select(e => e.FullName).SequenceEqual(new[] { dll }), "받는 용 zip에는 DLL 하나만");
+                Check(EntryBytes(setup, dll).SequenceEqual(EntryBytes(pluginZip, dll)), "두 zip의 플러그인 DLL이 같음");
+            }
+        }
+
+        private static byte[] EntryBytes(string zip, string name)
+        {
+            using (ZipArchive za = ZipFile.OpenRead(zip))
+            using (Stream s = za.GetEntry(name).Open())
+            using (var ms = new MemoryStream())
+            {
+                s.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// 0.21~0.26 사용자의 업데이트 — 그 버전은 zip에서 두 DLL을 꺼내 둘 다 바꾼다(하나라도 없으면 거부).
+        /// 새 플러그인이 시작하면서 빈 Core를 치워 DLL 하나만 남아야 한다.
+        /// </summary>
+        private static void OldUpdaterFlow(string zip, string root)
+        {
+            string[] two = { PluginSwap.MergedDllName, PluginSwap.DllNames[0] };
+            string dir = Path.Combine(root, "SimHub-old");
+            string staging = Path.Combine(root, "staging-old");
+            Directory.CreateDirectory(dir);
+            foreach (string n in two)
+                File.WriteAllBytes(Path.Combine(dir, n), Encoding.ASCII.GetBytes("MZold-" + n));
+            SafeZip.ExtractRequired(zip, staging, two);
+            foreach (string n in two)
+            {
+                byte[] b = File.ReadAllBytes(Path.Combine(staging, n));
+                Check(b.Length > 2 && b[0] == 'M' && b[1] == 'Z', "0.26 업데이터: " + n + " 이(가) DLL 형식");
+            }
+            PluginSwap.Install(dir, staging, two, RealFileOps.Instance);
+            UpdateService.CleanupOnStartup(dir);
+            UpdateService.RetireMergedDll(dir);
+            Check(Directory.GetFiles(dir).Select(Path.GetFileName).SequenceEqual(PluginSwap.DllNames),
+                  "0.26에서 업데이트 → 다음 시작 뒤 DLL 하나만 남음");
+            Check(File.ReadAllBytes(Path.Combine(dir, PluginSwap.DllNames[0]))
+                      .SequenceEqual(EntryBytes(zip, PluginSwap.DllNames[0])), "0.26에서 업데이트 → 새 플러그인 DLL");
+        }
+
         private static string NumericVersion(string full) =>
             Regex.Match(full, @"^\d+\.\d+\.\d+").Value;
 
@@ -351,9 +410,10 @@ namespace TeamRadio56.Replay
             using (ZipArchive za = ZipFile.OpenRead(zip))
             {
                 var names = za.Entries.Select(e => e.FullName).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-                Check(names.SequenceEqual(PluginSwap.DllNames.OrderBy(n => n, StringComparer.Ordinal)),
-                      "zip 루트에 두 DLL만: " + string.Join(", ", names));
+                Check(names.SequenceEqual(new[] { PluginSwap.MergedDllName, PluginSwap.DllNames[0] }),
+                      "업데이터용 zip = 빈 Core + 플러그인 DLL: " + string.Join(", ", names));
             }
+            CheckSetupZip(manifestPath, dir, v, zip);
 
             // 릴리스 폴더를 서버처럼 내놓고 사용자 PC 흐름을 돌린다
             string root = Path.Combine(Path.GetTempPath(), "teamradio56-releasecheck-" + Guid.NewGuid().ToString("N"));
@@ -393,6 +453,7 @@ namespace TeamRadio56.Replay
                 }
                 Check(UpdateService.CleanupOnStartup(pluginDir) == PluginSwap.DllNames.Length,
                       "다음 시작 때 .old 정리");
+                OldUpdaterFlow(zip, root);
 
                 string packDir = audioDir
                                  ?? (m.AudioTag == m.Tag ? dir : null);

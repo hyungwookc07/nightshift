@@ -273,21 +273,21 @@ release_verify_section() {
         printf '| `%s` | `%s` |\n' "$f" "$(sha256sum "$dir/$f" | cut -d' ' -f1)"
     done < <(find "$dir" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort)
     printf '%s\n' "" \
-        "- **백신 검사**: Microsoft Defender (엔진 $(_av_kv engine_version "$rep"), 서명 $(_av_kv antivirus_signature_version "$rep"), 서명 갱신 $when)로 게시 직전에 위 두 파일과 zip을 푼 DLL까지 검사했고 위협이 없었습니다. 검사 전에 EICAR 시험 파일로 검사기가 실제로 잡는지 먼저 확인했습니다."
+        "- **백신 검사**: Microsoft Defender (엔진 $(_av_kv engine_version "$rep"), 서명 $(_av_kv antivirus_signature_version "$rep"), 서명 갱신 $when)로 게시 직전에 위 파일들과 zip을 푼 DLL까지 검사했고 위협이 없었습니다. 검사 전에 EICAR 시험 파일로 검사기가 실제로 잡는지 먼저 확인했습니다."
     if [ "$n" -gt 0 ]; then
         printf '%s\n' "- **음성 팩**: 플러그인이 설정 화면에서 받는 음성 팩 $(_av_kv audio_pack "$man") (\`$(_av_kv audio_tag "$man")\` 릴리스의 zip ${n}개 — 매니페스트에 SHA-256이 고정돼 다른 파일은 설치되지 않습니다)도 같은 검사에서 zip과 그 안의 파일까지 위협이 없었습니다."
     fi
-    printf '%s\n' "- **빌드 출처 증명**: 이 저장소의 GitHub Actions 릴리스 워크플로가 위 두 파일을 만들었다는 서명된 증명(attestation)을 남겼습니다." \
+    printf '%s\n' "- **빌드 출처 증명**: 이 저장소의 GitHub Actions 릴리스 워크플로가 위 파일들을 만들었다는 서명된 증명(attestation)을 남겼습니다." \
         "" \
         "받은 zip이 게시된 파일과 같은지 확인하려면 (선택) zip이 있는 폴더의 PowerShell에서:" \
         "" \
         '```powershell' \
-        "Get-FileHash .\\teamradio56-plugin-$v.zip -Algorithm SHA256" \
+        "Get-FileHash .\\Nightshift-plugin-$v.zip -Algorithm SHA256" \
         '```' \
         "" \
         "나온 Hash가 위 표의 값과 같으면 됩니다 (대소문자는 상관없습니다). 로그인한 [GitHub CLI](https://cli.github.com/)가 있으면 이 저장소의 워크플로가 만든 파일인지도 확인할 수 있습니다:" \
         "" \
         '```' \
-        "gh attestation verify teamradio56-plugin-$v.zip -R $REPO" \
+        "gh attestation verify Nightshift-plugin-$v.zip -R $REPO" \
         '```'
 }

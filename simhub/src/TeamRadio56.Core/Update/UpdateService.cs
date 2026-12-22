@@ -126,7 +126,7 @@ namespace TeamRadio56.Core.Update
 
         /// <summary>
         /// 플러그인 DLL 교체. 성공하면 SimHub 재시작 후 적용된다.
-        /// zip 검증(sha256, DLL 2개 존재)이 끝나기 전엔 플러그인 폴더를 건드리지 않는다.
+        /// zip 검증(sha256, DLL 존재)이 끝나기 전엔 플러그인 폴더를 건드리지 않는다.
         /// </summary>
         public void InstallPlugin(ReleaseManifest m, string pluginDir, string workDir,
                                   Action<UpdateProgress> progress, CancellationToken ct)
@@ -378,6 +378,10 @@ namespace TeamRadio56.Core.Update
         /// </summary>
         public static int RetireLegacyDlls(string pluginDir, string runningFile, IFileOps ops = null)
             => PluginSwap.RetireLegacy(pluginDir, runningFile, ops ?? RealFileOps.Instance);
+
+        /// <summary>플러그인 Init에서 호출: 0.26까지 따로 있던 Nightshift.Core.dll을 치운다.</summary>
+        public static bool RetireMergedDll(string pluginDir, IFileOps ops = null)
+            => PluginSwap.RetireMerged(pluginDir, ops ?? RealFileOps.Instance);
 
         /// <summary>마지막 확인(왕복 형식 문자열)에서 하루 지났으면 true. 해석 불가·미래 시각도 true.</summary>
         public static bool IsCheckDue(string lastCheck, DateTime nowUtc)

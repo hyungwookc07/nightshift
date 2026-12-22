@@ -102,16 +102,19 @@ as well.
 
 **2. teamradio56**
 
-1. Download `teamradio56-plugin-x.y.z.zip` from the
+1. Download `Nightshift-plugin-x.y.z.zip` from the
    [latest release](https://github.com/hyungwookc07/nightshift/releases/latest).
-   That one file is all you need. You can ignore the other files, and the
-   voice pack installs from inside the plugin. The zip contains two files: `Nightshift.Core.dll` and `Nightshift.SimHub.dll`.
+   That one file is all you need. You can ignore the other files
+   (`teamradio56-plugin-…zip` is what the plugin's own updater fetches), and the
+   voice pack installs from inside the plugin. The zip contains one file: `Nightshift.SimHub.dll`.
    (Optional: the release notes list the zip's SHA-256 under "파일 검증" (file
    verification), with the commands to check your download.)
-2. Close SimHub. Copy **both** DLLs into the SimHub install folder itself,
+2. Close SimHub. Copy the DLL into the SimHub install folder itself,
    not a subfolder. The default is `C:\Program Files (x86)\SimHub\`.
    Coming from teamradio56 0.20.x or older? Delete the old
    `TeamRadio56.Core.dll` and `TeamRadio56.SimHub.dll` from that folder first.
+   A `Nightshift.Core.dll` left over from 0.26 or older is no longer used; the
+   plugin removes it by itself.
 3. Start SimHub. When it asks whether to enable the new plugin, tick
    **Nightshift**. (If it doesn't ask, enable it under SimHub
    **Settings → Plugins**.)
@@ -251,7 +254,8 @@ by hand. (New versions are published on the
 Downloads are verified before anything is replaced. If a plugin update
 fails halfway, your old version is put back. Updates only go forward; to go
 back to an older version, download it from the Releases page and copy its
-two DLLs by hand. Going back to 0.20.x or older, delete `Nightshift.Core.dll`
+DLLs by hand (0.26.x and older have two: `Nightshift.Core.dll` and
+`Nightshift.SimHub.dll`). Going back to 0.20.x or older, delete `Nightshift.Core.dll`
 and `Nightshift.SimHub.dll` first.
 
 ---
@@ -385,7 +389,7 @@ Manager for a leftover `python.exe` or `teamradio56.exe`.
 **SimHub doesn't load teamradio56 after an update.**
 Close SimHub and open `teamradio56_backup.txt` in the SimHub folder. Each
 line reads `backup -> original`. For every line, delete the right-hand file
-and rename the left-hand file to that name. Or simply copy the two DLLs from
+and rename the left-hand file to that name. Or simply copy the DLLs from
 an older release.
 
 **Why is some text in Korean?**

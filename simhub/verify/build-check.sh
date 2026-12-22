@@ -25,6 +25,36 @@ echo "▶ 플러그인 빌드 (스텁 참조)"
 dotnet build src/TeamRadio56.SimHub/TeamRadio56.SimHub.csproj -c Release -v q --nologo \
     -p:SimHubPath="$STUBOUT"
 
+echo "▶ 빈 Nightshift.Core.dll 빌드 (0.26까지의 업데이터용 zip에만)"
+dotnet build src/Nightshift.CoreStub/Nightshift.CoreStub.csproj -c Release -v q --nologo
+
+# DLL 하나로 배포한다 — 플러그인이 따로 있는 Nightshift.Core를 참조하면 사용자 PC에서 뜨지 않고,
+# Core의 내장 자원(터치패드 페이지)이 빠지면 버튼박스가 빈 화면이 된다
+python3 - <<'PY'
+import re, sys
+def read(p):
+    return open(p, "rb").read()
+dll = read("src/TeamRadio56.SimHub/bin/Release/net48/Nightshift.SimHub.dll")
+core = open("src/TeamRadio56.Core/TeamRadio56.Core.csproj", encoding="utf-8").read()
+plug = open("src/TeamRadio56.SimHub/TeamRadio56.SimHub.csproj", encoding="utf-8").read()
+bad = []
+if b"\0Nightshift.Core\0" in dll:
+    bad.append("Nightshift.SimHub.dll이 Nightshift.Core 어셈블리를 참조함")
+if b"\0PluginSwap\0" not in dll:
+    bad.append("Nightshift.SimHub.dll에 Core 코드가 없음")
+for n in re.findall(r'LogicalName="([^"]+)"', core):
+    if 'LogicalName="%s"' % n not in plug or n.encode() not in dll:
+        bad.append("Core 내장 자원이 Nightshift.SimHub.dll에 없음: " + n)
+lost = set(re.findall(r'<Reference Include="([^"]+)"', core)) - set(re.findall(r'<Reference Include="([^"]+)"', plug))
+if lost:
+    bad.append("Core의 참조가 플러그인 프로젝트에 없음: " + ", ".join(sorted(lost)))
+for b in bad:
+    print("❌ " + b)
+if bad:
+    sys.exit(1)
+print("✅ Nightshift.SimHub.dll 하나로 동작 (Core 포함, 별도 DLL 참조 없음)")
+PY
+
 # 경량 플러그인 — 무전은 내장 엔진 + 사전 렌더한 음성 팩뿐이다 (목소리는 고른 팩 하나: 영어 kokoro
 # 또는 한국어 supertonic3 남·여). 빠진 기능(파이썬 엔진 모드, edge 온라인 TTS·mp3 재생, Windows 음성,
 # 목소리 섞임)이 되살아나면 여기서 멈춘다. 되살리려면 이 목록과 문서를 함께 고친다.

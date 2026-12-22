@@ -169,8 +169,8 @@ dotnet build -c Release -p:SimHubPath="D:\SimHub"
   `https://github.com/hyungwookc07/nightshift/releases/latest/download/` 로 넘긴다. 0.20.x 까지는 GitHub
   주소를 바로 썼다). GitHub API·로그인을 쓰지 않으므로 호출 제한도 없다. zip·음성 팩도 같은 식으로
   `…/nightshift/releases/download/<태그>/<파일>` → GitHub 릴리스.
-- 플러그인: zip 받기 → **sha256 검증** → 두 DLL이 다 있는지 확인 → 작업 폴더에 풀기 →
-  실행 중인 `Nightshift.*.dll`을 `.old`로 **이름만 바꾸고**(로드된 DLL은 덮어쓸 수는
+- 플러그인: zip 받기 → **sha256 검증** → `Nightshift.SimHub.dll`이 있는지 확인 → 작업 폴더에 풀기 →
+  실행 중인 `Nightshift.SimHub.dll`을 `.old`로 **이름만 바꾸고**(로드된 DLL은 덮어쓸 수는
   없어도 이름은 바꿀 수 있다) 새 DLL을 넣는다. 중간에 하나라도 실패하면 바꾼 이름을
   전부 되돌리므로 **반쯤 설치된 상태는 남지 않는다.** `.old`는 다음 SimHub 시작 때 지워진다.
 - 음성 팩: zip을 **전부 받고 sha256을 확인한 뒤에야** 오디오 캐시에 푼다. 오디오 캐시
@@ -182,7 +182,7 @@ dotnet build -c Release -p:SimHubPath="D:\SimHub"
   두고, 다음 시작 때 정리한다.
 
 **처음 한 번은 손으로**: 0.15 이하에는 업데이터가 없다. 릴리스 페이지에서
-`teamradio56-plugin-x.y.z.zip`을 받아 두 DLL을 SimHub 폴더에 복사하거나(SimHub 종료 후),
+`Nightshift-plugin-x.y.z.zip`을 받아 `Nightshift.SimHub.dll`을 SimHub 폴더에 복사하거나(SimHub 종료 후),
 소스가 있으면 아래 `update.bat`을 쓴다. 그 다음부터는 설정 화면에서 된다.
 
 **0.20.x 이하 → Nightshift도 한 번은 손으로**: DLL 이름이 `TeamRadio56.*.dll` 에서 `Nightshift.*.dll` 로
@@ -190,6 +190,13 @@ dotnet build -c Release -p:SimHubPath="D:\SimHub"
 멈추고 기존 플러그인은 건드리지 않는다. 손으로 넣을 때 옛 DLL 을 안 지우면 두 플러그인이 같이 뜨는데,
 Nightshift 가 시작할 때 `TeamRadio56.Core.dll`·`TeamRadio56.SimHub.dll` 을 `.old` 로 비키고(`RetireLegacyDlls`,
 지금 도는 파일이 옛 이름이면 안 건드림) 재시작하라는 배너를 띄운다. `.old` 는 다음 시작 때 지운다.
+
+**0.27부터 DLL 하나**: Core 소스를 `Nightshift.SimHub.dll` 에 같이 컴파일한다. 0.21~0.26 의 업데이터는 zip 에
+`Nightshift.Core.dll` 도 있어야 설치하므로 릴리스에 zip 을 두 개 올린다 — 사람이 받는
+`Nightshift-plugin-x.y.z.zip`(DLL 하나)과 업데이터가 받는 `teamradio56-plugin-x.y.z.zip`(빈
+`Nightshift.Core.dll` 포함, `simhub/src/Nightshift.CoreStub`). 플러그인이 시작할 때 남은 `Nightshift.Core.dll` 을
+지운다(`RetireMergedDll` — 잠겨 있으면 `.old` 로 비키고 다음 시작에). 업데이터용 zip 에서 빈 DLL 을 빼면 그
+버전들의 자동 업데이트가 "릴리스 파일 내용이 올바르지 않습니다"로 멈춘다.
 
 | 메시지 | 원인/조치 |
 |---|---|
@@ -207,7 +214,7 @@ Nightshift 가 시작할 때 `TeamRadio56.Core.dll`·`TeamRadio56.SimHub.dll` �
 
 1. SimHub 종료
 2. SimHub 폴더의 `teamradio56_backup.txt`를 연다. 업데이터가 DLL마다 실제로 백업한
-   파일 이름을 `백업 파일 -> 원래 이름` 줄로 적어 둔다. 예:
+   파일 이름을 `백업 파일 -> 원래 이름` 줄로 적어 둔다. 예 (0.26 이하에서 올라온 경우 — 그 뒤로는 한 줄):
    ```
    Nightshift.Core.dll.old1 -> Nightshift.Core.dll
    Nightshift.SimHub.dll.old -> Nightshift.SimHub.dll
@@ -218,7 +225,7 @@ Nightshift 가 시작할 때 `TeamRadio56.Core.dll`·`TeamRadio56.SimHub.dll` �
 `.old` 번호로 짐작하지 말 것: 지우지 못한 묵은 `.old`가 있으면 비어 있는 다음 번호
 (`.old1`, `.old2`…)에 백업하므로 번호 없는 `.old`가 직전 버전이라는 보장이 없고, 번호는
 DLL마다 다를 수 있다. 기록 파일이 없으면 탐색기에서 수정한 날짜를 본다 — 이름을 바꿔도
-빌드 시각이 그대로라 같은 버전의 두 DLL은 몇 초 차이로 붙어 있다. 지금 DLL보다 오래된
+빌드 시각이 그대로라 같은 버전의 DLL 두 개(0.26 이하)는 몇 초 차이로 붙어 있다. 지금 DLL보다 오래된
 것 중 가장 최근의 **짝**을 고른다. 다른 버전끼리 섞으면 플러그인이 뜨지 않을 수 있다.
 플러그인이 정상으로 뜨면 시작할 때 `.old*`와 기록 파일을 지운다.
 
@@ -227,7 +234,7 @@ DLL마다 다를 수 있다. 기록 파일이 없으면 탐색기에서 수정�
 화면(과 `teamradio56_backup.txt`)에 나온 파일을 위 3번처럼 바꾼다. 이 상태에선 같은
 세션에서 플러그인 업데이트를 다시 하지 못하게 막아 둔다.
 
-`.old`가 이미 지워졌으면 릴리스 페이지에서 이전 버전 zip을 받아 두 DLL을 복사하면 된다.
+`.old`가 이미 지워졌으면 릴리스 페이지에서 이전 버전 zip을 받아 그 안의 DLL을 모두 복사하면 된다.
 업데이터는 **더 높은 버전만** 제안하므로 이전 버전으로 내려가는 건 이 수동 복사뿐이다.
 
 ## 업데이트 (소스에서 빌드 — 개발자)
@@ -499,7 +506,7 @@ Actions를 쓸 수 없을 때. 필요한 것: .NET SDK 8, 실제 SimHub, 있으�
 .\release.bat -AudioDir "D:\packs"                    # 예전 방식 기술자(tag=이번 v태그)일 때만
 ```
 
-버전 읽기 → 게시된 최신보다 높은지 → 실제 SimHub으로 `Release` 빌드 → 두 DLL zip·sha256 →
+버전 읽기 → 게시된 최신보다 높은지 → 실제 SimHub으로 `Release` 빌드 → zip 두 개(받는 용·업데이터용)·sha256 →
 `audio_pack.txt`로 매니페스트 → `dist\release\<x.y.z>\` → gh가 로그인돼 있으면 게시
 (커밋 push 여부, 같은 릴리스·태그 없음, `audio_tag` 릴리스의 zip 이름·크기 확인), 없으면
 새 릴리스 페이지와 결과 폴더를 열고 올릴 파일을 안내한다 ("Set as the latest release" 켠 채).
@@ -519,7 +526,8 @@ UTF-8 `key=value` 줄, `#` 주석, 모르는 키는 무시 (뒤 버전이 키를
 | `format` | `1` | 형식 버전 |
 | `version` | `0.17.1` | 숫자 x.y.z — 플러그인 `Version`의 숫자부와 비교 |
 | `tag` | `v0.17.1` | 이 릴리스 태그 |
-| `plugin_asset` / `plugin_sha256` | `teamradio56-plugin-0.17.1.zip` / 소문자 hex | 두 DLL zip |
+| `plugin_asset` / `plugin_sha256` | `teamradio56-plugin-0.17.1.zip` / 소문자 hex | 업데이터가 받는 zip — `Nightshift.SimHub.dll` + 빈 `Nightshift.Core.dll` |
+| `setup_asset` / `setup_sha256` | `Nightshift-plugin-0.27.0.zip` / 소문자 hex | 사람이 받는 zip — DLL 하나. 사이트 `/nightshift/download` 가 읽고, 플러그인은 무시한다 |
 | `audio_pack` | `kokoro-v016` | 음성 팩 ID (설치된 표식과 다르면 업데이트 제안) |
 | `audio_tag` | `audio-kokoro-v016` | 팩 zip이 올라가 있는 릴리스 태그 |
 | `audio_assets` / `audio_sha256` / `audio_size` | 콤마 구분, 같은 순서 | 팩 zip들 (`audio_size`는 선택 — 다운로드 전 크기 표시) |
@@ -576,15 +584,15 @@ gh/curl/git으로 돌려(네트워크 없음) 게시·이어받기·dry run 판�
 
 ## 설치
 
-두 DLL을 **SimHub 설치 폴더 루트**에 복사한다 (하위 폴더 아님):
+`Nightshift.SimHub.dll` 을 **SimHub 설치 폴더 루트**에 복사한다 (하위 폴더 아님):
 
 ```powershell
-copy src\TeamRadio56.SimHub\bin\Release\net48\Nightshift.*.dll "C:\Program Files (x86)\SimHub\"
+copy src\TeamRadio56.SimHub\bin\Release\net48\Nightshift.SimHub.dll "C:\Program Files (x86)\SimHub\"
 ```
 
 프로젝트 폴더·네임스페이스는 아직 `TeamRadio56.*` 이고 빌드 결과(AssemblyName)만 `Nightshift.*` 다.
 0.20.x 이하의 `TeamRadio56.Core.dll`·`TeamRadio56.SimHub.dll` 이 SimHub 폴더에 있으면 지운다
-(`update.bat` 은 알아서 지운다).
+(0.26 이하의 `Nightshift.Core.dll` 도 — `update.bat` 은 알아서 지운다).
 
 SimHub을 재시작하면 첫 실행 시 **"새 플러그인을 활성화할까요?"** 창이 뜬다 →
 Nightshift 체크. (안 뜨면 SimHub → Settings → Plugins에서 수동 활성화.)

@@ -33,18 +33,22 @@ INFO="$DIST/meta/release-info.txt"
 
 V=$(kv version "$MAN")
 ZIP="teamradio56-plugin-$V.zip"
+SETUP="Nightshift-plugin-$V.zip"
 mapfile -t files < <(find "$DIST/assets" -mindepth 1 -maxdepth 1 -printf "%f\n" | LC_ALL=C sort)
-[ "${files[*]}" = "$ZIP teamradio56-release.txt" ] \
-    || err "assets에는 $ZIP 과 teamradio56-release.txt만 있어야 합니다: ${files[*]}"
+[ "${files[*]}" = "$SETUP $ZIP teamradio56-release.txt" ] \
+    || err "assets에는 $SETUP, $ZIP 과 teamradio56-release.txt만 있어야 합니다: ${files[*]}"
 
-for k in tag version plugin_sha256 plugin_asset audio_pack audio_tag; do
+for k in tag version plugin_sha256 plugin_asset setup_sha256 setup_asset audio_pack audio_tag; do
     [ "$(kv "$k" "$MAN")" = "$(kv "$k" "$INFO")" ] \
         || err "release-info.txt의 $k($(kv "$k" "$INFO")) ≠ 매니페스트($(kv "$k" "$MAN"))"
 done
 [ "$(kv tag "$MAN")" = "v$V" ] || err "매니페스트 tag ≠ v$V"
 [ "$(kv plugin_asset "$MAN")" = "$ZIP" ] || err "plugin_asset ≠ $ZIP"
+[ "$(kv setup_asset "$MAN")" = "$SETUP" ] || err "setup_asset ≠ $SETUP"
 sha=$(sha256sum "$DIST/assets/$ZIP" | cut -d' ' -f1)
 [ "$sha" = "$(kv plugin_sha256 "$MAN")" ] || err "plugin_sha256 ≠ zip 실제 해시 $sha"
+ssha=$(sha256sum "$DIST/assets/$SETUP" | cut -d' ' -f1)
+[ "$ssha" = "$(kv setup_sha256 "$MAN")" ] || err "setup_sha256 ≠ zip 실제 해시 $ssha"
 AV="$DIST/meta/av-scan.txt"
 AV_AUDIO_OPTIONAL=
 [ "${PUBLISH:-false}" = true ] || AV_AUDIO_OPTIONAL=1
@@ -91,6 +95,7 @@ simhub/tests/TeamRadio56.Replay/bin/Release/net8.0/teamradio56-replay \
 {
     echo "### 아티팩트 검증 — $(kv tag "$MAN")"
     echo
+    echo "- $SETUP sha256 \`$ssha\`"
     echo "- $ZIP sha256 \`$sha\`"
     echo "- 음성 팩 $(kv audio_pack "$MAN") ($AUDIO_TAG): $([ ${#AUDIO_ARGS[@]} -gt 0 ] && echo '설치 흐름 확인' || echo '건너뜀') · Defender: $AV_AUDIO_NOTE"
     echo "- SimHub: $(kv simhub_wpf_version "$INFO") (SimHub.Plugins $(kv simhub_plugins_version "$INFO"))"

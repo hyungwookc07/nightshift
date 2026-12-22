@@ -28,14 +28,17 @@ MAN="$DIST/assets/teamradio56-release.txt"
 [ -f "$MAN" ] || err "매니페스트가 없습니다: $MAN"
 V=$(kv version "$MAN")
 ZIP="teamradio56-plugin-$V.zip"
+SETUP="Nightshift-plugin-$V.zip"
 mapfile -t files < <(find "$DIST/assets" -mindepth 1 -maxdepth 1 -printf "%f\n" | LC_ALL=C sort)
-[ "${files[*]}" = "$ZIP teamradio56-release.txt" ] \
-    || err "assets에는 $ZIP 과 teamradio56-release.txt만 있어야 합니다: ${files[*]}"
+[ "${files[*]}" = "$SETUP $ZIP teamradio56-release.txt" ] \
+    || err "assets에는 $SETUP, $ZIP 과 teamradio56-release.txt만 있어야 합니다: ${files[*]}"
 
 case "$MODE" in
     files)
         sha=$(sha256sum "$DIST/assets/$ZIP" | cut -d' ' -f1)
         [ "$sha" = "$(kv plugin_sha256 "$MAN")" ] || err "plugin_sha256 ≠ zip 실제 해시 $sha"
+        sha=$(sha256sum "$DIST/assets/$SETUP" | cut -d' ' -f1)
+        [ "$sha" = "$(kv setup_sha256 "$MAN")" ] || err "setup_sha256 ≠ zip 실제 해시 $sha"
         AV_AUDIO_OPTIONAL=
         [ "${PUBLISH:-false}" = true ] || AV_AUDIO_OPTIONAL=1
         why=$(av_report_problem "$DIST/meta/av-scan.txt" "$DIST/assets")

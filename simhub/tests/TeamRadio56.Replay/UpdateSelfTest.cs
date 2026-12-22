@@ -24,6 +24,8 @@ namespace TeamRadio56.Replay
 
         private const string CoreDll = "Nightshift.Core.dll";
         private const string SimHubDll = "Nightshift.SimHub.dll";
+        /// <summary>0.21~0.26 업데이터가 바꾸던 두 이름 — 여러 DLL 교체·되돌리기와 옛 업데이터 흐름 시험용.</summary>
+        private static readonly string[] TwoDlls = { CoreDll, SimHubDll };
         private const string LegacyCore = "TeamRadio56.Core.dll";
         private const string LegacySimHub = "TeamRadio56.SimHub.dll";
         private const string Base = "https://example.invalid/releases";
@@ -42,6 +44,7 @@ namespace TeamRadio56.Replay
                 Section("DLL 교체·롤백", Swaps);
                 Section(".old 정리", Cleanup);
                 Section("예전 이름 DLL 비키기 (TeamRadio56.*.dll)", LegacyRetire);
+                Section("합친 DLL 정리 (Nightshift.Core.dll)", MergedRetire);
                 Section("음성 팩 표식·휴리스틱", Markers);
                 Section("음성 팩 설치", AudioInstall);
                 Section("음성 팩 변경분 설치", AudioDeltaInstall);
@@ -395,13 +398,13 @@ namespace TeamRadio56.Replay
             Check(!new UpdateCheck(chk.Latest, "0.16.0-update", null).PluginUpdateAvailable, "Check: 같은 버전이면 없음");
             var stages = new List<UpdateStage>();
             svc.InstallPlugin(chk.Latest, dir, work, p => stages.Add(p.Stage), CancellationToken.None);
-            Check(Text(Path.Combine(dir, CoreDll)) == "MZ new core"
-                  && Text(Path.Combine(dir, SimHubDll)) == "MZ new simhub", "새 DLL 설치");
-            Check(Text(Path.Combine(dir, CoreDll + ".old")) == "MZ old core"
+            Check(Text(Path.Combine(dir, CoreDll)) == "MZ old core"
+                  && Text(Path.Combine(dir, SimHubDll)) == "MZ new simhub", "새 DLL 설치 — zip의 빈 Core는 안 꺼냄");
+            Check(!File.Exists(Path.Combine(dir, CoreDll + ".old"))
                   && Text(Path.Combine(dir, SimHubDll + ".old")) == "MZ old simhub", "구 DLL은 .old로");
             string record = Path.Combine(dir, PluginSwap.BackupRecordName);
             Check(File.Exists(record)
-                  && File.ReadAllLines(record).Contains(CoreDll + ".old -> " + CoreDll)
+                  && File.ReadAllLines(record).All(l => !l.StartsWith(CoreDll))
                   && File.ReadAllLines(record).Contains(SimHubDll + ".old -> " + SimHubDll),
                   "백업 기록: DLL별 정확한 백업 이름");
             Check(!File.Exists(Path.Combine(dir, "README.txt")), "zip의 다른 파일은 설치 안 함");
@@ -438,13 +441,13 @@ namespace TeamRadio56.Replay
             Check(Untouched(dir), "하위 폴더 DLL: 플러그인 그대로");
 
             // 빈 DLL
-            byte[] empty = ZipBytes((CoreDll, new byte[0]), (SimHubDll, B("MZ b")));
+            byte[] empty = ZipBytes((CoreDll, B("MZ a")), (SimHubDll, new byte[0]));
             dl.Files[PluginUrl] = empty;
             Throws(UpdateErrorKind.BadPackage, () => svc.InstallPlugin(PluginManifest(empty), dir, work, null,
                 CancellationToken.None), "빈 DLL");
 
             // DLL이 아닌 내용
-            byte[] notPe = ZipBytes((CoreDll, B("hello")), (SimHubDll, B("MZ b")));
+            byte[] notPe = ZipBytes((CoreDll, B("MZ a")), (SimHubDll, B("hello")));
             dl.Files[PluginUrl] = notPe;
             Throws(UpdateErrorKind.BadPackage, () => svc.InstallPlugin(PluginManifest(notPe), dir, work, null,
                 CancellationToken.None), "PE 아닌 DLL");
@@ -497,7 +500,7 @@ namespace TeamRadio56.Replay
             var ops = new FaultyFileOps();
             FaultyFileOps first = ops;
             ops.FailMoveTo = dst => first.Moves == 4 && dst == liveSimHub;   // 새 SimHub DLL 넣기만 실패
-            Throws(UpdateErrorKind.Io, () => PluginSwap.Install(plugin, staging, PluginSwap.DllNames, ops),
+            Throws(UpdateErrorKind.Io, () => PluginSwap.Install(plugin, staging, TwoDlls, ops),
                 "두 번째 이동 실패");
             Check(Untouched(plugin), "롤백: 두 DLL 원래대로, .old 없음");
             Check(Text(Path.Combine(staging, CoreDll)) == "MZ new core"
@@ -507,7 +510,7 @@ namespace TeamRadio56.Replay
             // 첫 백업부터 권한 없음
             (plugin, staging) = SwapDirs();
             ops = new FaultyFileOps { FailMoveTo = dst => dst.EndsWith(".old"), Denied = true };
-            Throws(UpdateErrorKind.AccessDenied, () => PluginSwap.Install(plugin, staging, PluginSwap.DllNames, ops),
+            Throws(UpdateErrorKind.AccessDenied, () => PluginSwap.Install(plugin, staging, TwoDlls, ops),
                 "권한 없음 분류");
             Check(Untouched(plugin), "권한 없음: 그대로");
 
@@ -517,7 +520,7 @@ namespace TeamRadio56.Replay
             File.WriteAllText(coreOld, "MZ loaded previous");
             ops = new FaultyFileOps();
             ops.Locked.Add(coreOld);
-            IList<SwapStep> steps = PluginSwap.Install(plugin, staging, PluginSwap.DllNames, ops);
+            IList<SwapStep> steps = PluginSwap.Install(plugin, staging, TwoDlls, ops);
             Check(steps[0].BackupPath == coreOld + "1", "잠긴 .old → .old1");
             Check(Text(coreOld) == "MZ loaded previous" && Text(coreOld + "1") == "MZ old core", "잠긴 .old 보존, .old1에 백업");
             Check(Text(Path.Combine(plugin, CoreDll)) == "MZ new core", "잠긴 .old: 설치 성공");
@@ -536,13 +539,13 @@ namespace TeamRadio56.Replay
             (plugin, staging) = SwapDirs();
             coreOld = Path.Combine(plugin, CoreDll + ".old");
             File.WriteAllText(coreOld, "stale");
-            steps = PluginSwap.Install(plugin, staging, PluginSwap.DllNames, RealFileOps.Instance);
+            steps = PluginSwap.Install(plugin, staging, TwoDlls, RealFileOps.Instance);
             Check(steps[0].BackupPath == coreOld && Text(coreOld) == "MZ old core", "묵은 .old 재사용");
 
             // 스테이징에 DLL 없음 → 아무것도 안 건드림
             (plugin, staging) = SwapDirs();
             File.Delete(Path.Combine(staging, SimHubDll));
-            Throws(UpdateErrorKind.BadPackage, () => PluginSwap.Install(plugin, staging, PluginSwap.DllNames,
+            Throws(UpdateErrorKind.BadPackage, () => PluginSwap.Install(plugin, staging, TwoDlls,
                 RealFileOps.Instance), "스테이징 누락");
             Check(Untouched(plugin), "스테이징 누락: 그대로");
 
@@ -555,7 +558,7 @@ namespace TeamRadio56.Replay
             ops.FailMoveTo = dst => (undoFails.Moves == 4 && dst == liveSimHub) || (undoFails.Moves > 4 && dst == stagedCore);
             try
             {
-                PluginSwap.Install(plugin, staging, PluginSwap.DllNames, ops);
+                PluginSwap.Install(plugin, staging, TwoDlls, ops);
                 Failures.Add("되돌리기 실패: 예외가 나야 함");
             }
             catch (UpdateException ex)
@@ -577,16 +580,16 @@ namespace TeamRadio56.Replay
             var rbDl = new FakeDownloader();
             rbDl.Files[PluginUrl] = rbZip;
             string rbSimHub = Path.Combine(rbDir, SimHubDll);
-            string rbStagedCore = Path.Combine(UpdateService.DefaultWorkDir(rbDir), "staging", CoreDll);
             var rbOps = new FaultyFileOps();
             FaultyFileOps rbRef = rbOps;
-            rbOps.FailMoveTo = dst => (rbRef.Moves == 4 && dst == rbSimHub) || (rbRef.Moves > 4 && dst == rbStagedCore);
+            // 백업(1) → 새 DLL 넣기(2) 실패 → 되돌리기(3)도 실패
+            rbOps.FailMoveTo = dst => rbRef.Moves >= 2 && dst == rbSimHub;
             Throws(UpdateErrorKind.RollbackFailed, () => new UpdateService(rbDl, Base, rbOps).InstallPlugin(
                 PluginManifest(rbZip), rbDir, UpdateService.DefaultWorkDir(rbDir), null, CancellationToken.None),
                 "서비스 경유 되돌리기 실패");
             string rbRecord = Path.Combine(rbDir, PluginSwap.BackupRecordName);
-            Check(File.Exists(rbRecord) && File.ReadAllLines(rbRecord).Contains(CoreDll + ".old -> " + CoreDll)
-                  && !File.ReadAllLines(rbRecord).Any(l => l.StartsWith(SimHubDll)),
+            Check(File.Exists(rbRecord) && File.ReadAllLines(rbRecord).Contains(SimHubDll + ".old -> " + SimHubDll)
+                  && !File.ReadAllLines(rbRecord).Any(l => l.StartsWith(CoreDll)),
                   "되돌리기 실패: 백업 기록엔 직접 바꿔야 할 것만");
         }
 
@@ -628,7 +631,7 @@ namespace TeamRadio56.Replay
 
         private static void LegacyRetire()
         {
-            Check(PluginSwap.DllNames.SequenceEqual(new[] { CoreDll, SimHubDll }), "지금 DLL 이름 = Nightshift.Core/SimHub");
+            Check(PluginSwap.DllNames.SequenceEqual(new[] { SimHubDll }), "지금 DLL = Nightshift.SimHub 하나");
             Check(PluginSwap.LegacyDllNames.SequenceEqual(new[] { LegacyCore, LegacySimHub }),
                   "예전 이름 = TeamRadio56.Core/SimHub (옛 업데이터가 꺼내던 이름)");
 
@@ -670,6 +673,45 @@ namespace TeamRadio56.Replay
                   && File.Exists(Path.Combine(dir, LegacyCore)) && !File.Exists(Path.Combine(dir, LegacySimHub)),
                   "옮기지 못한 것은 남기고 예외 없음");
             Check(UpdateService.RetireLegacyDlls(Path.Combine(dir, "nope"), null) == 0, "없는 폴더도 예외 없음");
+        }
+
+        // -- 합친 DLL ------------------------------------------------------------
+
+        private static void MergedRetire()
+        {
+            Check(PluginSwap.MergedDllName == CoreDll, "합쳐진 DLL = Nightshift.Core");
+
+            // 잠기지 않음 → 바로 삭제, 플러그인 DLL·설정은 그대로
+            string dir = PluginDir();
+            Check(UpdateService.RetireMergedDll(dir) && !File.Exists(Path.Combine(dir, CoreDll)), "Core DLL 삭제");
+            Check(Text(Path.Combine(dir, SimHubDll)) == "MZ old simhub"
+                  && Text(Path.Combine(dir, "teamradio56.settings.txt")) == "keep"
+                  && !Directory.GetFiles(dir, "*.old*").Any(), "플러그인 DLL·설정은 그대로, .old 없음");
+            Check(!UpdateService.RetireMergedDll(dir), "두 번째 시작: 치울 것 없음");
+
+            // 로드돼 있음(삭제는 안 되고 이름 변경은 됨) → .old, 다음 시작의 정리가 지움
+            dir = PluginDir();
+            Check(UpdateService.RetireMergedDll(dir, new NoDeleteOps())
+                  && !File.Exists(Path.Combine(dir, CoreDll)) && File.Exists(Path.Combine(dir, CoreDll + ".old")),
+                  "로드된 Core DLL → .old");
+            Check(UpdateService.CleanupOnStartup(dir) == 1 && !File.Exists(Path.Combine(dir, CoreDll + ".old")),
+                  "다음 시작에 .old 삭제");
+
+            // 아예 못 건드림 → 예외 없이 그대로
+            dir = PluginDir();
+            var ops = new FaultyFileOps();
+            ops.Locked.Add(Path.Combine(dir, CoreDll));
+            Check(!UpdateService.RetireMergedDll(dir, ops) && File.Exists(Path.Combine(dir, CoreDll)), "실패는 무시");
+            Check(!UpdateService.RetireMergedDll(Path.Combine(dir, "nope")), "없는 폴더도 예외 없음");
+        }
+
+        /// <summary>로드된 DLL처럼 — 지울 수는 없고 이름은 바꿀 수 있다.</summary>
+        private sealed class NoDeleteOps : IFileOps
+        {
+            public bool Exists(string path) => File.Exists(path);
+            public void Move(string src, string dst) => File.Move(src, dst);
+            public void Delete(string path) => throw new UnauthorizedAccessException(path);
+            public string[] List(string dir) => Directory.GetFiles(dir);
         }
 
         // -- 음성 팩 표식 ------------------------------------------------------
@@ -1082,7 +1124,7 @@ namespace TeamRadio56.Replay
             st = ctl.State;
             Check(st.ErrorKind == null && st.RestartPendingVersion == "0.16.0" && !st.CanInstallPlugin,
                   "설치 후 재시작 대기, 재설치 버튼 꺼짐");
-            Check(Text(Path.Combine(dir, CoreDll)) == "MZ new core" && File.Exists(Path.Combine(dir, CoreDll + ".old")),
+            Check(Text(Path.Combine(dir, SimHubDll)) == "MZ new simhub" && File.Exists(Path.Combine(dir, SimHubDll + ".old")),
                   "컨트롤러 경유 DLL 교체");
             Check(st.Progress == null, "끝나면 진행률 비움");
 
@@ -1134,10 +1176,9 @@ namespace TeamRadio56.Replay
             dl6.Files[latestUrl] = B(manifest);
             dl6.Files[PluginUrl] = plugin;
             string live6 = Path.Combine(dir6, SimHubDll);
-            string staged6 = Path.Combine(UpdateService.DefaultWorkDir(dir6), "staging", CoreDll);
             var ops6 = new FaultyFileOps();
             FaultyFileOps ref6 = ops6;
-            ops6.FailMoveTo = dst => (ref6.Moves == 4 && dst == live6) || (ref6.Moves > 4 && dst == staged6);
+            ops6.FailMoveTo = dst => ref6.Moves >= 2 && dst == live6;
             var ctl6 = new UpdateController(new UpdateService(dl6, Base, ops6), "0.15.0", dir6, () => cache);
             Check(ctl6.StartCheck() && ctl6.Wait(wait) && ctl6.StartInstallPlugin() && ctl6.Wait(wait),
                   "되돌리기 실패 설치 시도");
