@@ -222,8 +222,13 @@
     <div class="row"><label>자연스러운 스크롤</label>
       <div class="seg" id="natSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
     <div class="row"><label>SimHub 대시 주소</label><input type="text" id="dashUrl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><label>대시 칸을 대시 비율에 맞춤</label>
+      <div class="seg" id="fitSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔 (위 크기 슬라이더)</button></div></div>
+    <div class="row"><label>대시 크기 (가로 배치)</label><input type="text" id="dashL" autocomplete="off" spellcheck="false" placeholder="600x800"></div>
+    <div class="row"><label>대시 크기 (세로 배치)</label><input type="text" id="dashP" autocomplete="off" spellcheck="false" placeholder="820x640"></div>
     <div class="note">
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
+      [대시 비율에 맞춤]을 켜면 대시 칸이 대시 크기(가로×세로) 비율 그대로가 되고 남는 자리는 버튼박스가 씁니다 — 화면 비율이 다른 기기에서도 대시 둘레가 비지 않아요. 기본값은 Nightshift Console(600×800, 세로 배치는 820×640).<br>
       대시 주소는 SimHub 웹 대시 화면 주소입니다 (보통 이 PC 주소의 8888 포트). [패드 끔]으로 두고 그 화면에서 대시를 고르면 그대로 보입니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·맵)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
       프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
@@ -342,7 +347,7 @@
     ] }
   };
   var DEFAULTS = { pos: "left", box: 46, posP: "bottom", boxP: 44, colsP: 7, cols: 4, sens: 1.6, accel: 1.2, scroll: 4, natural: 1,
-                   mode: "auto", dashUrl: "http://" + location.hostname + ":8888/" };
+                   mode: "auto", fit: 1, dashL: "600x800", dashP: "820x640", dashUrl: "http://" + location.hostname + ":8888/" };
   var STORE = "nightshift.touchpad.v8";
   // 세로 배치 순서(7칸): 위 두 줄 IGN·시동·와이퍼·무전·피트·라이트·비 라이트·HUD /
   // 아래 두 줄 왼쪽 ± 버튼(+ 위·− 아래 짝), 오른쪽 키보드처럼 ㅗ자 화살표와 ESC·ENTER
@@ -473,9 +478,26 @@
     app.className = portrait ? cfg.posP : cfg.pos;
     document.body.classList.toggle("phone", phone);
     document.body.classList.toggle("portrait", portrait);
-    document.documentElement.style.setProperty("--box", (portrait ? cfg.boxP : cfg.box) + "%");
+    document.documentElement.style.setProperty("--box", boxSize(portrait, phone));
     document.documentElement.style.setProperty("--cols", portrait ? cfg.colsP : cfg.cols);
-    seg("posSeg", cfg.pos); seg("posPSeg", cfg.posP); seg("colPSeg", String(cfg.colsP)); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
+    seg("fitSeg", String(cfg.fit)); seg("posSeg", cfg.pos); seg("posPSeg", cfg.posP); seg("colPSeg", String(cfg.colsP)); seg("colSeg", String(cfg.cols)); seg("natSeg", String(cfg.natural));
+  }
+  // 버튼박스 크기: [대시 비율에 맞춤]이면 대시 칸이 대시 비율이 되게 남는 자리를 버튼박스에 준다
+  // (버튼박스는 화면의 30~65% 안에서 — 그 밖이면 대시 둘레에 띠가 생긴다). 끄면 슬라이더 %.
+  function ratio(v, d) {
+    var m = /^\s*(\d+(?:\.\d+)?)\s*[x×*:]\s*(\d+(?:\.\d+)?)\s*$/.exec(v || "");
+    return m && +m[2] > 0 ? +m[1] / +m[2] : d;
+  }
+  function boxSize(portrait, phone) {
+    if (phone) return "100%";
+    if (!+cfg.fit) return (portrait ? cfg.boxP : cfg.box) + "%";
+    var app = $("app"), cs = getComputedStyle(app), gap = parseFloat(cs.columnGap) || 8;
+    var w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var h = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var total = portrait ? h : w;
+    var dash = portrait ? w / ratio(cfg.dashP, 820 / 640) : h * ratio(cfg.dashL, 600 / 800);
+    var box = Math.max(total * 0.30, Math.min(total * 0.65, total - gap - dash));
+    return Math.round(box) + "px";
   }
   function seg(id, v) {
     var b = $(id).querySelectorAll("button");
@@ -786,7 +808,7 @@
   // ---------------------------------------------------------------- 설정
   function openSheet() {
     $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
-    $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl;
+    $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl; $("dashL").value = cfg.dashL; $("dashP").value = cfg.dashP;
     layout(); $("sheet").classList.add("open");
   }
   $("setBtn").onclick = openSheet;
@@ -795,7 +817,8 @@
   if (/[?&]setup\b/.test(location.search)) document.body.classList.add("setup");
   $("closeSheet").onclick = function () {
     cfg.dashUrl = $("dashUrl").value.trim();
-    save(); $("sheet").classList.remove("open"); applyMode();
+    cfg.dashL = $("dashL").value.trim() || DEFAULTS.dashL; cfg.dashP = $("dashP").value.trim() || DEFAULTS.dashP;
+    save(); layout(); $("sheet").classList.remove("open"); applyMode();
   };
   Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
     b.onclick = function () {
@@ -812,7 +835,7 @@
       cfg[key] = num ? Number(v) : v; save(); layout();
     });
   }
-  segWire("posSeg", "pos", false); segWire("posPSeg", "posP", false); segWire("colPSeg", "colsP", true); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true);
+  segWire("posSeg", "pos", false); segWire("posPSeg", "posP", false); segWire("colPSeg", "colsP", true); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true); segWire("fitSeg", "fit", true);
   [["boxSize", "box"], ["boxPSize", "boxP"], ["sens", "sens"], ["accel", "accel"], ["scroll", "scroll"]].forEach(function (p) {
     $(p[0]).addEventListener("input", function () { cfg[p[1]] = Number(this.value); save(); layout(); });
   });
