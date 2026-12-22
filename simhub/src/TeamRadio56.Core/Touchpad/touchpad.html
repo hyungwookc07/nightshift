@@ -36,7 +36,7 @@
   body.phone.hasdash #pad::before { display: none; }
   body.phone #pad::before { content: "TOUCHPAD"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     color: var(--faint); font-size: 11px; letter-spacing: .2em; pointer-events: none; }
-  body.phone.padoff #main::after { content: "레이스 중 · 터치 꺼짐"; position: absolute; inset: 0; display: flex;
+  body.phone.padoff:not(.hasdash) #main::after { content: "레이스 중 · 터치 꺼짐"; position: absolute; inset: 0; display: flex;
     align-items: center; justify-content: center; color: var(--faint); font-size: 12px; letter-spacing: .06em;
     border: 1.5px dashed var(--line); }
   body.phone #plate { padding: 14px 10px; }
