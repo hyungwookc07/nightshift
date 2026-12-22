@@ -42,6 +42,7 @@ using DashCatalog = TeamRadio56.Core.Dashboards.DashCatalog;
 using DashController = TeamRadio56.Core.Dashboards.DashController;
 using DashRecords = TeamRadio56.Core.Dashboards.DashRecords;
 using TouchServer = TeamRadio56.Core.Touchpad.TouchServer;
+using TouchBand = TeamRadio56.Core.Touchpad.TouchBand;
 
 namespace TeamRadio56.SimHub
 {
@@ -69,7 +70,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.30.0-lite";
+        public const string Version = "0.31.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -634,6 +635,19 @@ namespace TeamRadio56.SimHub
 
             // SimHub은 60Hz+로 호출한다 — 우리 로직은 5Hz면 충분
             DateTime now = DateTime.UtcNow;
+            // 버튼박스 상태 띠(회전수 등)는 20Hz — 보는 기기가 있을 때만 읽는다
+            if (now >= _nextBand && _touch.Running && _touch.ClientCount > 0)
+            {
+                _nextBand = now.AddMilliseconds(50);
+                try
+                {
+                    _touch.SetBand(TouchBandNow());
+                }
+                catch (Exception)
+                {
+                    // 띠는 장식 — 못 읽어도 다른 일은 계속
+                }
+            }
             if (now < _nextPoll)
                 return;
             _nextPoll = now.AddSeconds(1.0 / PollHz);
@@ -1177,6 +1191,75 @@ namespace TeamRadio56.SimHub
             new[] { "wiper", "DataCorePlugin.GameData.WipersActive" },
         };
         private PluginManager _pm;
+        private DateTime _nextBand = DateTime.MinValue;
+
+        private static readonly string[][] TouchFlags =
+        {
+            new[] { "red", "DataCorePlugin.GameData.Flag_Red" },
+            new[] { "black", "DataCorePlugin.GameData.Flag_Black" },
+            new[] { "chequered", "DataCorePlugin.GameData.Flag_Checkered" },
+            new[] { "yellow", "DataCorePlugin.GameData.Flag_Yellow" },
+            new[] { "blue", "DataCorePlugin.GameData.Flag_Blue" },
+            new[] { "orange", "DataCorePlugin.GameData.Flag_Orange" },
+            new[] { "white", "DataCorePlugin.GameData.Flag_White" },
+        };
+
+        /// <summary>상태 띠 값 (SimHub GameData). 게임이 안 돌면 비운 값.</summary>
+        private TouchBand TouchBandNow()
+        {
+            PluginManager pm = _pm;
+            var band = new TouchBand();
+            if (pm == null || !IsOn(Prop(pm, "DataCorePlugin.GameRunning")))
+                return band;
+            double rpm = Num(pm, "DataCorePlugin.GameData.Rpms"), max = Num(pm, "DataCorePlugin.GameData.MaxRpm");
+            band.Rpm = TouchBand.Percent(rpm, max);
+            band.Shift = band.Rpm >= 97;
+            double delta = Num(pm, "PersistantTrackerPlugin.SessionBestLiveDeltaSeconds");
+            if (!double.IsNaN(delta))
+                band.Delta = delta;
+            double fuel = Num(pm, "DataCorePlugin.Computed.Fuel_Percent");
+            band.Fuel = double.IsNaN(fuel) ? -1 : TouchBand.Percent(fuel, 100);
+            double laps = Num(pm, "DataCorePlugin.Computed.Fuel_RemainingLaps");
+            band.FuelLaps = double.IsNaN(laps) ? -1 : laps;
+            band.Throttle = TouchBand.Percent(Num(pm, "DataCorePlugin.GameData.Throttle"), 100, 5);
+            band.Brake = TouchBand.Percent(Num(pm, "DataCorePlugin.GameData.Brake"), 100, 5);
+            band.Tc = IsOn(Prop(pm, "DataCorePlugin.GameData.TCActive"));
+            band.Abs = IsOn(Prop(pm, "DataCorePlugin.GameData.ABSActive"));
+            foreach (string[] f in TouchFlags)
+                if (IsOn(Prop(pm, f[1])))
+                {
+                    band.Flag = f[0];
+                    break;
+                }
+            return band;
+        }
+
+        private static object Prop(PluginManager pm, string name)
+        {
+            try
+            {
+                return pm.GetPropertyValue(name);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private static double Num(PluginManager pm, string name)
+        {
+            object v = Prop(pm, name);
+            if (v == null)
+                return double.NaN;
+            try
+            {
+                return Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture);
+            }
+            catch (Exception)
+            {
+                return double.NaN;
+            }
+        }
 
         /// <summary>지금 켜진 불빛 이름들 ("tc,pit"). 값이 없거나 못 읽으면 꺼짐으로 본다.</summary>
         private string TouchLamps()

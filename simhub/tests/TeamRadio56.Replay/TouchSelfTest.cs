@@ -59,6 +59,15 @@ namespace TeamRadio56.Replay
                 if (line == "race") server.SetState(true, true);
                 else if (line == "pad") server.SetState(true, false);
                 else if (line.StartsWith("lamps")) server.SetState(true, false, line.Substring(5).Trim());
+                else if (line.StartsWith("band "))
+                {
+                    // band rpm [flag] — 렌더 시험용
+                    string[] w = line.Split(' ');
+                    var b = new TouchBand { Rpm = int.Parse(w[1]), Delta = -0.4, Fuel = 60, FuelLaps = 8, Throttle = 70, Brake = 0 };
+                    b.Shift = b.Rpm >= 97;
+                    if (w.Length > 2) b.Flag = w[2];
+                    server.SetBand(b);
+                }
                 else if (line == "quit") break;
             }
             // stdin 이 닫혀도(백그라운드 실행) 계속 돈다
@@ -135,6 +144,10 @@ namespace TeamRadio56.Replay
                     check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"\"}", "상태가 바뀌면 푸시");
                     server.SetState(true, true, "tc,ign\"} 1");
                     check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"tc,ign\"}", "불빛 푸시(이름 말고는 걸러냄)");
+                    server.SetBand(new TouchBand { Rpm = 64, Delta = -0.437, Fuel = 51, FuelLaps = 7.26, Throttle = 85, Brake = 0, Tc = true, Flag = "Yellow\"<" });
+                    check(ReadText(s) == "{\"band\":{\"rpm\":64,\"shift\":false,\"delta\":-0.45,\"fuel\":51,\"laps\":7.3,\"thr\":85,\"brk\":0,\"tc\":true,\"abs\":false,\"flag\":\"\"}}", "상태 띠 푸시(깃발 이름 말고는 버림)");
+                    server.SetBand(new TouchBand { Rpm = 64, Delta = -0.437, Fuel = 51, FuelLaps = 7.26, Throttle = 85, Brake = 0, Tc = true, Flag = "Yellow\"<" });
+                    check(TouchBand.Percent(7000, 8000) == 88 && TouchBand.Percent(33, 100, 5) == 35 && TouchBand.Percent(1, 0) == -1, "띠 % 계산");
                     SendMasked(s, "m 3 4\nk d Alt+Tab\nk u Alt+Tab");
                     SendMasked(s, "b l d");
                     WaitFor(() => rec.Log.Count >= 4);
@@ -186,6 +199,8 @@ namespace TeamRadio56.Replay
                     SendMasked(s, "v ../x 10");
                     SendMasked(s, "vq master discord Spotify bad/name master");
                     string vq = ReadText(s);
+                    if (vq.StartsWith("{\"band\"", StringComparison.Ordinal))
+                        vq = ReadText(s);   // 새 연결은 마지막 띠 값을 먼저 받는다
                     check(vq == "{\"vol\":{\"master\":100,\"discord\":25,\"Spotify\":-1}}", "볼륨 정하기·묻기: " + vq);
                 }
                 check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
