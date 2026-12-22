@@ -522,7 +522,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- 연결
-  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {}, dashes: [] };
+  var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {}, dashes: [], sizes: {} };
   var outbox = [];
   function connect() {
     try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
@@ -531,7 +531,7 @@
       var s = null;
       try { s = JSON.parse(e.data); } catch (x) { return; }
       if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
-      if (s && ("dashes" in s)) { server.dashes = s.dashes || []; fillDashPicks(); applyMode(); return; }
+      if (s && ("dashes" in s)) { server.dashes = s.dashes || []; server.sizes = s.sizes || {}; fillDashPicks(); layout(); applyMode(); return; }
       server.connected = !!s.connected; server.race = !!s.race;
       gotLamps(s.lamps);
       status(); applyMode();
@@ -589,7 +589,11 @@
     var w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var h = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     var total = portrait ? h : w;
-    var dash = portrait ? w / ratio(cfg.dashP, 820 / 640) : h * ratio(cfg.dashL, 600 / 800);
+    // 띄운 대시의 실제 크기(플러그인이 대시 메타데이터에서 읽어 보냄)가 있으면 그것, 없으면 설정값
+    var known = (server.sizes || {})[dashName(portrait)];
+    var r = known ? ratio(known, 0) : 0;
+    if (!r) r = portrait ? ratio(cfg.dashP, 820 / 640) : ratio(cfg.dashL, 600 / 800);
+    var dash = portrait ? w / r : h * r;
     var box = Math.max(total * 0.30, Math.min(total * 0.65, total - gap - dash));
     return Math.round(box) + "px";
   }
@@ -643,7 +647,7 @@
         sel.appendChild(op);
       });
       if (!found) { var op = document.createElement("option"); op.value = cur; op.textContent = cur + " (설치 안 됨)"; op.selected = true; sel.appendChild(op); }
-      sel.onchange = function () { cfg[pair[1]] = sel.value; save(); applyMode(); };
+      sel.onchange = function () { cfg[pair[1]] = sel.value; save(); layout(); applyMode(); };
     });
   }
   function ensureDash() {

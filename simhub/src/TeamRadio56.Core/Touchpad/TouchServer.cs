@@ -75,6 +75,21 @@ namespace TeamRadio56.Core.Touchpad
         /// </summary>
         public Func<IList<string>> DashList { get; set; }
 
+        /// <summary>대시 폴더 이름 → "가로x세로" (djson.metadata 의 Width·Height). 모르면 null — 페이지가 대시 칸 비율을 맞추는 데 쓴다.</summary>
+        public Func<string, string> DashSize { get; set; }
+
+        private static void AppendJsonString(StringBuilder sb, string n)
+        {
+            sb.Append('"');
+            foreach (char ch in n)
+            {
+                if (ch == '"' || ch == '\\') sb.Append('\\').Append(ch);
+                else if (ch < ' ') sb.Append(' ');
+                else sb.Append(ch);
+            }
+            sb.Append('"');
+        }
+
         private string DashesMessage()
         {
             IList<string> names = null;
@@ -90,17 +105,26 @@ namespace TeamRadio56.Core.Touchpad
                         continue;
                     if (!first) sb.Append(',');
                     first = false;
-                    sb.Append('"');
-                    foreach (char ch in n)
-                    {
-                        if (ch == '"' || ch == '\\') sb.Append('\\').Append(ch);
-                        else if (ch < ' ') sb.Append(' ');
-                        else sb.Append(ch);
-                    }
-                    sb.Append('"');
+                    AppendJsonString(sb, n);
                 }
             }
-            return sb.Append("]}").ToString();
+            sb.Append("],\"sizes\":{");
+            if (names != null && DashSize != null)
+            {
+                bool first = true;
+                foreach (string n in names)
+                {
+                    string size = null;
+                    try { size = DashSize(n); } catch (Exception) { size = null; }
+                    if (string.IsNullOrEmpty(size) || !System.Text.RegularExpressions.Regex.IsMatch(size, @"^\d{1,5}x\d{1,5}$"))
+                        continue;
+                    if (!first) sb.Append(',');
+                    first = false;
+                    AppendJsonString(sb, n);
+                    sb.Append(":\"").Append(size).Append('"');
+                }
+            }
+            return sb.Append("}}").ToString();
         }
 
         private static string CfgMessage(string config)

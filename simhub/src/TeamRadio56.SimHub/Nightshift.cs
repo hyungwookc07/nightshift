@@ -388,6 +388,7 @@ namespace TeamRadio56.SimHub
             _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
             _touch.DashList = InstalledDashes;
+            _touch.DashSize = InstalledDashSize;
             ApplyTouchpad();
 
             lock (_restartGate)
@@ -798,6 +799,26 @@ namespace TeamRadio56.SimHub
             if (_touch.Running && _touch.Port == port)
                 return;
             _touch.Start(port);
+        }
+
+        /// <summary>대시 폴더의 djson.metadata 에서 "가로x세로". 못 읽으면 null.</summary>
+        private string InstalledDashSize(string name)
+        {
+            string dir = PluginDirectory();
+            if (dir == null || string.IsNullOrEmpty(name) || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
+                return null;
+            string folder = System.IO.Path.Combine(dir, "DashTemplates", name);
+            if (!System.IO.Directory.Exists(folder))
+                return null;
+            foreach (string meta in System.IO.Directory.GetFiles(folder, "*.djson.metadata"))
+            {
+                string text = System.IO.File.ReadAllText(meta);
+                var w = System.Text.RegularExpressions.Regex.Match(text, "\"Width\"\\s*:\\s*(\\d+)");
+                var h = System.Text.RegularExpressions.Regex.Match(text, "\"Height\"\\s*:\\s*(\\d+)");
+                if (w.Success && h.Success && w.Groups[1].Value != "0" && h.Groups[1].Value != "0")
+                    return w.Groups[1].Value + "x" + h.Groups[1].Value;
+            }
+            return null;
         }
 
         /// <summary>SimHub DashTemplates 안의 대시 폴더 이름 (djson 이 있는 것만, 이름순). 버튼박스 페이지의 대시 고르기용.</summary>

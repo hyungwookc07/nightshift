@@ -36,6 +36,7 @@ namespace TeamRadio56.Replay
         {
             var server = new TouchServer(new Recorder(true));
             server.DashList = () => new[] { "Nightshift_Console", "Nightshift_Console_820x640", "Nightshift_Pitwall" };
+            server.DashSize = n => n == "Nightshift_Console" ? "600x800" : n == "Nightshift_Console_820x640" ? "820x640" : "1194x834";
             if (!server.Start(port))
             {
                 Console.Error.WriteLine("서버 시작 실패: " + server.Error);
@@ -120,7 +121,7 @@ namespace TeamRadio56.Replay
                     string head = ReadHead(s);
                     check(head.Contains("101") && head.Contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "WebSocket 핸드셰이크: " + head);
                     check(ReadText(s) == "{\"cfg\":null}", "연결하자마자 설정(아직 없음)");
-                    check(ReadText(s) == "{\"dashes\":[]}", "연결하자마자 대시 목록(없음)");
+                    check(ReadText(s) == "{\"dashes\":[],\"sizes\":{}}", "연결하자마자 대시 목록(없음)");
                     check(ReadText(s) == "{\"connected\":true,\"race\":false,\"lamps\":\"\"}", "연결하자마자 상태");
                     server.SetState(true, true);
                     check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"\"}", "상태가 바뀌면 푸시");
@@ -156,6 +157,7 @@ namespace TeamRadio56.Replay
                 }
                 check(saved == "{\"box\":40}" && server.Config == "{\"box\":40}", "설정 저장: " + saved);
                 server.DashList = () => new[] { "Nightshift_Console", "My \"dash\"" };
+                server.DashSize = n => n == "Nightshift_Console" ? "600x800" : "bad";
                 using (var tcp = new TcpClient("127.0.0.1", port))
                 {
                     NetworkStream s = tcp.GetStream();
@@ -167,7 +169,7 @@ namespace TeamRadio56.Replay
                     ReadHead(s);
                     check(ReadText(s) == "{\"cfg\":{\"box\":40}}", "다음 연결이 저장된 설정을 받음");
                     string dl = ReadText(s);
-                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"]}", "대시 목록(따옴표 이스케이프): " + dl);
+                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"],\"sizes\":{\"Nightshift_Console\":\"600x800\"}}", "대시 목록(따옴표 이스케이프): " + dl);
                 }
                 check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
 
