@@ -296,6 +296,12 @@
   #iconPick .ipItem span { color: var(--dim); }
   #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; }
   #sheet.open { display: flex; }
+  /* PC 에서 넓게 열면(?setup, 폭 1100px 이상) 설정은 오른쪽에 늘 펼쳐 두고, 왼쪽은 버튼박스 미리보기 */
+  :root { --dockw: 520px; }
+  body.dock #app { right: var(--dockw); }
+  body.dock #sheet { display: block; left: auto; width: var(--dockw); background: var(--panel); }
+  body.dock #sheet .card { width: 100%; height: 100%; max-height: none; border: 0; border-left: 1.5px solid var(--strong); }
+  body.dock #setBtn, body.dock #closeRow { display: none; }
   #sheet .card { background: var(--panel); border: 1.5px solid var(--strong); width: min(520px, 92vw);
     max-height: 90vh; overflow: auto; padding: 18px 20px; touch-action: pan-y; }
   #sheet h3 { margin: 18px 0 2px; font-size: 12px; letter-spacing: .12em; color: var(--lime); font-weight: 600; }
@@ -396,7 +402,7 @@
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
-    <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
+    <div class="row" id="closeRow" style="border:0;justify-content:flex-end;padding-top:14px">
       <button class="chip on" id="closeSheet">닫기</button>
     </div>
   </div>
@@ -666,7 +672,7 @@
     cfg = fill(c);
     if (mine != null) { cfg.page = Math.min(mine, cfg.pages.length - 1); cfg.keyList = cfg.pages[cfg.page].keys; }
     keep();
-    renderKeys(); layout(); applyMode(); fillPages();
+    renderKeys(); layout(); applyMode(); if (document.body.classList.contains("dock")) fillSheet(); else fillPages();
   }
   var $ = function (id) { return document.getElementById(id); };
 
@@ -722,8 +728,14 @@
     // 아이패드를 세로로 세우면 세로 배치(위·아래)를 따로 쓴다.
     // 폰(짧은 변 540px 미만)은 대시를 빼고 버튼박스만 화면 가득: 화면이 넓으면(가로로 쥠) 넓은 버튼 배치(7칸),
     // 세워 쥐면 좁은 배치(4칸). body.portrait 는 "넓은 버튼 배치"를 뜻한다
-    var tall = window.innerHeight > window.innerWidth;
-    var phone = Math.min(window.innerWidth, window.innerHeight) < 540 && !document.body.classList.contains("setup");
+    var setup = document.body.classList.contains("setup");
+    var dock = setup && window.innerWidth >= 1100;
+    var wasDock = document.body.classList.contains("dock");
+    document.body.classList.toggle("dock", dock);
+    if (dock && !wasDock) fillSheet();
+    var vw = window.innerWidth - (dock ? 520 : 0);
+    var tall = window.innerHeight > vw;
+    var phone = Math.min(vw, window.innerHeight) < 540 && !setup;
     var portrait = phone ? !tall : tall;
     // 폰: 가로로 쥐면 버튼박스 왼쪽·터치패드 오른쪽, 세워 쥐면 터치패드 위·버튼박스 아래
     app.className = phone ? (tall ? "bottom" : "left") : portrait ? cfg.posP : cfg.pos;
@@ -1447,20 +1459,24 @@
   requestAnimationFrame(frame);
 
   // ---------------------------------------------------------------- 설정
-  function openSheet() {
+  function openSheet() { fillSheet(); layout(); $("sheet").classList.add("open"); }
+  function fillSheet() {
     $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl; $("dashL").value = cfg.dashL; $("dashP").value = cfg.dashP;
-    fillDashPicks(); fillPages(); layout(); $("sheet").classList.add("open");
+    fillDashPicks(); fillPages();
   }
   $("setBtn").onclick = openSheet;
   // 설정은 PC 에서: 플러그인 설정의 [버튼박스 설정 열기] 가 /?setup 으로 연다. 바꾸면 PC 에
   // 저장되고 열려 있는 아이패드에도 바로 반영된다. 아이패드 화면엔 메뉴가 없다.
   if (/[?&]setup\b/.test(location.search)) document.body.classList.add("setup");
-  $("closeSheet").onclick = function () {
+  function saveTexts() {
     cfg.dashUrl = $("dashUrl").value.trim();
     cfg.dashL = $("dashL").value.trim() || DEFAULTS.dashL; cfg.dashP = $("dashP").value.trim() || DEFAULTS.dashP;
-    save(); layout(); $("sheet").classList.remove("open"); applyMode();
-  };
+    save(); layout(); applyMode();
+  }
+  $("closeSheet").onclick = function () { saveTexts(); $("sheet").classList.remove("open"); };
+  // 오른쪽에 펼쳐 둔 설정엔 [닫기]가 없으니 글 칸은 고치고 나오면 바로 저장
+  ["dashUrl", "dashL", "dashP"].forEach(function (id) { $(id).addEventListener("change", saveTexts); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
     b.onclick = function () {
       var pr = PRESETS[b.getAttribute("data-preset")];
