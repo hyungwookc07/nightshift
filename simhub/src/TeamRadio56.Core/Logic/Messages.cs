@@ -788,7 +788,7 @@ namespace TeamRadio56.Core.Logic
             }),
             new KeyValuePair<string, string[]>("eng_good_lap", new[]
             {
-                "Good lap, good lap.",
+                "Good lap.",
                 "That's the pace. Keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_slow_lap", new[]

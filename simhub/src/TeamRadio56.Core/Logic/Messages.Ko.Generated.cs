@@ -286,7 +286,7 @@ namespace TeamRadio56.Core.Logic
             }),
             new KeyValuePair<string, string[]>("eng_good_lap", new[]
             {
-                "좋은 랩, 좋은 랩.",
+                "좋은 랩이야.",
             }),
             new KeyValuePair<string, string[]>("eng_slow_lap", new[]
             {

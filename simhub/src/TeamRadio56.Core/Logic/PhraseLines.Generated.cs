@@ -413,7 +413,6 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "Last lap, last lap. Bring it home.",
                     "Last lap. Bring it home.",
                     "Final lap. Keep it clean to the flag.",
                     "Last lap now. Nice and tidy to the line.",
@@ -427,7 +426,6 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "Last lap, last lap. We're leading, no risks.",
                     "Last lap, and we're leading. Bring it home.",
                     "Final lap, P1. Nothing silly now.",
                     "Last lap. Leading, no risks now.",
@@ -650,7 +648,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "That's P{place}, P{place}. Good job.",
+                    "That's P{place}. Good job.",
                     "P{place}. Nice.",
                     "Okay, P{place}. On to the next one.",
                     "Up the order. P{place}.",
@@ -829,7 +827,7 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Trouble ahead, trouble ahead. Careful.",
-                    "Careful, careful. Car in trouble ahead.",
+                    "Car in trouble ahead. Be ready to lift.",
                     "Slow car ahead! Watch the line.",
                 },
             },
@@ -1242,7 +1240,6 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "마지막 랩, 마지막 랩. 이대로 가져오자.",
                     "마지막 랩. 이대로 가져오자.",
                     "파이널 랩. 체커까지 깔끔하게.",
                 },
@@ -1415,7 +1412,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "P{place}, P{place}야. 잘했어.",
+                    "P{place}야. 잘했어.",
                     "P{place}. 좋아.",
                     "P{place}. 흐름 유지.",
                 },

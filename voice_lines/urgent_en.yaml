@@ -1,7 +1,8 @@
 # Pre-generated urgent call pools (English) — event type × tone.
 #
 # Structure: <pool>: { casual: [...], urgent: [...] }
-# Style: real team radio — short, word-first, minimal grammar.
+# Style: real team radio — short, word-first, minimal grammar. Repeat a word only when the driver
+# must act right now (box, yellow, crash ahead) — never for positions, gaps or lap news.
 # Slots (discrete only, for audio caching): {cls}=class name (Hypercar/LMP2/LMP3/GTE/GT3 —
 # an unknown class only uses the lines without {cls}, and traffic_approach_any), {gap}=1-6 sec,
 # {fuel_laps}=1-4 laps, {side}=left/right, {place}=real class place (1-60),
@@ -252,7 +253,6 @@ green_flag:
 
 final_lap:
   casual:
-    - "Last lap, last lap. Bring it home."
     - "Last lap. Bring it home."
     - "Final lap. Keep it clean to the flag."
     - "Last lap now. Nice and tidy to the line."
@@ -261,7 +261,6 @@ final_lap:
 
 final_lap_lead:
   casual:
-    - "Last lap, last lap. We're leading, no risks."
     - "Last lap, and we're leading. Bring it home."
     - "Final lap, P1. Nothing silly now."
     - "Last lap. Leading, no risks now."
@@ -394,7 +393,7 @@ post_race_pit:
 
 position_up:
   casual:
-    - "That's P{place}, P{place}. Good job."
+    - "That's P{place}. Good job."
     - "P{place}. Nice."
     - "Okay, P{place}. On to the next one."
     - "Up the order. P{place}."
@@ -504,7 +503,7 @@ spot_clear_all:
 incident_ahead:
   urgent:
     - "Trouble ahead, trouble ahead. Careful."
-    - "Careful, careful. Car in trouble ahead."
+    - "Car in trouble ahead. Be ready to lift."
     - "Slow car ahead! Watch the line."
 
 incident_ahead_multi:
