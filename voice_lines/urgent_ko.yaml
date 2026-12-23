@@ -331,7 +331,7 @@ post_race_pit:               # 체커 뒤 피트인
 
 position_up:                 # 클래스 순위 상승
   casual:
-    - "P{place}야. 잘했어."
+    - "P{place}. 잘했어."
     - "P{place}. 좋아."
     - "P{place}. 흐름 유지."
 

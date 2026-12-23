@@ -1412,7 +1412,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "P{place}야. 잘했어.",
+                    "P{place}. 잘했어.",
                     "P{place}. 좋아.",
                     "P{place}. 흐름 유지.",
                 },
