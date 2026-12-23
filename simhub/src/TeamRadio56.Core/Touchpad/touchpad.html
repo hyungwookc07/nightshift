@@ -406,7 +406,7 @@
     <div class="note">
       오른쪽에는 SimHub 대시가 늘 보이고, 그 위를 문지르면 터치패드로 씁니다. 레이스 중(차에 타고 달리는 동안)에는 잘못 건드려 게임 안에서 클릭되지 않게 터치패드가 꺼집니다. 위 [자동] 칩을 누르면 패드 켬·끔으로 고정할 수 있어요.<br>
       [대시 비율에 맞춤]을 켜면 대시 칸이 대시 크기(가로×세로) 비율 그대로가 되고 남는 자리는 버튼박스가 씁니다 — 화면 비율이 다른 기기에서도 대시 둘레가 비지 않아요. 기본값은 Nightshift Console(600×800, 세로 배치는 820×640).<br>
-      대시는 이 PC 의 SimHub 에 설치된 대시 목록에서 고릅니다(SimHub 웹 대시 8888 포트의 그 대시). [자동]은 Nightshift Console 이 설치돼 있으면 그것(세로 배치는 820×640 판), 없으면 SimHub 대시 목록 화면입니다. "직접 주소"를 고르면 아래 칸의 주소를 띄웁니다.<br>
+      대시는 이 PC 의 SimHub 에 설치된 대시 목록에서 고릅니다(SimHub 웹 대시 8888 포트의 그 대시). [자동]은 Nightshift Console 이 설치돼 있으면 그것(세로 배치는 820×640 판), 없으면 SimHub 대시 목록 화면입니다. 랠리 프리셋을 넣은 페이지에서는 [자동]이 Nightshift Rally 를 먼저 띄웁니다(폰도, 설치돼 있으면). "직접 주소"를 고르면 아래 칸의 주소를 띄웁니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·TC 컷)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
       프리셋: 레이스카(위의 키) · 랠리(같은 기능은 레이스카와 같은 키, 리스폰은 R — Assetto Corsa Rally 의 Manual Respawn, 중립 Ctrl+Alt+F6, FFB ± Ctrl+Alt+F8·F7) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
@@ -848,6 +848,9 @@
   // SimHub 웹 대시 주소: http://PC:8888/Dash?v=…#DashTemplates폴더이름 (v 는 SimHub 이 붙이는 캐시 막이)
   var STAMP = Date.now();
   var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" }, PHONE_DASH = "Nightshift_Matrix_iPhone";
+  // 랠리 페이지(리스폰 버튼이 있는 페이지)에서는 [자동]이 랠리 대시를 먼저 고른다. 칸이 세로로 길면 L, 가로로 길면 P
+  var RALLY = { L: "Nightshift_Rally", P: "Nightshift_Rally_820x640" };
+  function rallyPage() { return cfg.keyList.some(function (k) { return k.label === GRIDS.rally.sign; }); }
   function dashName(p) {
     var phone = document.body.classList.contains("phone");
     var n = phone ? cfg.dashNamePh : p ? cfg.dashNameP : cfg.dashName, have = server.dashes || [];
@@ -856,6 +859,7 @@
       // 설치된 Console 판 중 이 배치에 맞는 것, 없으면 다른 판, 둘 다 없으면 목록 화면
       // 폰은 Matrix(폰 크기 Nightshift), 없으면 터치패드만
       var want = phone ? [PHONE_DASH] : p ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
+      if (rallyPage()) want = (VH > VW ? [RALLY.P, RALLY.L] : [RALLY.L, RALLY.P]).concat(want);
       n = phone ? "none" : "url";
       for (var i = 0; i < want.length; i++) if (have.indexOf(want[i]) >= 0) { n = want[i]; break; }
     }
@@ -1029,7 +1033,7 @@
     cfg.page = ((n % len) + len) % len;
     try { localStorage.setItem(STORE + ".page", String(cfg.page)); } catch (e) {}
     cfg.keyList = cfg.pages[cfg.page].keys;
-    keep(); renderKeys(); paintPages(true);
+    keep(); layout(); renderKeys(); applyMode(); paintPages(true);   // 페이지마다 자동 대시가 다를 수 있다
     if (document.body.classList.contains("setup")) { save(); fillPages(); }
   }
   var pageFlash = 0;
@@ -1539,7 +1543,7 @@
         var pg = cfg.pages[cfg.page];
         pg.keys = cfg.keyList = JSON.parse(JSON.stringify(pr.keys));
         if (!pg.name || /^페이지 \d+$/.test(pg.name)) pg.name = pr.name;
-        save(); renderKeys(); fillPages(); paintPages(false);
+        save(); layout(); renderKeys(); applyMode(); fillPages(); paintPages(false);
       }
     };
   });
