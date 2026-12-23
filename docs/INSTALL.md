@@ -61,7 +61,7 @@ LMU 1.2부터는 게임이 직접 공유 메모리로 데이터를 내줘요. te
 > 설정 화면은 처음에 한국어로 나와요. 맨 위 언어 선택에서 **English**로 바꿀 수 있어요.
 > 항목(또는 옆의 **ⓘ**)에 마우스를 올리면 설명이 떠요.
 >
-> 설정은 DLL 옆의 `teamradio56.settings.txt`에, 로그는 같은 폴더의 `teamradio56.log`에 저장돼요.
+> 설정은 DLL 옆의 `nightshift.settings.txt`(0.31 이하는 `teamradio56.settings.txt`)에, 로그는 같은 폴더의 `teamradio56.log`에 저장돼요.
 
 ## 3. 팀라디오 켜고 음성 팩 받기
 
@@ -125,7 +125,7 @@ LMU 1.2부터는 게임이 직접 공유 메모리로 데이터를 내줘요. te
   `Nightshift.SimHub.dll`을 먼저 지우세요.
 - **삭제**: SimHub을 끄고 SimHub 폴더에서 `Nightshift.SimHub.dll`(0.26 이하는 `Nightshift.Core.dll`도)
   (그리고 남아 있다면 `Nightshift.*.dll.old*`, 예전 이름 `TeamRadio56.*.dll`·`TeamRadio56.*.dll.old*`,
-  `teamradio56_backup.txt`, `teamradio56_update` 폴더, `nightshift_dashboards.txt`), `teamradio56.settings.txt`,
+  `teamradio56_backup.txt`, `teamradio56_update` 폴더, `nightshift_dashboards.txt`), `nightshift.settings.txt`·`teamradio56.settings.txt`,
   `teamradio56.log`, `audio_cache` 폴더를 지우면 돼요. 대시보드 탭으로 설치한 대시는 SimHub의 대시보드라
   그대로 남아요 — 필요 없으면 SimHub Dash Studio에서 지우세요.
 

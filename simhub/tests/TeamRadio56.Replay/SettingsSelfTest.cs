@@ -130,6 +130,18 @@ namespace TeamRadio56.Replay
                 check(none != null && none.VoiceEnabled && none.UiLanguage == "ko"
                       && none.RadioVoice == "en-george", "파일 없음 → 기본값");
                 check(none != null && !none.RadioEnabled, "파일 없음(새 설치) → 팀라디오 꺼짐");
+
+                // 옛 이름 teamradio56.settings.txt → nightshift.settings.txt (0.32)
+                string mig = Path.Combine(dir, "migrate");
+                Directory.CreateDirectory(mig);
+                string oldF = Path.Combine(mig, SettingsStore.LegacyFileName), newF = Path.Combine(mig, SettingsStore.FileName);
+                File.WriteAllText(oldF, "UiLanguage = en\n", new UTF8Encoding(false));
+                check(SettingsStore.FileName == "nightshift.settings.txt" && SettingsStore.LegacyFileName == "teamradio56.settings.txt", "파일 이름");
+                check(SettingsStore.MigrateLegacy(mig) && File.Exists(newF) && !File.Exists(oldF), "옛 이름만 있으면 새 이름으로 옮김");
+                check(SettingsStore.Load(newF).UiLanguage == "en", "옮긴 파일의 값 그대로");
+                File.WriteAllText(oldF, "UiLanguage = ko\n", new UTF8Encoding(false));
+                check(!SettingsStore.MigrateLegacy(mig) && SettingsStore.Load(newF).UiLanguage == "en", "새 파일이 있으면 옛 파일은 안 건드림");
+                check(!SettingsStore.MigrateLegacy(Path.Combine(dir, "nope")), "없는 폴더도 예외 없음");
             }
             finally
             {

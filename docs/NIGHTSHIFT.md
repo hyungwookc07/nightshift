@@ -275,8 +275,9 @@ PC 에서 확인할 것(simhub/README.md "이번 단계에서 확인할 것" 11)
 - **0.27부터 DLL 하나 — `Nightshift.SimHub.dll` (정함).** Core 소스를 같이 컴파일한다. 0.21~0.26 업데이터는 zip 에
   두 DLL 이 다 있어야 하므로 업데이터용 zip(`teamradio56-plugin-x.y.z.zip`)에는 빈 `Nightshift.Core.dll` 을 남기고,
   사람은 DLL 하나짜리 `Nightshift-plugin-x.y.z.zip`(매니페스트 `setup_asset`)을 받는다. 자세한 것은 `simhub/README.md`.
-- **설정 파일, 로그, 뮤텍스, 음성 팩 표식도 그대로 둔다** (`teamradio56.settings.txt`, `teamradio56.log`,
-  `Local\teamradio56-plugin`, `teamradio56_audio_pack.txt`). 바꿔서 얻는 것이 없고 기존 설정이 끊긴다.
+- **로그, 뮤텍스, 음성 팩 표식은 그대로 둔다** (`teamradio56.log`, `Local\teamradio56-plugin`,
+  `teamradio56_audio_pack.txt`). 설정 파일은 0.32 에서 `nightshift.settings.txt` 로 바꿨다 — 플러그인이 처음 뜰 때
+  옛 `teamradio56.settings.txt` 를 새 이름으로 옮기므로 기존 설정은 이어진다(Wook 요청, 12-23).
 - **저장소 이름**(nightshift 로 바꿀지)은 미정. GitHub 은 옛 주소를 새 주소로 넘겨 주므로 사이트 워커의
   GitHub 주소와 이미 게시된 버전의 업데이터(GitHub 주소를 본다)는 그대로 동작한다. 다만 옛 이름으로 새 저장소를
   만들면 그 넘김이 끊긴다. 바꾸면 워커의 `NS_RELEASES` 와 `UpdateService.GitHubReleasesUrl` 도 고친다.

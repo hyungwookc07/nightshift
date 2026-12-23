@@ -127,7 +127,7 @@ namespace TeamRadio56.Core.Config
     }
 
     /// <summary>
-    /// 설정 파일 입출력 (DLL 옆 teamradio56.settings.txt).
+    /// 설정 파일 입출력 (DLL 옆 nightshift.settings.txt — 0.31 까지는 teamradio56.settings.txt, 처음 읽을 때 옮긴다).
     ///
     /// 외부 직렬화 라이브러리에 의존하지 않으려고 key=value 형식을 쓴다.
     /// 리플렉션으로 프로퍼티를 순회하므로 항목을 추가해도 코드 수정이 없다.
@@ -136,6 +136,12 @@ namespace TeamRadio56.Core.Config
     public static class SettingsStore
     {
         private static string _path;
+
+        /// <summary>지금 설정 파일 이름.</summary>
+        public const string FileName = "nightshift.settings.txt";
+
+        /// <summary>팀라디오 시절 이름 — 0.31 까지 이 이름으로 썼다.</summary>
+        public const string LegacyFileName = "teamradio56.settings.txt";
 
         public static string Path
         {
@@ -147,11 +153,11 @@ namespace TeamRadio56.Core.Config
                     {
                         string dir = System.IO.Path.GetDirectoryName(
                             Assembly.GetExecutingAssembly().Location);
-                        _path = System.IO.Path.Combine(dir ?? ".", "teamradio56.settings.txt");
+                        _path = System.IO.Path.Combine(dir ?? ".", FileName);
                     }
                     catch (Exception)
                     {
-                        _path = "teamradio56.settings.txt";
+                        _path = FileName;
                     }
                 }
                 return _path;
@@ -160,7 +166,33 @@ namespace TeamRadio56.Core.Config
 
         public static PluginSettings Load()
         {
+            MigrateLegacy(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path)));
             return Load(Path);
+        }
+
+        /// <summary>
+        /// 옛 이름(teamradio56.settings.txt)만 있으면 새 이름으로 옮긴다. 새 파일이 이미 있으면 아무것도 안 함.
+        /// 옮겼으면 true. 실패해도 예외 없이 false — 그러면 새 설치처럼 기본값으로 뜬다.
+        /// </summary>
+        public static bool MigrateLegacy(string dir)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(dir))
+                    dir = ".";
+                string now = System.IO.Path.Combine(dir, FileName);
+                string old = System.IO.Path.Combine(dir, LegacyFileName);
+                if (File.Exists(now) || !File.Exists(old))
+                    return false;
+                File.Move(old, now);
+                FileLog.Info("설정 파일 이름 바꿈: " + LegacyFileName + " → " + FileName);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                FileLog.Error("설정 파일 이름 바꾸기 실패", ex);
+                return false;
+            }
         }
 
         /// <summary>지정한 파일에서 읽는다 (셀프테스트용 — 플러그인은 Load()).</summary>

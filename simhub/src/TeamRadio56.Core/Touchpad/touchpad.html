@@ -46,8 +46,8 @@
   /* 메뉴: 아이패드에선 없음. PC 에서 설정용으로 열 때(?setup, 플러그인 설정의 버튼)만 판 위쪽에 뜬다 */
   #bar { display: none; align-items: center; gap: 6px; position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5;
     padding: 8px; background: rgba(8,9,10,.94); border: 1px solid var(--strong); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
-  body.setup #bar { display: flex; }
-  body.setup #plate { padding-top: 72px; }
+  body.setup:not(.dock) #bar { display: flex; }
+  body.setup:not(.dock) #plate { padding-top: 72px; }
   /* 연결 상태: 판 오른쪽 위 작은 불빛 (빨강 끊김 · 라임 연결) */
   #led { position: absolute; right: 10px; top: 50%; margin-top: -3px; width: 6px; height: 6px; border-radius: 50%; z-index: 4;
     background: var(--red); box-shadow: 0 0 6px var(--red); pointer-events: none; }
@@ -187,7 +187,26 @@
     background: linear-gradient(180deg, #050607, #0b0d0e 60%, #08090a);
     box-shadow: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.08), 0 0 0 2px #1a1c1e; }
   #lcd::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(170deg, rgba(255,255,255,.06), transparent 40%); }
-  #nsb { position: absolute; left: 12px; right: 26px; top: 8px; bottom: 8px; display: flex; gap: 5px; }
+  #nsb { position: absolute; left: 12px; right: 26px; top: 8px; bottom: 8px; display: flex; gap: 5px; transition: opacity .2s; }
+  /* 페이지가 둘 이상이면 LCD 왼쪽에 페이지 점, 누르면 다음 페이지 (넘길 때 잠깐 이름) */
+  body.paged #lcd { pointer-events: auto; cursor: pointer; }
+  body.paged #nsb { left: calc(34px + var(--pgw, 30px)); right: 44px; }
+  /* 양끝 ◀ ▶: 누르면 이전·다음 페이지. 띠 위를 옆으로 밀어도 넘어간다 */
+  .pgArrow { display: none; position: absolute; top: 0; bottom: 0; width: 26px; align-items: center; justify-content: center;
+    font-size: 11px; color: rgba(200,240,0,.6); font-weight: 400; }
+  .pgArrow:active { color: var(--lime); text-shadow: 0 0 6px var(--lime); }
+  #pgPrev { left: 0; } #pgNext { right: 18px; }
+  body.paged .pgArrow { display: flex; }
+  body.paged #lcd { touch-action: none; }
+  #pgDots { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); display: flex; gap: 5px; }
+  #pgDots b { width: 6px; height: 6px; border-radius: 1px; transform: skewX(-25deg); background: rgba(255,255,255,.14); }
+  #pgDots b.on { background: var(--lime); box-shadow: 0 0 5px var(--lime); }
+  #pgName { position: absolute; left: calc(34px + var(--pgw, 30px)); right: 44px; top: 0; bottom: 0; display: flex; align-items: center;
+    font: 600 12px/1 "Oxanium", "Bahnschrift", sans-serif; letter-spacing: .28em; color: var(--lime); text-shadow: 0 0 6px rgba(200,240,0,.5);
+    opacity: 0; transition: opacity .2s; text-transform: uppercase; pointer-events: none; }
+  body.pgflash #pgName { opacity: 1; }
+  body.pgflash #nsb { opacity: 0; }
+  #pgList .chip { white-space: nowrap; }
   #nsb i { flex: 1 1 0; transform: skewX(-25deg); background: rgba(255,255,255,.05); }
   #nsb i.on { background: var(--bc); box-shadow: 0 0 5px var(--bc); }
   #plate { padding-top: 62px; }
@@ -195,7 +214,7 @@
   body.phone #plate { padding-top: 42px; }
   body.phone #lcd { left: 12px; right: 12px; top: 10px; height: 22px; }
   body.phone #nsb { top: 6px; bottom: 6px; gap: 4px; }
-  body.setup #lcd { display: none; }
+  body.setup:not(.dock) #lcd { display: none; }
 
   /* 시동 버튼 둘레 눈금 링: 점화 주황 · 크랭킹 빨강이 시계 방향으로 돎 · 시동 걸리면 라임 1.5초 */
   @property --rp { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -277,8 +296,21 @@
   #iconPick .ipItem span { color: var(--dim); }
   #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; }
   #sheet.open { display: flex; }
+  /* PC 에서 넓게 열면(?setup, 폭 1100px 이상) 설정은 오른쪽에 늘 펼쳐 두고, 왼쪽은 버튼박스 미리보기 */
+  :root { --dockw: 520px; }
+  /* 미리보기는 고른 기기 크기(CSS px) 그대로 그리고 남는 자리에 맞게 줄인다 — 실제 기기와 같은 배치 */
+  body.dock #app { right: auto; bottom: auto; transform-origin: 0 0; outline: 1px solid #333; }
+  body.dock #prevRow { display: flex; }
+  #prevRow { display: none; }
+  body.dock #graceHint { display: none !important; }
+  body.dock #sheet { display: block; left: auto; width: var(--dockw); background: var(--panel); }
+  body.dock #sheet .card { width: 100%; height: 100%; max-height: none; border: 0; border-left: 1.5px solid var(--strong); }
+  body.dock #setBtn, body.dock #closeRow { display: none; }
   #sheet .card { background: var(--panel); border: 1.5px solid var(--strong); width: min(520px, 92vw);
     max-height: 90vh; overflow: auto; padding: 18px 20px; touch-action: pan-y; }
+  #sheet h3 { margin: 18px 0 2px; font-size: 12px; letter-spacing: .12em; color: var(--lime); font-weight: 600; }
+  #sheet label small { display: block; font-size: 11px; color: #777; margin-top: 2px; }
+  .chip.nw { white-space: nowrap; }
   #sheet h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .1em; color: var(--lime); text-transform: uppercase; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .row label { color: var(--dim); font-size: 13px; }
@@ -295,7 +327,7 @@
 <body>
 <div id="app" class="left">
   <div id="box">
-    <div id="plate"><div id="lcd"><div id="nsb"></div><div id="led"></div></div><div id="bar">
+    <div id="plate"><div id="lcd"><b class="pgArrow" id="pgPrev">◀</b><b class="pgArrow" id="pgNext">▶</b><div id="pgDots"></div><div id="nsb"></div><div id="pgName"></div><div id="led"></div></div><div id="bar">
       <div id="status"><b></b><span>연결 중</span></div>
       <button class="chip" id="modeBtn">자동</button>
       <button class="chip" id="editBtn">편집</button>
@@ -316,6 +348,23 @@
 <div id="sheet">
   <div class="card">
     <h2>설정</h2>
+    <div class="row" id="prevRow"><label>미리보기 기기<small>왼쪽 미리보기를 그 기기 비율로</small></label>
+      <div class="seg wrap" id="prevSeg"><button class="chip nw" data-v="padL">아이패드 가로</button><button class="chip nw" data-v="padP">아이패드 세로</button>
+        <button class="chip nw" data-v="phL">폰 가로</button><button class="chip nw" data-v="phP">폰 세로</button></div></div>
+    <div class="row" id="editRow" style="display:none"><label>버튼 편집<small>켜고 미리보기 버튼을 누르면 키·글·색·모양·아이콘</small></label>
+      <div class="seg"><button class="chip nw" id="editBtn2">편집 켜기</button></div></div>
+    <h3>버튼 페이지</h3>
+    <div class="row"><label>페이지<small>버튼박스 위 띠의 ◀ ▶ 또는 옆으로 밀기로 넘김</small></label>
+      <div class="seg wrap" id="pgList"></div></div>
+    <div class="row"><label>이 페이지</label>
+      <div class="seg wrap"><input type="text" id="pgNameIn" placeholder="페이지 이름" autocomplete="off" spellcheck="false" style="width:140px">
+        <button class="chip nw" id="pgLeft">◀</button><button class="chip nw" id="pgRight">▶</button>
+        <button class="chip nw" id="pgDel">지우기</button></div></div>
+    <div class="row"><label>새 페이지 · 프리셋으로 채우기<small>프리셋을 누르면 지금 페이지 버튼이 그걸로 바뀜</small></label>
+      <div class="seg wrap"><button class="chip nw" id="pgAdd">+ 빈 페이지</button>
+        <button class="chip nw" data-preset="race">레이스카</button>
+        <button class="chip nw" data-preset="util">가끔 쓰는 조작</button></div></div>
+    <h3>버튼박스·터치패드</h3>
     <div class="row"><label>버튼박스 위치</label>
       <div class="seg" id="posSeg">
         <button class="chip" data-v="left">왼쪽</button><button class="chip" data-v="right">오른쪽</button>
@@ -344,6 +393,7 @@
       <div class="seg wrap" id="bandSeg"><button class="chip" data-v="rpm">회전수</button><button class="chip" data-v="delta">델타</button><button class="chip" data-v="fuel">연료</button><button class="chip" data-v="pedals">페달</button><button class="chip" data-v="assist">TC·ABS 개입</button><button class="chip" data-v="off">끔</button></div></div>
     <div class="row"><label>버튼 햅틱 (안드로이드·아이폰)</label>
       <div class="seg" id="hapSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
+    <h3>대시</h3>
     <div class="row"><label>대시 (가로 배치)</label><select id="dashPick"></select></div>
     <div class="row"><label>대시 (세로 배치)</label><select id="dashPickP"></select></div>
     <div class="row"><label>대시 (폰)</label><select id="dashPickPh"></select></div>
@@ -361,10 +411,7 @@
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
-    <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
-      <span style="flex:1;color:var(--dim);font-size:13px">프리셋</span>
-      <button class="chip" data-preset="race">레이스카</button>
-      <button class="chip" data-preset="util">가끔 쓰는 조작</button>
+    <div class="row" id="closeRow" style="border:0;justify-content:flex-end;padding-top:14px">
       <button class="chip on" id="closeSheet">닫기</button>
     </div>
   </div>
@@ -610,6 +657,13 @@
     c = (c && typeof c === "object") ? c : {};
     for (var k in DEFAULTS) if (!(k in c)) c[k] = DEFAULTS[k];
     if (!Array.isArray(c.keyList)) c.keyList = DEFAULT_KEYS.slice();
+    // 페이지(스트림덱처럼): [{ name, keys }]. 예전 설정(페이지 없음)은 지금 버튼을 첫 페이지로.
+    // keyList 는 지금 보는 페이지의 keys 와 같은 배열 — 편집은 그 페이지를 바로 고친다
+    if (!Array.isArray(c.pages) || !c.pages.length) c.pages = [{ name: "레이스카", keys: c.keyList }];
+    c.pages = c.pages.filter(function (pg) { return pg && Array.isArray(pg.keys); });
+    if (!c.pages.length) c.pages = [{ name: "레이스카", keys: DEFAULT_KEYS.slice() }];
+    c.page = Math.max(0, Math.min(c.pages.length - 1, Number(c.page) || 0));
+    c.keyList = c.pages[c.page].keys;
     return c;
   }
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
@@ -622,8 +676,12 @@
   /* PC 가 보낸 설정: 없으면(처음) 이 기기 것을 올리고, 있으면 그것으로 다시 그린다. */
   function gotCfg(c) {
     if (c == null) { pushCfg(); return; }
-    cfg = fill(c); keep();
-    renderKeys(); layout(); applyMode();
+    // 보는 페이지는 기기마다 따로 — PC 가 보낸 설정의 page 대신 이 기기가 보던 페이지를 지킨다(PC 설정 화면은 PC 것)
+    var mine = document.body.classList.contains("setup") ? null : myPage();
+    cfg = fill(c);
+    if (mine != null) { cfg.page = Math.min(mine, cfg.pages.length - 1); cfg.keyList = cfg.pages[cfg.page].keys; }
+    keep();
+    renderKeys(); layout(); applyMode(); if (document.body.classList.contains("dock")) fillSheet(); else fillPages();
   }
   var $ = function (id) { return document.getElementById(id); };
 
@@ -674,13 +732,32 @@
   }
 
   // ---------------------------------------------------------------- 배치
+  // PC 설정 미리보기 기기(이 PC 브라우저에만 저장) — CSS px 크기
+  var PREV = { padL: [1194, 834], padP: [834, 1194], phL: [812, 375], phP: [375, 812] };
+  var VW = window.innerWidth, VH = window.innerHeight;
+  function prevDev() { var v = null; try { v = localStorage.getItem(STORE + ".prev"); } catch (e) {} return PREV[v] ? v : "padL"; }
   function layout() {
     var app = $("app");
     // 아이패드를 세로로 세우면 세로 배치(위·아래)를 따로 쓴다.
     // 폰(짧은 변 540px 미만)은 대시를 빼고 버튼박스만 화면 가득: 화면이 넓으면(가로로 쥠) 넓은 버튼 배치(7칸),
     // 세워 쥐면 좁은 배치(4칸). body.portrait 는 "넓은 버튼 배치"를 뜻한다
-    var tall = window.innerHeight > window.innerWidth;
-    var phone = Math.min(window.innerWidth, window.innerHeight) < 540 && !document.body.classList.contains("setup");
+    var setup = document.body.classList.contains("setup");
+    var dock = setup && window.innerWidth >= 1100;
+    var wasDock = document.body.classList.contains("dock");
+    document.body.classList.toggle("dock", dock);
+    if (dock && !wasDock) fillSheet();
+    var dev = dock ? PREV[prevDev()] : null;
+    VW = dev ? dev[0] : window.innerWidth; VH = dev ? dev[1] : window.innerHeight;
+    if (dev) {
+      var aw = window.innerWidth - 520 - 40, ah = window.innerHeight - 40, k = Math.min(1, aw / VW, ah / VH);
+      app.style.width = VW + "px"; app.style.height = VH + "px"; app.style.transform = "scale(" + k + ")";
+      app.style.left = Math.round(20 + (aw - VW * k) / 2) + "px"; app.style.top = Math.round(20 + (ah - VH * k) / 2) + "px";
+      seg("prevSeg", prevDev());
+    } else if (wasDock) app.removeAttribute("style");
+    $("editRow").style.display = dock ? "" : "none";
+    var vw = VW;
+    var tall = VH > vw;
+    var phone = Math.min(vw, VH) < 540 && (!setup || dock);
     var portrait = phone ? !tall : tall;
     // 폰: 가로로 쥐면 버튼박스 왼쪽·터치패드 오른쪽, 세워 쥐면 터치패드 위·버튼박스 아래
     app.className = phone ? (tall ? "bottom" : "left") : portrait ? cfg.posP : cfg.pos;
@@ -699,10 +776,10 @@
   function boxSize(portrait, phone) {
     if (phone) {
       // 세워 쥐면 위 칸이 대시 비율에 맞게(버튼박스 60~74%), 가로로 쥐면 오른쪽 30%
-      if (window.innerHeight <= window.innerWidth) return "70%";
+      if (VH <= VW) return "70%";
       var kn = (server.sizes || {})[dashName(false)], rr = kn ? ratio(kn, 0) : 0;
       if (!rr || !iframe) return "66%";
-      var hh = window.innerHeight, top = window.innerWidth / rr + 16;
+      var hh = VH, top = VW / rr + 16;
       return Math.round(Math.max(hh * 0.60, Math.min(hh * 0.74, hh - top))) + "px";
     }
     if (!+cfg.fit) return (portrait ? cfg.boxP : cfg.box) + "%";
@@ -916,6 +993,44 @@
   }
   if (window.ResizeObserver) new ResizeObserver(sizeUnit).observe(document.getElementById("keys"));
 
+  // 페이지 넘기기: 버튼박스 위 LCD 창을 누르면 다음 페이지. 어느 페이지를 보는지는 기기마다 따로(PC 에 안 올림)
+  function myPage() { var v = Number(localStorage.getItem(STORE + ".page")); return isFinite(v) ? v : 0; }
+  function showPage(n) {
+    var len = cfg.pages.length;
+    cfg.page = ((n % len) + len) % len;
+    try { localStorage.setItem(STORE + ".page", String(cfg.page)); } catch (e) {}
+    cfg.keyList = cfg.pages[cfg.page].keys;
+    keep(); renderKeys(); paintPages(true);
+    if (document.body.classList.contains("setup")) { save(); fillPages(); }
+  }
+  var pageFlash = 0;
+  function paintPages(flash) {
+    var el = $("pgDots"), n = cfg.pages.length;
+    el.textContent = "";
+    document.body.classList.toggle("paged", n > 1);
+    if (n < 2) return;
+    for (var i = 0; i < n; i++) { var d = document.createElement("b"); if (i === cfg.page) d.className = "on"; el.appendChild(d); }
+    var nm = $("pgName"); nm.textContent = cfg.pages[cfg.page].name || ("PAGE " + (cfg.page + 1));
+    if (flash) {
+      document.body.classList.add("pgflash"); clearTimeout(pageFlash);
+      pageFlash = setTimeout(function () { document.body.classList.remove("pgflash"); }, 1200);
+    }
+  }
+  // PC 설정: 페이지 목록 · 추가 · 이름 · 지우기 · 순서
+  function fillPages() {
+    var box = $("pgList"); if (!box) return;
+    box.textContent = "";
+    cfg.pages.forEach(function (pg, i) {
+      var b = document.createElement("button");
+      b.className = "chip" + (i === cfg.page ? " on" : "");
+      b.textContent = (i + 1) + ". " + (pg.name || "페이지");
+      b.onclick = function () { showPage(i); };
+      box.appendChild(b);
+    });
+    $("pgNameIn").value = cfg.pages[cfg.page].name || "";
+    $("pgDel").disabled = cfg.pages.length < 2;
+  }
+
   function renderKeys() {
     var box = $("keys");
     box.innerHTML = "";
@@ -956,6 +1071,7 @@
     }
     paintLamps();
     sizeUnit();
+    paintPages(false);
   }
   // ---- 슬라이더(볼륨) ----
   // 대상은 "master"(PC 전체 볼륨) 또는 앱 프로세스 이름(Discord, Spotify …). 플러그인이 Windows 볼륨 믹서 값을 바꾼다.
@@ -1365,28 +1481,72 @@
   requestAnimationFrame(frame);
 
   // ---------------------------------------------------------------- 설정
-  function openSheet() {
+  Array.prototype.forEach.call($("prevSeg").querySelectorAll("button"), function (b) {
+    b.onclick = function () { try { localStorage.setItem(STORE + ".prev", b.getAttribute("data-v")); } catch (e) {} layout(); renderKeys(); applyMode(); };
+  });
+  $("editBtn2").onclick = function () { $("editBtn").click(); $("editBtn2").textContent = editing ? "편집 끄기" : "편집 켜기"; $("editBtn2").classList.toggle("on", editing); };
+  function openSheet() { fillSheet(); layout(); $("sheet").classList.add("open"); }
+  function fillSheet() {
     $("boxSize").value = cfg.box; $("boxPSize").value = cfg.boxP; $("sens").value = cfg.sens; $("accel").value = cfg.accel;
     $("scroll").value = cfg.scroll; $("dashUrl").value = cfg.dashUrl; $("dashL").value = cfg.dashL; $("dashP").value = cfg.dashP;
-    fillDashPicks(); layout(); $("sheet").classList.add("open");
+    fillDashPicks(); fillPages();
   }
   $("setBtn").onclick = openSheet;
   // 설정은 PC 에서: 플러그인 설정의 [버튼박스 설정 열기] 가 /?setup 으로 연다. 바꾸면 PC 에
   // 저장되고 열려 있는 아이패드에도 바로 반영된다. 아이패드 화면엔 메뉴가 없다.
   if (/[?&]setup\b/.test(location.search)) document.body.classList.add("setup");
-  $("closeSheet").onclick = function () {
+  function saveTexts() {
     cfg.dashUrl = $("dashUrl").value.trim();
     cfg.dashL = $("dashL").value.trim() || DEFAULTS.dashL; cfg.dashP = $("dashP").value.trim() || DEFAULTS.dashP;
-    save(); layout(); $("sheet").classList.remove("open"); applyMode();
-  };
+    save(); layout(); applyMode();
+  }
+  $("closeSheet").onclick = function () { saveTexts(); $("sheet").classList.remove("open"); };
+  // 오른쪽에 펼쳐 둔 설정엔 [닫기]가 없으니 글 칸은 고치고 나오면 바로 저장
+  ["dashUrl", "dashL", "dashP"].forEach(function (id) { $(id).addEventListener("change", saveTexts); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
     b.onclick = function () {
       var pr = PRESETS[b.getAttribute("data-preset")];
-      if (pr && confirm("버튼을 \"" + pr.name + "\" 프리셋으로 바꿀까요? 지금 버튼은 사라집니다.")) {
-        cfg.keyList = JSON.parse(JSON.stringify(pr.keys)); save(); renderKeys();
+      if (pr && confirm("이 페이지 버튼을 \"" + pr.name + "\" 프리셋으로 바꿀까요? 이 페이지의 지금 버튼은 사라집니다.")) {
+        var pg = cfg.pages[cfg.page];
+        pg.keys = cfg.keyList = JSON.parse(JSON.stringify(pr.keys));
+        if (!pg.name || /^페이지 \d+$/.test(pg.name)) pg.name = pr.name;
+        save(); renderKeys(); fillPages(); paintPages(false);
       }
     };
   });
+  $("pgAdd").onclick = function () {
+    cfg.pages.push({ name: "페이지 " + (cfg.pages.length + 1), keys: [] });
+    showPage(cfg.pages.length - 1);
+  };
+  $("pgDel").onclick = function () {
+    if (cfg.pages.length < 2 || !confirm("\"" + (cfg.pages[cfg.page].name || "이 페이지") + "\" 페이지를 지울까요?")) return;
+    cfg.pages.splice(cfg.page, 1); showPage(Math.min(cfg.page, cfg.pages.length - 1));
+  };
+  function movePage(d) {
+    var i = cfg.page, j = i + d; if (j < 0 || j >= cfg.pages.length) return;
+    var t = cfg.pages[i]; cfg.pages[i] = cfg.pages[j]; cfg.pages[j] = t; showPage(j);
+  }
+  $("pgLeft").onclick = function () { movePage(-1); };
+  $("pgRight").onclick = function () { movePage(1); };
+  $("pgNameIn").addEventListener("change", function () {
+    cfg.pages[cfg.page].name = this.value.trim().slice(0, 24); save(); fillPages(); paintPages(false);
+  });
+  // 띠: ◀ ▶ 누르기 · 옆으로 밀기(왼쪽으로 밀면 다음) · 가운데 누르기(다음)
+  (function () {
+    var lcd = $("lcd"), x0 = null, y0 = 0, moved = false;
+    function ok() { return cfg.pages.length > 1 && !editing; }
+    function down(x, y) { x0 = x; y0 = y; moved = false; }
+    function up(x, target) {
+      if (x0 == null || !ok()) { x0 = null; return; }
+      var dx = x - x0; x0 = null;
+      if (Math.abs(dx) > 30) { showPage(cfg.page + (dx < 0 ? 1 : -1)); haptic("up"); return; }
+      showPage(cfg.page + (target && target.id === "pgPrev" ? -1 : 1)); haptic("up");
+    }
+    lcd.addEventListener("touchstart", function (e) { var t = e.changedTouches[0]; down(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+    lcd.addEventListener("touchend", function (e) { var t = e.changedTouches[0]; up(t.clientX, document.elementFromPoint(t.clientX, t.clientY)); e.preventDefault(); }, { passive: false });
+    lcd.addEventListener("mousedown", function (e) { down(e.clientX, e.clientY); });
+    lcd.addEventListener("mouseup", function (e) { up(e.clientX, e.target); });
+  })();
   function segWire(id, key, num) {
     $(id).addEventListener("click", function (e) {
       var v = e.target.getAttribute && e.target.getAttribute("data-v");
@@ -1410,6 +1570,7 @@
     var p = document.body.classList.contains("portrait");
     if (p !== wasPortrait) { wasPortrait = p; renderKeys(); ensureDash(); }
   });
+  if (!document.body.classList.contains("setup")) { cfg.page = Math.min(myPage(), cfg.pages.length - 1); cfg.keyList = cfg.pages[cfg.page].keys; }
   layout(); renderKeys(); status(); applyMode(); connect();
 })();
 </script>
