@@ -94,6 +94,8 @@ namespace TeamRadio56.Core.Config
         public int TouchpadPort { get; set; } = 8890;
         /// <summary>터치패드 페이지 설정 JSON (버튼박스·감도·배치·대시 주소). 페이지가 바꾸면 저장된다.</summary>
         public string TouchpadConfig { get; set; }
+        /// <summary>버튼박스에 등록된 기기 토큰(쉼표로 이음). 처음 여는 기기는 네 자리 번호를 넣어야 한다.</summary>
+        public string TouchpadDevices { get; set; }
 
         /// <summary>수다스러움 프리셋 → 쿨다운 배율 (클수록 조용).</summary>
         public double CooldownScale

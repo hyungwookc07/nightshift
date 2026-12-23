@@ -360,6 +360,11 @@ namespace TeamRadio56.SimHub
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             buttons.Children.Add(MakeButton(L("btn_touch_open"), () =>
                 OpenFile("http://localhost:" + _plugin.Touchpad.Port + "/?setup")));
+            buttons.Children.Add(MakeButton(L("btn_touch_forget"), () =>
+            {
+                _plugin.Touchpad.ForgetDevices();
+                RefreshTouch();
+            }));
             box.Children.Add(buttons);
             RefreshTouch();
 
@@ -448,7 +453,8 @@ namespace TeamRadio56.SimHub
             }
             var urls = TeamRadio56.Core.Touchpad.TouchServer.Addresses(t.Port);
             string list = urls.Count > 0 ? string.Join("\n", urls) : L("touch_no_lan");
-            SetText(_touchState, string.Format(L("touch_running"), list, t.ClientCount), Fg);
+            SetText(_touchState, string.Format(L("touch_running"), list, t.ClientCount)
+                + "\n" + string.Format(L("touch_pin"), t.Pairing.Pin, t.Pairing.DeviceCount), Fg);
         }
 
         private void SelectTab(TabItem tab)
