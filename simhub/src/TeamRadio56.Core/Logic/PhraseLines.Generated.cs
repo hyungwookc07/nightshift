@@ -648,9 +648,9 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "That's P{place}. Good job.",
+                    "Good job, that's P{place}.",
                     "P{place}. Nice.",
-                    "Okay, P{place}. On to the next one.",
+                    "Okay, you're P{place}. Good job.",
                     "Up the order. P{place}.",
                 },
             },
@@ -661,7 +661,7 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Dropped back. P{place}.",
-                    "Okay, P{place}. Reset, we go again.",
+                    "Okay, you're P{place}. Head down.",
                     "P{place}. The pace is there, chances will come.",
                     "P{place}. We'll take it back.",
                 },

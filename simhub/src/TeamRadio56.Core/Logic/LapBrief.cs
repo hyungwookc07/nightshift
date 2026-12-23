@@ -6,7 +6,7 @@ namespace TeamRadio56.Core.Logic
 {
     /// <summary>
     /// iRacing 레이스 — 랩마다 갭·페이스·따라잡기를 따로 말하지 않고 엔지니어처럼 한마디로 묶는다.
-    /// "Gap ahead, 1.9. You're three tenths quicker. You'll have him in 6 laps, no rush." — 결론·숫자·할 일 순서.
+    /// "Gap ahead, 1.9. You were three tenths quicker. We catch him in 6 laps." — 중계된 F1 무전의 꼴.
     /// 숫자는 모두 잰 값이고, 지난번과 달라진 게 없으면 조용히 있는다. (C#만 — iRacing은 플러그인 전용)
     /// </summary>
     public sealed class LapBrief

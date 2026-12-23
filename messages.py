@@ -166,13 +166,11 @@ def tenths_text(sec: float) -> str:
 
 
 def gap_call_text(sec: float) -> str:
-    """무전 식 갭 ("1.6"/"2 flat"/"four tenths"/"12 seconds"/"1.6초") — C# Messages.GapCallText."""
+    """무전 식 갭 ("1.6"/"0.6"/"2.0"/"12 seconds"/"1.6초") — 실제 무전처럼 단위 없이.
+    C# Messages.GapCallText."""
     if LANG == "ko" or sec >= 9.95:
         return seconds_text(sec)
-    v = f"{sec:.1f}"
-    if v.startswith("0."):
-        return tenths_text(sec)
-    return v[:-2] + " flat" if v.endswith(".0") else v
+    return f"{sec:.1f}"
 
 
 def fmt_laptime(sec: float) -> str:
@@ -649,23 +647,23 @@ _V = {
             "Head down, carry on.",
         ),
         # 랩마다 한마디 — iRacing 레이스 (C# LapBrief). {eg} 갭, {et} 0.1초 단위 변화, {el}·{er} 랩 수
-        "eng_ahead": ("Gap ahead, {eg}.", "Car ahead, {eg}.",),
-        "eng_behind": ("Car behind, {eg}.", "Gap behind, {eg}.",),
-        "eng_now_ahead": ("Gap ahead, now {eg}.", "Car ahead, {eg} now.",),
-        "eng_now_behind": ("Car behind, {eg} now.", "Gap behind, now {eg}.",),
-        "eng_still_ahead": ("Gap's stable, {eg} ahead. Good pace, keep it there.",),
-        "eng_still_behind": ("Gap's stable, {eg} behind. Keep it there.",),
-        "eng_closer_ahead": ("You're {et} quicker.", "You took {et} that lap. Good job.",),
-        "eng_further_ahead": ("He's {et} quicker.", "He pulled {et} that lap.",),
-        "eng_closer_behind": ("He's quicker, {et} that lap.", "He took {et} that lap.",),
-        "eng_further_behind": ("You're pulling away, {et} that lap.", "You gained {et} that lap. Good job.",),
-        "eng_stopped_ahead": ("Okay, that's levelled off. Don't force it.",),
-        "eng_stopped_behind": ("Okay, he's stopped closing.", "Okay, he's not gaining any more.",),
-        "eng_catch_ahead": ("You'll have him in {el}, no rush.", "That's {el} to get him. Keep it tidy.",),
-        "eng_catch_behind": ("He's with you in {el}. Focus on your exits.", "He'll be on you in {el}. Clean exits.",),
-        "eng_good_lap": ("Good lap.", "That's the pace. Keep it there.",),
-        "eng_slow_lap": ("That one cost us {et}. Reset, next lap.",),
-        "eng_to_go": ("{er} to go. Head down.",),
+        "eng_ahead": ("Gap ahead, {eg}.",),
+        "eng_behind": ("Gap behind, {eg}.", "Car behind at {eg}.",),
+        "eng_now_ahead": ("So, gap ahead {eg}.", "Gap ahead, now {eg}.",),
+        "eng_now_behind": ("So, gap behind {eg}.", "Gap behind, now {eg}.",),
+        "eng_still_ahead": ("Gap ahead, still {eg}. Pace is good.",),
+        "eng_still_behind": ("Gap behind, still {eg}. Pace is good, keep it there.",),
+        "eng_closer_ahead": ("You were {et} quicker.", "We're catching him, {et} that lap.",),
+        "eng_further_ahead": ("He was {et} quicker.", "Let's not let that grow.",),
+        "eng_closer_behind": ("He was {et} quicker.", "He's catching, {et} that lap.",),
+        "eng_further_behind": ("You're pulling away. Pace is good.", "You were {et} quicker.",),
+        "eng_stopped_ahead": ("Okay, we've stopped catching him. Let's try and close that gap.",),
+        "eng_stopped_behind": ("Okay, he's stopped catching. Good job.",),
+        "eng_catch_ahead": ("We catch him in {el}.", "That's {el} to catch him.",),
+        "eng_catch_behind": ("He's with us in {el}. Keep your head down.", "That's {el} until he's with us.",),
+        "eng_good_lap": ("Good lap there, good job.", "Pace is really good.",),
+        "eng_slow_lap": ("That lap was {et} off.",),
+        "eng_to_go": ("Okay, {er} to go.",),
     },
     "ko": {
         "brief_open_practice": ("무전 체크. 연습 세션이야.", "무전 체크. 연습이야, 랩 쌓아 보자."),
@@ -697,19 +695,19 @@ _V = {
         "eng_behind": ("뒤차 {eg}.",),
         "eng_now_ahead": ("앞차 이제 {eg}.",),
         "eng_now_behind": ("뒤차 이제 {eg}.",),
-        "eng_still_ahead": ("앞차 그대로 {eg}. 페이스 좋아, 유지.",),
-        "eng_still_behind": ("뒤차 그대로 {eg}. 그대로 유지.",),
-        "eng_closer_ahead": ("네가 {et} 빨라.", "방금 랩 {et} 줄였어. 잘했어.",),
-        "eng_further_ahead": ("앞차가 {et} 빨라.", "방금 랩 {et} 벌어졌어.",),
-        "eng_closer_behind": ("뒤차가 더 빨라, {et}.", "방금 랩 {et} 따라왔어.",),
-        "eng_further_behind": ("벌어지고 있어, {et}.", "방금 랩 {et} 벌렸어. 잘했어.",),
-        "eng_stopped_ahead": ("오케이, 더 안 줄어들어. 무리하지 마.",),
-        "eng_stopped_behind": ("오케이, 뒤차 더 못 붙어.",),
-        "eng_catch_ahead": ("{el}이면 잡아, 서두르지 마.",),
-        "eng_catch_behind": ("{el}이면 붙어. 코너 탈출에 집중.",),
-        "eng_good_lap": ("좋은 랩이야.",),
-        "eng_slow_lap": ("방금 랩 {et} 손해. 다음 랩 다시.",),
-        "eng_to_go": ("{er} 남았어. 집중.",),
+        "eng_still_ahead": ("앞차 그대로 {eg}. 페이스 좋아.",),
+        "eng_still_behind": ("뒤차 그대로 {eg}. 페이스 좋아, 유지.",),
+        "eng_closer_ahead": ("네가 {et} 빨랐어.", "따라잡고 있어, 방금 랩 {et}.",),
+        "eng_further_ahead": ("앞차가 {et} 빨랐어.", "더 벌어지지 않게 하자.",),
+        "eng_closer_behind": ("뒤차가 {et} 빨랐어.", "따라오고 있어, 방금 랩 {et}.",),
+        "eng_further_behind": ("벌어지고 있어. 페이스 좋아.", "네가 {et} 빨랐어.",),
+        "eng_stopped_ahead": ("오케이, 더 안 줄어. 다시 좁혀 보자.",),
+        "eng_stopped_behind": ("오케이, 뒤차 더 못 따라와. 잘했어.",),
+        "eng_catch_ahead": ("{el}이면 따라잡아.",),
+        "eng_catch_behind": ("{el}이면 붙어. 집중하자.",),
+        "eng_good_lap": ("방금 랩 좋았어.", "페이스 정말 좋아.",),
+        "eng_slow_lap": ("방금 랩 {et} 느렸어.",),
+        "eng_to_go": ("오케이, {er} 남았어.",),
     },
 }
 

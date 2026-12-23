@@ -1515,17 +1515,17 @@ namespace TeamRadio56.Replay
         private static void LapBriefs()
         {
             var a = Brief(0, null, (20, 2.0), (20, 1.6), (20, 1.2), (20, 1.4), (20, 1.4));
-            Check(a[0] == "Car behind, 2 flat." && a[1] == "Car behind, 1.6 now. He's quicker, four tenths that lap."
-                  && a[2] == "Gap behind, now 1.2. He took four tenths that lap. He's with you in 3 laps. Focus on your exits."
-                  && a[3] == "Okay, he's stopped closing. Car behind, 1.4 now." && a[4] == "",
+            Check(a[0] == "Gap behind, 2.0." && a[1] == "So, gap behind 1.6. He was four tenths quicker."
+                  && a[2] == "Gap behind, now 1.2. He's catching, four tenths that lap. He's with us in 3 laps. Keep your head down."
+                  && a[3] == "Okay, he's stopped catching. Good job. So, gap behind 1.4." && a[4] == "",
                   "한마디: 뒤차가 줄여 오다 멈춘다 (" + string.Join(" / ", a) + ")");
             var b = Brief(0, null, (2.0, -1), (2.0, -1), (2.1, -1), (2.0, -1), (2.0, -1));
-            Check(b[1] == "" && b[2] == "" && b[3] == "Gap's stable, 2 flat ahead. Good pace, keep it there." && b[4] == "", "한마디: 그대로면 조용히, 세 랩마다 한 번 (" + string.Join(" / ", b) + ")");
+            Check(b[1] == "" && b[2] == "" && b[3] == "Gap ahead, still 2.0. Pace is good." && b[4] == "", "한마디: 그대로면 조용히, 세 랩마다 한 번 (" + string.Join(" / ", b) + ")");
             var c = Brief(20, 6, (-1, -1), (-1, -1), (-1, -1));
-            Check(c[0] == "" && c[1] == "5 laps to go. Head down." && c[2] == "", "한마디: 남은 랩 (" + string.Join(" / ", c) + ")");
+            Check(c[0] == "" && c[1] == "Okay, 5 laps to go." && c[2] == "", "한마디: 남은 랩 (" + string.Join(" / ", c) + ")");
             Check(Brief(0, 6, (-1, -1), (-1, -1)).All(x => x == ""), "한마디: 시간제는 남은 랩을 말하지 않는다");
             var d = Brief(0, null, (0.8, 1.2));
-            Check(d[0] == "Gap ahead, eight tenths. Car behind, 1.2.", "한마디: 앞뒤로 끼었다 (" + d[0] + ")");
+            Check(d[0] == "Gap ahead, 0.8. Gap behind, 1.2.", "한마디: 앞뒤로 끼었다 (" + d[0] + ")");
             var e = Brief(0, null, (40, -1), (39.9, -1), (39.8, -1));
             Check(e.All(x => x == ""), "한마디: 먼 차는 조용히");
         }
