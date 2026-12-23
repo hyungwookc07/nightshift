@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -51,7 +52,7 @@ namespace TeamRadio56.Replay
                 Console.Error.WriteLine("서버 시작 실패: " + server.Error);
                 return 1;
             }
-            Console.WriteLine("http://127.0.0.1:" + port + "/  (stdin: race / pad / quit)");
+            Console.WriteLine("http://127.0.0.1:" + port + "/  (stdin: race / pad / quit)  PIN " + server.Pairing.Pin);
             server.SetState(true, false);
             string line;
             while ((line = Console.ReadLine()) != null)
@@ -133,7 +134,7 @@ namespace TeamRadio56.Replay
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
                     byte[] req = Encoding.ASCII.GetBytes(
-                        "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     string head = ReadHead(s);
@@ -169,7 +170,7 @@ namespace TeamRadio56.Replay
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
                     byte[] req = Encoding.ASCII.GetBytes(
-                        "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     ReadHead(s); ReadText(s); ReadText(s); ReadText(s);
@@ -185,7 +186,7 @@ namespace TeamRadio56.Replay
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
                     byte[] req = Encoding.ASCII.GetBytes(
-                        "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     ReadHead(s);
@@ -205,6 +206,80 @@ namespace TeamRadio56.Replay
                     check(vq == "{\"vol\":{\"master\":100,\"discord\":25,\"Spotify\":-1}}", "볼륨 정하기·묻기: " + vq);
                 }
                 check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
+
+                // -- 기기 등록: 다른 기기는 번호 없이 아무것도 못 보냄, PC(localhost)는 번호 없이
+                check(TouchServer.OriginAllowed(null, "x") && TouchServer.OriginAllowed("http://192.168.0.5:8890", "192.168.0.5:8890")
+                      && TouchServer.OriginAllowed("http://localhost:8890", "localhost:8890")
+                      && !TouchServer.OriginAllowed("https://evil.example", "localhost:8890")
+                      && !TouchServer.OriginAllowed("http://evil.example:8890", "evil.example:8890"), "Origin 확인(다른 사이트·DNS 리바인딩 거절)");
+                check(TouchServer.IsLocalHost("localhost:8890") && TouchServer.IsLocalHost("127.0.0.1:1") && TouchServer.IsLocalHost("[::1]:8890")
+                      && !TouchServer.IsLocalHost("192.168.0.5:8890") && !TouchServer.IsLocalHost("x"), "localhost 판정");
+                check(TouchServer.QueryValue("/ws?a=1&t=ab%20c", "t") == "ab c" && TouchServer.QueryValue("/ws", "t") == null, "주소 값 읽기");
+                using (var tcp = new TcpClient("127.0.0.1", port))
+                {
+                    NetworkStream s = tcp.GetStream();
+                    s.ReadTimeout = 3000;
+                    byte[] req = Encoding.ASCII.GetBytes("GET /ws HTTP/1.1\r\nHost: localhost:" + port + "\r\nOrigin: https://evil.example\r\n"
+                        + "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n");
+                    s.Write(req, 0, req.Length);
+                    check(ReadHead(s).StartsWith("HTTP/1.1 403"), "다른 사이트 페이지의 연결 403");
+                }
+                string devices = null;
+                server.Pairing.DevicesChanged += d => devices = d;
+                string pin = server.Pairing.Pin;
+                check(pin.Length == 4 && pin.All(char.IsDigit), "번호 네 자리: " + pin);
+                rec.Log.Clear();
+                string token;
+                using (var tcp = new TcpClient("127.0.0.1", port))
+                {
+                    NetworkStream s = WsOpen(tcp, "192.168.0.5:" + port, "/ws");
+                    check(ReadText(s) == "{\"pair\":\"need\"}", "다른 기기는 등록부터");
+                    SendMasked(s, "m 3 4\ncfg {\"box\":1}");
+                    string wrong = pin == "0000" ? "1111" : "0000";
+                    SendMasked(s, "pair " + wrong);
+                    check(ReadText(s) == "{\"pair\":\"bad\",\"left\":4}", "틀린 번호");
+                    check(rec.Log.Count == 0 && server.Config == "{\"box\":40}" && server.ClientCount == 0, "등록 전 명령·설정 무시, 상태도 안 보냄");
+                    SendMasked(s, "pair " + pin);
+                    string tk = ReadText(s);
+                    check(tk.StartsWith("{\"token\":\"") && tk.Length == 44, "맞으면 토큰: " + tk);
+                    token = tk.Substring(10, 32);
+                    check(ReadText(s).StartsWith("{\"cfg\":"), "등록 뒤 설정을 받음");
+                    WaitFor(() => devices != null);
+                    check(devices == token && server.Pairing.IsPaired(token), "등록 기기 저장");
+                }
+                using (var tcp = new TcpClient("127.0.0.1", port))
+                {
+                    NetworkStream s = WsOpen(tcp, "192.168.0.5:" + port, "/ws?t=" + token);
+                    check(ReadText(s).StartsWith("{\"cfg\":"), "등록 기기는 바로 붙음");
+                    SendMasked(s, "m 1 2");
+                    WaitFor(() => rec.Joined().Contains("move 1 2"));
+                    check(rec.Joined().Contains("move 1 2") && !rec.Joined().Contains("move 3 4"), "등록 기기 명령(등록 전 것은 없음): " + rec.Joined());
+                }
+                // 잠금: 주소마다 5번 틀리면 5분
+                var pg = new TouchPairing();
+                DateTime clock = new DateTime(2026, 1, 1);
+                pg.Now = () => clock;
+                string bad = pg.Pin == "0000" ? "1111" : "0000", tok2;
+                int left = 0;
+                TouchPairing.Result last = TouchPairing.Result.Ok;
+                for (int f = 0; f < 5; f++)
+                    last = pg.TryPair("a", bad, out tok2, out left);
+                check(last == TouchPairing.Result.Locked && pg.TryPair("a", pg.Pin, out tok2, out left) == TouchPairing.Result.Locked,
+                      "5번 틀리면 맞는 번호도 막힘");
+                check(pg.TryPair("b", pg.Pin, out tok2, out left) == TouchPairing.Result.Ok, "다른 주소는 그대로");
+                clock = clock.AddMinutes(6);
+                check(pg.TryPair("a", pg.Pin, out tok2, out left) == TouchPairing.Result.Ok, "5분 뒤 풀림");
+                string oldPin = pg.Pin;
+                for (int f = 0; f < 20; f++)
+                {
+                    clock = clock.AddMinutes(6);
+                    pg.TryPair("c" + f, oldPin == "0000" ? "1111" : "0000", out tok2, out left);
+                }
+                check(pg.TryPair("z", oldPin, out tok2, out left) != TouchPairing.Result.Ok || pg.Pin != oldPin, "모두 합쳐 20번 틀리면 번호 바뀜");
+                pg.Devices = "zz," + new string('a', 32) + "," + new string('a', 32);
+                check(pg.DeviceCount == 1, "저장된 기기 읽기(잘못된 것·중복 버림)");
+                pg.Forget();
+                check(pg.DeviceCount == 0, "등록 기기 지우기");
 
 
                 // -- 대시 중계: 자기 경로 말고는 SimHub 웹(가짜)으로 넘긴다
@@ -313,6 +388,17 @@ namespace TeamRadio56.Replay
                 ? "✅ 터치패드 셀프테스트 " + pass + "개 통과"
                 : "❌ 터치패드 셀프테스트 실패 " + failures.Count + "개 (통과 " + pass + ")");
             return failures.Count == 0 ? 0 : 1;
+        }
+
+        private static NetworkStream WsOpen(TcpClient tcp, string host, string path)
+        {
+            NetworkStream s = tcp.GetStream();
+            s.ReadTimeout = 3000;
+            byte[] req = Encoding.ASCII.GetBytes("GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\nOrigin: http://" + host + "\r\n"
+                + "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
+            s.Write(req, 0, req.Length);
+            ReadHead(s);
+            return s;
         }
 
         private static int FreePort()

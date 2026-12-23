@@ -322,9 +322,33 @@
   .seg { display: flex; gap: 4px; }
   .seg .chip { min-width: 0; }
   .note { color: var(--faint); font-size: 12px; margin-top: 12px; line-height: 1.6; }
+  /* 기기 등록 — 처음 여는 기기는 PC SimHub 버튼박스 탭의 네 자리 번호를 넣는다 */
+  #pair { position: fixed; inset: 0; z-index: 99; display: none; align-items: center; justify-content: center;
+          background: rgba(6,7,8,.96); }
+  body.pairing #pair { display: flex; }
+  #pair .card { width: min(420px, 88vw); padding: 28px 26px 24px; border: 1px solid #2a2e32; background: #0d0f11;
+                font-family: "Oxanium", system-ui, sans-serif; color: var(--ink); text-align: center; }
+  #pair h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: .12em; }
+  #pair h2 i { color: var(--lime); font-style: normal; letter-spacing: -.05em; margin-left: 8px; }
+  #pair p { margin: 6px 0 18px; color: var(--dim); font-size: 14px; line-height: 1.5; }
+  #pairIn { width: 100%; box-sizing: border-box; padding: 12px 0; font: 700 44px "Oxanium", system-ui; letter-spacing: .5em;
+            text-indent: .5em; text-align: center; color: var(--lime); background: #000; border: 1px solid #3a3f44;
+            border-radius: 0; outline: none; }
+  #pairIn:focus { border-color: var(--lime); }
+  #pairGo { margin-top: 14px; width: 100%; padding: 13px 0; font: 700 16px "Oxanium", system-ui; letter-spacing: .14em;
+            color: #000; background: var(--lime); border: 0; }
+  #pairGo:disabled { opacity: .35; }
+  #pairMsg { min-height: 20px; margin-top: 12px; font-size: 13px; color: var(--red); }
 </style>
 </head>
 <body>
+<div id="pair"><div class="card">
+  <h2>기기 등록<i>////</i></h2>
+  <p>PC의 SimHub → Nightshift → 버튼박스 탭에 보이는<br>네 자리 번호를 넣으세요. 이 기기는 한 번만 하면 돼요.</p>
+  <input id="pairIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="····">
+  <button id="pairGo" disabled>등록</button>
+  <div id="pairMsg"></div>
+</div></div>
 <div id="app" class="left">
   <div id="box">
     <div id="plate"><div id="lcd"><b class="pgArrow" id="pgPrev">◀</b><b class="pgArrow" id="pgNext">▶</b><div id="pgDots"></div><div id="nsb"></div><div id="pgName"></div><div id="led"></div></div><div id="bar">
@@ -720,12 +744,15 @@
   var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {}, dashes: [], sizes: {} };
   var outbox = [];
   function connect() {
-    try { ws = new WebSocket("ws://" + location.host + "/ws"); } catch (e) { later(); return; }
+    var tok = ""; try { tok = localStorage.getItem(STORE + ".tok") || ""; } catch (e) {}
+    try { ws = new WebSocket("ws://" + location.host + "/ws" + (tok ? "?t=" + encodeURIComponent(tok) : "")); } catch (e) { later(); return; }
     ws.onopen = function () { wsOk = true; retry = 500; status(); flushOut(); };
     ws.onmessage = function (e) {
       var s = null;
       try { s = JSON.parse(e.data); } catch (x) { return; }
-      if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
+      if (s && ("pair" in s)) { gotPair(s); return; }
+      if (s && ("token" in s)) { try { localStorage.setItem(STORE + ".tok", s.token); } catch (x) {} endPair(); return; }
+      if (s && ("cfg" in s)) { endPair(); gotCfg(s.cfg); return; }
       if (s && ("vol" in s)) { gotVol(s.vol || {}); return; }
       if (s && ("band" in s)) { gotBand(s.band); return; }
       if (s && ("dashes" in s)) { server.dashes = s.dashes || []; server.sizes = s.sizes || {}; server.proxy = !!s.proxy; fillDashPicks(); layout(); applyMode(); return; }
@@ -736,6 +763,49 @@
     ws.onclose = function () { wsOk = false; status(); later(); };
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
   }
+  // ---------------------------------------------------------------- 기기 등록
+  var pairing = false, pairTimer = 0;
+  function gotPair(s) {
+    pairing = true;
+    document.body.classList.add("pairing");
+    var inp = $("pairIn"), go = $("pairGo"), msg = $("pairMsg");
+    clearInterval(pairTimer);
+    if (s.pair === "locked") {
+      var left = s.sec || 300;
+      inp.disabled = go.disabled = true;
+      var tick = function () {
+        msg.textContent = "여러 번 틀려서 잠깐 막혔어요. " + Math.ceil(left / 60) + "분 뒤 다시 해 주세요.";
+        if (--left <= 0) { clearInterval(pairTimer); location.reload(); }
+      };
+      tick(); pairTimer = setInterval(tick, 1000);
+      return;
+    }
+    inp.disabled = false;
+    go.disabled = inp.value.length !== 4;
+    msg.textContent = s.pair === "bad" ? "번호가 달라요. " + (s.left || 0) + "번 더 틀리면 잠깐 막혀요." : "";
+    if (s.pair === "bad") { inp.value = ""; go.disabled = true; }
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+  }
+  function endPair() {
+    if (!pairing) return;
+    pairing = false;
+    clearInterval(pairTimer);
+    document.body.classList.remove("pairing");
+    try { $("pairIn").blur(); } catch (e) {}
+  }
+  function sendPair() {
+    var v = $("pairIn").value.replace(/\D/g, "");
+    if (v.length !== 4 || !ws || ws.readyState !== 1) return;
+    ws.send("pair " + v);
+    $("pairGo").disabled = true;
+  }
+  $("pairIn").addEventListener("input", function () {
+    this.value = this.value.replace(/\D/g, "").slice(0, 4);
+    $("pairGo").disabled = this.value.length !== 4;
+    if (this.value.length === 4) sendPair();
+  });
+  $("pairGo").addEventListener("click", sendPair);
+
   function later() { setTimeout(connect, retry); retry = Math.min(retry * 2, 5000); }
   function send(line) { outbox.push(line); }
   function flushOut() {

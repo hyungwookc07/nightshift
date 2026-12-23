@@ -70,7 +70,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.35.0-lite";
+        public const string Version = "0.37.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -388,6 +388,8 @@ namespace TeamRadio56.SimHub
             AttachOverlayProperties();
             _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
+            _touch.Pairing.Devices = Settings != null ? Settings.TouchpadDevices : null;
+            _touch.Pairing.DevicesChanged += list => { _touchDevices = list; _touchDevicesDirty = true; };
             _touch.DashList = InstalledDashes;
             _touch.DashProxyPort = 8888;   // SimHub 웹 대시 — 같은 출처로 중계해 페이지가 위 메뉴를 숨긴다
             _touch.DashSize = InstalledDashSize;
@@ -800,6 +802,8 @@ namespace TeamRadio56.SimHub
         public TouchServer Touchpad { get { return _touch; } }
         private volatile bool _touchConfigDirty;
         private volatile string _touchConfig;
+        private volatile bool _touchDevicesDirty;
+        private volatile string _touchDevices;
 
         /// <summary>설정(켜기·포트)대로 서버를 켜거나 끈다. 설정 화면이 바꾼 뒤 부른다.</summary>
         public void ApplyTouchpad()
@@ -1317,6 +1321,12 @@ namespace TeamRadio56.SimHub
                 // 페이지가 바꾼 설정은 네트워크 스레드에서 오므로 여기(갱신 루프)에서 저장한다
                 _touchConfigDirty = false;
                 Settings.TouchpadConfig = _touchConfig;
+                SaveSettings();
+            }
+            if (_touchDevicesDirty && Settings != null)
+            {
+                _touchDevicesDirty = false;
+                Settings.TouchpadDevices = _touchDevices;
                 SaveSettings();
             }
 
