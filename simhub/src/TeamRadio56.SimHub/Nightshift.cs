@@ -389,6 +389,7 @@ namespace TeamRadio56.SimHub
             _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
             _touch.DashList = InstalledDashes;
+            _touch.DashProxyPort = 8888;   // SimHub 웹 대시 — 같은 출처로 중계해 페이지가 위 메뉴를 숨긴다
             _touch.DashSize = InstalledDashSize;
             _touch.Volume = new WinVolume();
             ApplyTouchpad();

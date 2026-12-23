@@ -726,7 +726,7 @@
       if (s && ("cfg" in s)) { gotCfg(s.cfg); return; }
       if (s && ("vol" in s)) { gotVol(s.vol || {}); return; }
       if (s && ("band" in s)) { gotBand(s.band); return; }
-      if (s && ("dashes" in s)) { server.dashes = s.dashes || []; server.sizes = s.sizes || {}; fillDashPicks(); layout(); applyMode(); return; }
+      if (s && ("dashes" in s)) { server.dashes = s.dashes || []; server.sizes = s.sizes || {}; server.proxy = !!s.proxy; fillDashPicks(); layout(); applyMode(); return; }
       server.connected = !!s.connected; server.race = !!s.race;
       gotLamps(s.lamps);
       status(); applyMode();
@@ -876,6 +876,8 @@
     var n = dashName(document.body.classList.contains("portrait"));
     if (n === "none") return "";
     if (n === "url") return listUrl(cfg.dashUrl);
+    // 플러그인이 8888 을 중계하면 같은 출처(/Dash…)로 띄운다 — 그래야 SimHub 위 메뉴를 이 페이지가 숨길 수 있다
+    if (server.proxy) return "/Dash?v=" + STAMP + "#" + encodeURI(n);
     return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
   }
   function fillDashPicks() {
@@ -907,8 +909,43 @@
     iframe.src = url;
     // SimHub 웹 대시는 터치 기기에서 열릴 때 위쪽에 메뉴(Fullscreen·Reload…)를 띄우고, 위로 밀어야 닫힌다.
     // 다른 주소(8888)라 이 페이지가 닫을 수 없으니, 대시가 뜬 뒤 잠깐 터치 층을 걷어 직접 밀게 한다.
-    iframe.addEventListener("load", function () { dashGrace(10000); });
+    iframe.addEventListener("load", function () {
+      if (hideDashMenu(iframe)) { graceUntil = 0; clearTimeout(graceTimer); applyMode(); } else dashGrace(10000);
+    });
     $("dashbox").appendChild(iframe);
+  }
+  // 같은 출처면 SimHub 이 터치 기기에 띄우는 위 메뉴(Fullscreen·Reload·Back… "Swipe up or down to toggle controls")를
+  // 숨긴다. 메뉴 글을 찾아 그 글을 감싼 떠 있는 상자(position fixed/absolute, 화면 60% 보다 작음)에 표시를 달고
+  // !important 로 감춘다. SimHub 이 나중에 다시 그려도 지켜보다 다시 단다. 다른 출처면 false(→ 10초 유예).
+  var MENU_WORDS = /toggle controls|change page/i;
+  function hideDashMenu(fr) {
+    var doc;
+    try { doc = fr.contentDocument; if (!doc || !doc.body) return false; } catch (e) { return false; }
+    if (!doc.getElementById("nsHideCss")) {
+      var st = doc.createElement("style"); st.id = "nsHideCss";
+      st.textContent = "[data-ns-hide]{display:none!important}";
+      (doc.head || doc.documentElement).appendChild(st);
+    }
+    var win = fr.contentWindow;
+    function sweep() {
+      var walker = doc.createTreeWalker(doc.body, 4, null), t;
+      while ((t = walker.nextNode())) {
+        if (!MENU_WORDS.test(t.nodeValue || "") || !t.parentElement || /^(SCRIPT|STYLE)$/.test(t.parentElement.tagName)) continue;
+        var el = t.parentElement, pick = null;
+        while (el && el !== doc.body) {
+          var cs = win.getComputedStyle(el);
+          if (cs.position === "fixed" || cs.position === "absolute") {
+            var r = el.getBoundingClientRect();
+            if (r.height < win.innerHeight * 0.6) pick = el; else break;
+          }
+          el = el.parentElement;
+        }
+        (pick || t.parentElement).setAttribute("data-ns-hide", "");
+      }
+    }
+    sweep();
+    try { new win.MutationObserver(function () { sweep(); }).observe(doc.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    return true;
   }
   var graceUntil = 0, graceTimer = 0;
   function dashGrace(ms) {
