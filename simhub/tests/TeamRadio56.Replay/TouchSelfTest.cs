@@ -45,6 +45,7 @@ namespace TeamRadio56.Replay
             server.Volume = new FakeVolume();
             server.DashList = () => new[] { "Nightshift_Console", "Nightshift_Console_820x640", "Nightshift_Matrix_iPhone", "Nightshift_Pitwall" };
             server.DashSize = n => n == "Nightshift_Console" ? "600x800" : n == "Nightshift_Console_820x640" ? "820x640" : n == "Nightshift_Matrix_iPhone" ? "812x375" : "1194x834";
+            server.DashProxyPort = 8888;   // 시험용 가짜 대시(예: python -m http.server 8888)
             if (!server.Start(port))
             {
                 Console.Error.WriteLine("서버 시작 실패: " + server.Error);
@@ -138,7 +139,7 @@ namespace TeamRadio56.Replay
                     string head = ReadHead(s);
                     check(head.Contains("101") && head.Contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "WebSocket 핸드셰이크: " + head);
                     check(ReadText(s) == "{\"cfg\":null}", "연결하자마자 설정(아직 없음)");
-                    check(ReadText(s) == "{\"dashes\":[],\"sizes\":{}}", "연결하자마자 대시 목록(없음)");
+                    check(ReadText(s) == "{\"dashes\":[],\"sizes\":{},\"proxy\":false}", "연결하자마자 대시 목록(없음)");
                     check(ReadText(s) == "{\"connected\":true,\"race\":false,\"lamps\":\"\"}", "연결하자마자 상태");
                     server.SetState(true, true);
                     check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"\"}", "상태가 바뀌면 푸시");
@@ -190,7 +191,7 @@ namespace TeamRadio56.Replay
                     ReadHead(s);
                     check(ReadText(s) == "{\"cfg\":{\"box\":40}}", "다음 연결이 저장된 설정을 받음");
                     string dl = ReadText(s);
-                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"],\"sizes\":{\"Nightshift_Console\":\"600x800\"}}", "대시 목록(따옴표 이스케이프): " + dl);
+                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"],\"sizes\":{\"Nightshift_Console\":\"600x800\"},\"proxy\":false}", "대시 목록(따옴표 이스케이프): " + dl);
                     ReadText(s);   // 상태
                     var fv = new FakeVolume();
                     server.Volume = fv;
@@ -205,6 +206,79 @@ namespace TeamRadio56.Replay
                 }
                 check(!TouchServer.IsConfigJson("[1]") && !TouchServer.IsConfigJson(null), "객체 아닌 설정 거부");
 
+
+                // -- 대시 중계: 자기 경로 말고는 SimHub 웹(가짜)으로 넘긴다
+                check(TouchServer.IsOwnPath("/") && TouchServer.IsOwnPath("/?setup") && TouchServer.IsOwnPath("/ws")
+                      && !TouchServer.IsOwnPath("/Dash?v=1") && !TouchServer.IsOwnPath("/signalr/x"), "중계 대상 경로");
+                string ph = TouchServer.ProxyHead("GET /Dash HTTP/1.1\r\nHost: x\r\nConnection: keep-alive\r\nKeep-Alive: 5\r\n\r\n", false);
+                check(ph == "GET /Dash HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", "보통 요청은 Connection: close");
+                string pu = TouchServer.ProxyHead("GET /h HTTP/1.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n", true);
+                check(pu.Contains("Connection: Upgrade") && pu.Contains("Upgrade: websocket"), "업그레이드는 그대로");
+                var fake = new TcpListener(IPAddress.Loopback, 0);
+                fake.Start();
+                int fport = ((IPEndPoint)fake.LocalEndpoint).Port;
+                string seen = null;
+                var ft = new System.Threading.Thread(() =>
+                {
+                    try
+                    {
+                        for (int k = 0; k < 2; k++)
+                        {
+                            using (TcpClient c = fake.AcceptTcpClient())
+                            {
+                                NetworkStream fs = c.GetStream();
+                                var sb = new StringBuilder();
+                                var one = new byte[1];
+                                while (!sb.ToString().EndsWith("\r\n\r\n") && fs.Read(one, 0, 1) > 0) sb.Append((char)one[0]);
+                                string rq = sb.ToString();
+                                if (rq.Contains("Upgrade: websocket"))
+                                {
+                                    byte[] a = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
+                                    fs.Write(a, 0, a.Length);
+                                    var b2 = new byte[4];
+                                    int got = 0;
+                                    while (got < 4) { int r2 = fs.Read(b2, got, 4 - got); if (r2 <= 0) break; got += r2; }
+                                    fs.Write(b2, 0, got);   // 메아리
+                                    System.Threading.Thread.Sleep(100);
+                                }
+                                else
+                                {
+                                    seen = rq;
+                                    byte[] a = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: keep-alive\r\n\r\nDASH");
+                                    fs.Write(a, 0, a.Length);
+                                    System.Threading.Thread.Sleep(3000);   // 안 닫아도 중계는 길이만큼 넘기고 끊어야 함
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception) { }
+                }) { IsBackground = true };
+                ft.Start();
+                server.DashProxyPort = fport;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                string pr = HttpGet(port, "/Dash?v=1");
+                check(pr.StartsWith("HTTP/1.1 200") && pr.EndsWith("DASH") && pr.Contains("Connection: close") && sw.ElapsedMilliseconds < 2500,
+                      "GET /Dash 중계(답 Connection: close, 길이만큼 넘기고 끊음): " + pr.Replace("\r\n", " | ") + " " + sw.ElapsedMilliseconds + "ms");
+                check(seen != null && seen.StartsWith("GET /Dash?v=1 HTTP/1.1") && seen.Contains("Connection: close"), "SimHub 쪽이 받은 요청");
+                check(HttpGet(port, "/").Contains("Nightshift"), "중계 켜도 / 는 이 페이지");
+                using (var tcp = new TcpClient("127.0.0.1", port))
+                {
+                    NetworkStream s = tcp.GetStream();
+                    s.ReadTimeout = 3000;
+                    byte[] req = Encoding.ASCII.GetBytes("GET /hub HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
+                    s.Write(req, 0, req.Length);
+                    string h101 = ReadHead(s);
+                    s.Write(new byte[] { 1, 2, 3, 4 }, 0, 4);
+                    var e = new byte[4];
+                    int got = 0;
+                    while (got < 4) { int r2 = s.Read(e, got, 4 - got); if (r2 <= 0) break; got += r2; }
+                    check(h101.StartsWith("HTTP/1.1 101") && got == 4 && e[3] == 4, "WebSocket 업그레이드 중계(양쪽 이음)");
+                }
+                fake.Stop();
+                server.DashProxyPort = FreePort();   // 아무도 안 듣는 포트 → 502
+                check(HttpGet(port, "/Dash").StartsWith("HTTP/1.1 502"), "SimHub 웹이 없으면 502");
+                server.DashProxyPort = 0;
+                check(HttpGet(port, "/nope").StartsWith("HTTP/1.1 404"), "중계 끄면 404");
 
                 // 같은 포트 두 번째 서버는 실패하고 이유를 남긴다
                 var second = new TouchServer(new Recorder());

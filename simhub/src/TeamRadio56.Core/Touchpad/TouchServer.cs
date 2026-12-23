@@ -82,6 +82,12 @@ namespace TeamRadio56.Core.Touchpad
         /// <summary>버튼박스 슬라이더가 바꾸는 볼륨. null 이면 볼륨 명령을 버린다.</summary>
         public ITouchVolume Volume { get; set; }
 
+        /// <summary>
+        /// SimHub 웹 대시 포트(보통 8888). 0 이면 끔. 켜면 이 서버가 자기 것(/, /ws) 말고의 요청을 그 포트로
+        /// 그대로 넘긴다 — 페이지가 대시를 같은 출처(/Dash?…)로 띄워 SimHub 위 메뉴를 숨길 수 있게.
+        /// </summary>
+        public int DashProxyPort { get; set; }
+
         private static void AppendJsonString(StringBuilder sb, string n)
         {
             sb.Append('"');
@@ -128,7 +134,8 @@ namespace TeamRadio56.Core.Touchpad
                     sb.Append(":\"").Append(size).Append('"');
                 }
             }
-            return sb.Append("}}").ToString();
+            sb.Append("},\"proxy\":").Append(DashProxyPort > 0 ? "true" : "false");
+            return sb.Append("}").ToString();
         }
 
         private static string CfgMessage(string config)
@@ -318,13 +325,25 @@ namespace TeamRadio56.Core.Touchpad
                 NetworkStream stream = tcp.GetStream();
                 stream.ReadTimeout = 10000;
                 Dictionary<string, string> headers;
-                string path = ReadRequest(stream, out headers);
+                string method, head;
+                string path = ReadRequest(stream, out headers, out method, out head);
                 if (path == null)
                 {
                     tcp.Close();
                     return;
                 }
                 string upgrade;
+                if (!IsOwnPath(path) && DashProxyPort > 0)
+                {
+                    ProxyToDash(tcp, stream, head, headers);
+                    return;
+                }
+                if (method != "GET")
+                {
+                    Respond(stream, "405 Method Not Allowed", "text/plain", Encoding.UTF8.GetBytes("method not allowed"));
+                    tcp.Close();
+                    return;
+                }
                 if (path == "/ws" && headers.TryGetValue("upgrade", out upgrade)
                     && upgrade.Equals("websocket", StringComparison.OrdinalIgnoreCase))
                 {
@@ -523,10 +542,128 @@ namespace TeamRadio56.Core.Touchpad
             return buf;
         }
 
-        /// <summary>요청 줄과 헤더를 읽는다. 경로(쿼리 포함) 또는 null. 헤더 이름은 소문자.</summary>
-        private static string ReadRequest(Stream s, out Dictionary<string, string> headers)
+        /// <summary>이 서버가 직접 답하는 경로: 페이지(/, /?…, /index.html)와 WebSocket(/ws). 나머지는 대시 중계 대상.</summary>
+        public static bool IsOwnPath(string path)
+        {
+            return path == "/" || path == "/ws" || path == "/index.html"
+                || path.StartsWith("/?", StringComparison.Ordinal) || path.StartsWith("/ws?", StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// 요청을 SimHub 웹 대시(127.0.0.1:DashProxyPort)로 넘기고 답을 그대로 돌려준다. 보통 요청은 Connection: close 로
+        /// 바꿔 한 번 오가고 끝(같은 연결로 이 서버 페이지 요청이 섞이지 않게), WebSocket 업그레이드는 양쪽을 끝까지 잇는다.
+        /// </summary>
+        private void ProxyToDash(TcpClient tcp, NetworkStream client, string head, Dictionary<string, string> headers)
+        {
+            string up;
+            bool upgrade = headers.TryGetValue("upgrade", out up) && up.Length > 0;
+            TcpClient back = null;
+            try
+            {
+                back = new TcpClient();
+                back.NoDelay = true;
+                back.Connect(IPAddress.Loopback, DashProxyPort);
+                NetworkStream server = back.GetStream();
+                byte[] h = Encoding.ASCII.GetBytes(ProxyHead(head, upgrade));
+                server.Write(h, 0, h.Length);
+                string len;
+                long body;
+                if (headers.TryGetValue("content-length", out len) && long.TryParse(len, out body) && body > 0)
+                    Copy(client, server, body);
+                if (upgrade)
+                {
+                    client.ReadTimeout = Timeout.Infinite;
+                    var pump = new Thread(() => { try { Copy(client, server, -1); } catch (Exception) { } try { back.Close(); } catch (Exception) { } })
+                    { IsBackground = true, Name = "Nightshift dash proxy" };
+                    pump.Start();
+                }
+                if (upgrade)
+                {
+                    Copy(server, client, -1);
+                    return;
+                }
+                // 보통 요청: 답 머리의 Connection 도 close 로 바꿔 브라우저가 이 연결을 다시 쓰지 않게 하고,
+                // 몸 길이를 알면 그만큼만 넘기고 끊는다(SimHub 이 연결을 안 닫아도 기다리지 않게)
+                server.ReadTimeout = 120000;
+                Dictionary<string, string> rh;
+                string rmethod, rhead;
+                if (ReadRequest(server, out rh, out rmethod, out rhead, true) == null || rhead == null)
+                    return;
+                byte[] oh = Encoding.ASCII.GetBytes(ProxyHead(rhead, false));
+                client.Write(oh, 0, oh.Length);
+                string rlen;
+                long rbody;
+                if (rh.TryGetValue("content-length", out rlen) && long.TryParse(rlen, out rbody))
+                    Copy(server, client, rbody);
+                else
+                    Copy(server, client, -1);
+            }
+            catch (Exception ex)
+            {
+                if (back == null || !back.Connected)
+                {
+                    FileLog.Warn("대시 중계: SimHub 웹(" + DashProxyPort + ")에 못 붙음 — " + ex.Message);
+                    try { Respond(client, "502 Bad Gateway", "text/plain", Encoding.UTF8.GetBytes("SimHub web dash not reachable")); } catch (Exception) { }
+                }
+            }
+            finally
+            {
+                try { if (back != null) back.Close(); } catch (Exception) { }
+                try { tcp.Close(); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>넘길 요청 머리: Host 는 SimHub 쪽으로, 보통 요청은 Connection: close, 업그레이드는 그대로.</summary>
+        public static string ProxyHead(string head, bool upgrade)
+        {
+            var sb = new StringBuilder();
+            string[] lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
+            bool connSet = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string l = lines[i];
+                if (l.Length == 0)
+                    continue;
+                if (i > 0)
+                {
+                    int c = l.IndexOf(':');
+                    string name = c > 0 ? l.Substring(0, c).Trim().ToLowerInvariant() : "";
+                    if (!upgrade && (name == "connection" || name == "keep-alive" || name == "proxy-connection"))
+                    {
+                        if (!connSet) { sb.Append("Connection: close\r\n"); connSet = true; }
+                        continue;
+                    }
+                }
+                sb.Append(l).Append("\r\n");
+            }
+            if (!upgrade && !connSet)
+                sb.Append("Connection: close\r\n");
+            return sb.Append("\r\n").ToString();
+        }
+
+        private static void Copy(Stream from, Stream to, long count)
+        {
+            var buf = new byte[16384];
+            while (count != 0)
+            {
+                int want = count < 0 || count > buf.Length ? buf.Length : (int)count;
+                int n = from.Read(buf, 0, want);
+                if (n <= 0)
+                    break;
+                to.Write(buf, 0, n);
+                to.Flush();
+                if (count > 0)
+                    count -= n;
+            }
+        }
+
+        /// <summary>요청 줄과 헤더를 읽는다. 경로(쿼리 포함) 또는 null. 헤더 이름은 소문자. head 는 받은 그대로(빈 줄까지).</summary>
+        private static string ReadRequest(Stream s, out Dictionary<string, string> headers, out string method, out string head,
+                                          bool response = false)
         {
             headers = new Dictionary<string, string>();
+            method = null;
+            head = null;
             var sb = new StringBuilder();
             var one = new byte[1];
             while (sb.Length < 8192)
@@ -541,8 +678,12 @@ namespace TeamRadio56.Core.Touchpad
             }
             string[] lines = sb.ToString().Split(new[] { "\r\n" }, StringSplitOptions.None);
             string[] first = lines[0].Split(' ');
-            if (first.Length < 2 || first[0] != "GET")
+            if (first.Length < 2 || first[0].Length == 0)
                 return null;
+            if (response && !first[0].StartsWith("HTTP/", StringComparison.Ordinal))
+                return null;
+            method = first[0];
+            head = sb.ToString();
             for (int i = 1; i < lines.Length; i++)
             {
                 int colon = lines[i].IndexOf(':');
