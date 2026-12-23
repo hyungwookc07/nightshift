@@ -993,6 +993,24 @@ namespace TeamRadio56.Core.Logic
                     for (int f = 1; f <= SegBriefFuelMax; f++)
                         yield return f;
                     break;
+                case "eg":
+                    for (int t10 = 1; t10 <= 99; t10++)
+                        yield return Messages.SecondsText(t10 / 10.0);
+                    for (int g = 10; g <= SpeechDomain.EngGapMax; g++)
+                        yield return Messages.SecondsText(g);
+                    break;
+                case "et":
+                    foreach (double d in SpeechDomain.SegEngTenths)
+                        yield return Messages.TenthsText(d);
+                    break;
+                case "el":
+                    for (int n = SegRivalLapsMin; n <= SegRivalLapsMax; n++)
+                        yield return Messages.LapsText(n);
+                    break;
+                case "er":
+                    foreach (int n in SpeechDomain.SegEngToGo)
+                        yield return Messages.LapsText(n);
+                    break;
                 default:
                     throw new InvalidOperationException("브리핑 변형 슬롯 도메인 없음: " + name);
             }

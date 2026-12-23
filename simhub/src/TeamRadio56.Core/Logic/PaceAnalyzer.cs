@@ -20,31 +20,11 @@ namespace TeamRadio56.Core.Logic
         private readonly Dictionary<string, double> _lastReport =
             new Dictionary<string, double>();
 
-        private volatile LiveGaps _live;     // 마지막 틱 (iRacing) — 보이스 스레드가 말하기 직전에 읽는다
+        private readonly LapBrief _brief = new LapBrief();   // iRacing 레이스 — 한마디로 묶어 말한다
 
-        /// <summary>매 틱 — 갭 콜이 큐에서 기다리는 사이 바뀐 값을 말하게.</summary>
         public void OnTick(Snapshot snap)
         {
-            _live = snap.Session.LiveGaps;
-        }
-
-        /// <summary>말하기 직전 — 상대가 바뀌었으면 버리고, 같으면 지금 갭으로 고친다.</summary>
-        private Func<bool> Refresh(Dictionary<string, object> data)
-        {
-            LiveGaps then = _live;
-            if (then == null)
-                return null;
-            bool ahead = (string)data["who"] == "ahead";
-            int id = ahead ? then.AheadId : then.BehindId;
-            return () =>
-            {
-                LiveGaps now = _live;
-                double gap = now == null ? -1 : ahead ? now.Ahead : now.Behind;
-                if (now == null || (ahead ? now.AheadId : now.BehindId) != id || gap < 0)
-                    return false;
-                data["gap"] = Math.Round(gap, 1);
-                return true;
-            };
+            _brief.OnTick(snap);
         }
 
         public PaceAnalyzer(double paceDeltaSec = 0.7, double gapChangeSecPerLap = 0.4)
@@ -56,7 +36,7 @@ namespace TeamRadio56.Core.Logic
         public void Reset()
         {
             _lastReport.Clear();
-            _live = null;
+            _brief.Reset();
         }
 
         /// <summary>pace.comment_direction — 랩타임 편차 콜 방향 ("slower"/"faster").
@@ -108,6 +88,11 @@ namespace TeamRadio56.Core.Logic
             double delta = lap.LapTime - baseline;
 
             string direction = baselineReady ? CommentDirection(delta, _paceDelta) : null;
+            if (state.IsRace && Sims.IsIRacing(snap))
+            {
+                _brief.OnLap(state, snap, bus, lap, direction, Math.Abs(delta));
+                return;
+            }
             if (direction != null)
             {
                 var ev = new RadioEvent
@@ -134,7 +119,6 @@ namespace TeamRadio56.Core.Logic
                     Type = EventTypes.GapComment,
                     Priority = Priority.Normal,
                     Data = gapEv,
-                    ValidFn = Refresh(gapEv),
                     DedupKey = "gap_" + lap.LapNumber,
                 });
             }

@@ -52,6 +52,7 @@ namespace TeamRadio56.Replay
             OwnTimedLap();
             LiveOrder();
             LiveGapCalls();
+            LapBriefs();
             Straights();
             TimedRaceLaps(0, 50, true);
             TimedRaceLaps(300, 50, true);       // 선두가 6초 앞
@@ -1463,12 +1464,18 @@ namespace TeamRadio56.Replay
                       double at = (400 - 0.4 * c.T) / 50;      // 그 시각의 실제 갭 (근사)
                       return Math.Abs((double)c.Ev.Data["gap"] - at) < 0.25;
                   }), "갭 값이 그 순간의 실제 갭 (" + string.Join(", ", gaps.Select(c => c.T.ToString("F0") + "초 " + c.Ev.Data["gap"])) + ")");
-            var pace = h.Of(EventTypes.RivalPace);
-            Check(pace.Count >= 1 && (string)pace[0].Ev.Data["mode"] == "catch"
-                  && Math.Abs(Convert.ToInt32(pace[0].Ev.Data["laps"])
-                              - Convert.ToDouble(pace[0].Ev.Data["gap"]) / 0.65) <= 1.6,
+            var pace = gaps.Where(c => Convert.ToInt32(c.Ev.Data["laps"]) > 0).ToList();
+            Check(pace.Count >= 1 && pace.All(c => Math.Abs(Convert.ToInt32(c.Ev.Data["laps"])
+                      - Convert.ToDouble(c.Ev.Data["gap"]) / 0.65) <= 1.6
+                      && c.Ev.Message.Contains(Messages.LapsText(Convert.ToInt32(c.Ev.Data["laps"])))),
                   "몇 랩 뒤 따라잡는지는 잰 갭의 추세로 ("
-                  + string.Join(", ", pace.Select(c => c.Ev.Data["gap"] + "s/" + c.Ev.Data["laps"] + "랩")) + ")");
+                  + string.Join(" / ", gaps.Select(c => c.T.ToString("F0") + "초 " + c.Ev.Message)) + ")");
+            Check(gaps.All(c => c.Ev.Message.Contains(Messages.SecondsText((double)c.Ev.Data["gap"]))
+                      && !string.IsNullOrEmpty(c.Ev.Fallback)), "한마디 — 지금 갭과 예전 팩용 대체 문장 (" + string.Join(" / ", gaps.Select(c => c.T.ToString("F0") + "초 " + c.Ev.Data["gap"] + " | " + c.Ev.Message + " | " + c.Ev.Fallback)) + ")");
+            Check(gaps.Select(c => c.Ev.Message).Distinct().Count() == gaps.Count, "한마디 — 같은 말을 되풀이하지 않는다");
+            Check(h.Of(EventTypes.RivalPace).Count == 0 && h.Of(EventTypes.PaceComment).Count == 0, "한마디 — 따로 떼어 말하지 않는다");
+            var known = new HashSet<string>(PregenSentences.Enumerate().Select(k => k.Value));
+            Check(gaps.All(c => Messages.SplitSentences(c.Ev.Message).All(known.Contains)), "한마디 — 모든 문장이 음성 팩 목록에 있다");
 
             LapRecord L(int n, double g, int id) => new LapRecord { LapNumber = n, GapAhead = g, GapBehind = -1, AheadId = id, Valid = true };
             Check(GapTrends.Closing(new[] { L(1, 5, 1), L(2, 4.6, 1), L(3, 4.0, 1) }, true) == 0.5, "추세: 세 랩 평균");
@@ -1482,6 +1489,43 @@ namespace TeamRadio56.Replay
             var pit = h.Of(EventTypes.RivalPit, t0);
             Check(pit.Count == 1 && pit[0].Ev.Message == "P1 in class, car ahead, just pitted.",
                   "라이벌 피트는 사실만 (실제 " + (pit.Count > 0 ? pit[0].Ev.Message : "없음") + ")");
+        }
+
+        /// <summary>LapBrief만 — 갭 표를 넣고 랩마다 무슨 말을 하는지.</summary>
+        private static List<string> Brief(int maxLaps, int? lapsLeft, params (double Ahead, double Behind)[] laps)
+        {
+            var brief = new LapBrief();
+            var state = new RaceState();
+            var said = new List<string>();
+            for (int i = 0; i < laps.Length; i++)
+            {
+                var snap = new Snapshot { Session = new SessionInfo { MaxLaps = maxLaps } };
+                snap.Session.LiveGaps = new LiveGaps { AheadId = 1, BehindId = 2, Ahead = laps[i].Ahead, Behind = laps[i].Behind };
+                var lap = new LapRecord { LapNumber = i + 1, GapAhead = laps[i].Ahead, GapBehind = laps[i].Behind, AheadId = 1, BehindId = 2, Valid = true };
+                state.Laps.Add(lap);
+                state.RaceEnd.LapsLeft = lapsLeft - i;
+                var fresh = new EventBus(null);                    // 쿨다운 없이 말 내용만
+                brief.OnLap(state, snap, fresh, lap, null, 0);
+                RadioEvent ev = fresh.Pop(0);
+                said.Add(ev == null ? "" : ev.Message);
+            }
+            return said;
+        }
+
+        private static void LapBriefs()
+        {
+            var a = Brief(0, null, (20, 2.0), (20, 1.6), (20, 1.2));
+            Check(a[0] == "Car behind, 2 seconds." && a[1] == "Car behind's at 1.6 seconds now. He took four tenths out of you that lap."
+                  && a[2].EndsWith("On this pace he's with you in 3 laps."), "한마디: 뒤차가 줄여 온다 (" + string.Join(" / ", a) + ")");
+            var b = Brief(0, null, (2.0, -1), (2.0, -1), (2.1, -1), (2.0, -1), (2.0, -1));
+            Check(b[1] == "" && b[2] == "" && b[3].StartsWith("Still 2 seconds") && b[4] == "", "한마디: 그대로면 조용히, 세 랩마다 한 번 (" + string.Join(" / ", b) + ")");
+            var c = Brief(20, 6, (-1, -1), (-1, -1), (-1, -1));
+            Check(c[0] == "" && c[1] == "5 laps to go." && c[2] == "", "한마디: 남은 랩 (" + string.Join(" / ", c) + ")");
+            Check(Brief(0, 6, (-1, -1), (-1, -1)).All(x => x == ""), "한마디: 시간제는 남은 랩을 말하지 않는다");
+            var d = Brief(0, null, (0.8, 1.2));
+            Check(d[0] == "Car ahead, 0.8 seconds. Car behind, 1.2 seconds.", "한마디: 앞뒤로 끼었다 (" + d[0] + ")");
+            var e = Brief(0, null, (40, -1), (39.9, -1), (39.8, -1));
+            Check(e.All(x => x == ""), "한마디: 먼 차는 조용히");
         }
 
         private static void Straights()

@@ -102,6 +102,17 @@ namespace TeamRadio56.Core.Logic
         public static readonly double[] SegCoach = Tenths(1, 29);
         public static readonly int[] CoachSectors = { 1, 2, 3 };
 
+        // 랩마다 한마디 (LapBrief) — 갭 0.1~9.9초·10~60초, 변화 0.1~2.0초, 남은 랩
+        public const int EngGapMax = 60;
+        public static readonly double[] SegEngTenths = Tenths(1, 20);
+        public static readonly int[] SegEngToGo = { 2, 3, 5, 10 };
+
+        public static bool EngTenthsOk(double d)
+        {
+            double t = Fixed(d, 1);
+            return t >= 0.1 && t <= 2.0;
+        }
+
         // -- 술어 -----------------------------------------------------------
 
         /// <summary>변화율 랩당 10초 이상은 피트/FCY 산물 — 말하지 않는다.

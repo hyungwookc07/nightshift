@@ -152,6 +152,19 @@ def seconds_text(sec: float) -> str:
     return "1 second" if v == "1" else f"{v} seconds"
 
 
+_TENTHS_EN = ("", "a tenth", "two tenths", "three tenths", "four tenths", "half a second",
+              "six tenths", "seven tenths", "eight tenths", "nine tenths")
+
+
+def tenths_text(sec: float) -> str:
+    """갭 변화를 말하는 식으로 ("three tenths"/"half a second"/"1.2 seconds"/"0.3초") —
+    C# Messages.TenthsText."""
+    n = int(f"{sec:.1f}".replace(".", ""))
+    if LANG != "ko" and 1 <= n <= 9:
+        return _TENTHS_EN[n]
+    return seconds_text(n / 10)
+
+
 def fmt_laptime(sec: float) -> str:
     """랩타임 표기 — 0.1초로 먼저 반올림한 뒤 분/초로 나눈다 (59.96초가
     "1 60.0"이 되지 않게). C# Messages.FmtLaptime 미러."""
@@ -625,6 +638,22 @@ _V = {
             "Keep doing what you're doing.",
             "Head down, carry on.",
         ),
+        # 랩마다 한마디 — iRacing 레이스 (C# LapBrief). {eg} 갭, {et} 0.1초 단위 변화, {el}·{er} 랩 수
+        "eng_ahead": ("Car ahead, {eg}.", "{eg} to the car ahead.", "He's {eg} up the road.",),
+        "eng_behind": ("Car behind, {eg}.", "{eg} back to the car behind.",),
+        "eng_now_ahead": ("Now {eg} to the car ahead.", "Car ahead's at {eg} now.",),
+        "eng_now_behind": ("Car behind's at {eg} now.", "Now {eg} to the car behind.",),
+        "eng_still_ahead": ("Still {eg} to the car ahead.",),
+        "eng_still_behind": ("Still {eg} to the car behind.",),
+        "eng_closer_ahead": ("You took {et} out of him that lap.", "That's {et} closer.",),
+        "eng_further_ahead": ("He pulled {et} on you that lap.", "He was {et} quicker there.",),
+        "eng_closer_behind": ("He took {et} out of you that lap.", "He found {et} on that one.",),
+        "eng_further_behind": ("You pulled {et} on him that lap.", "That's {et} more in hand.",),
+        "eng_catch_ahead": ("On this pace you're with him in {el}.", "Keep that up and you've got him in {el}.",),
+        "eng_catch_behind": ("On this pace he's with you in {el}.", "He'll be with you in {el}.",),
+        "eng_good_lap": ("Good lap.", "Strong lap, that.", "Nice, that's the pace.",),
+        "eng_slow_lap": ("That one was {et} off your pace.", "Lost {et} on that lap.",),
+        "eng_to_go": ("{er} to go.",),
     },
     "ko": {
         "brief_open_practice": ("무전 체크. 연습 세션이야.", "무전 체크. 연습이야, 랩 쌓아 보자."),
@@ -652,6 +681,21 @@ _V = {
         "brief_start_spotter": ("스타트 구간은 좌우 콜 위주로 간다.",),
         "brief_close_race": ("첫 랩 침착하게.", "1코너 사고만 피하자."),
         "brief_close_mid": ("이대로 간다.",),
+        "eng_ahead": ("앞차까지 {eg}.", "앞차 {eg} 앞이야.",),
+        "eng_behind": ("뒤차 {eg} 뒤야.", "뒤차까지 {eg}.",),
+        "eng_now_ahead": ("앞차 이제 {eg}.",),
+        "eng_now_behind": ("뒤차 이제 {eg}.",),
+        "eng_still_ahead": ("앞차 그대로 {eg}.",),
+        "eng_still_behind": ("뒤차 그대로 {eg}.",),
+        "eng_closer_ahead": ("방금 랩에 {et} 줄였어.", "{et} 가까워졌어.",),
+        "eng_further_ahead": ("방금 랩은 앞차가 {et} 빨랐어.", "{et} 벌어졌어.",),
+        "eng_closer_behind": ("방금 랩에 뒤차가 {et} 줄였어.", "뒤차가 {et} 빨랐어.",),
+        "eng_further_behind": ("방금 랩에 {et} 벌렸어.", "{et} 더 여유 생겼어.",),
+        "eng_catch_ahead": ("이 페이스면 {el} 안에 붙어.",),
+        "eng_catch_behind": ("이 페이스면 {el} 안에 따라와.",),
+        "eng_good_lap": ("좋은 랩이야.", "좋아, 그 페이스야.",),
+        "eng_slow_lap": ("방금 랩은 평소보다 {et} 느렸어.",),
+        "eng_to_go": ("{er} 남았어.",),
     },
 }
 

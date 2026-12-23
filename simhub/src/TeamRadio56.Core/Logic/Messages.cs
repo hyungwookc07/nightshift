@@ -304,6 +304,19 @@ namespace TeamRadio56.Core.Logic
             return v == "1" ? "1 second" : v + " seconds";
         }
 
+        private static readonly string[] TenthsEn =
+        {
+            "", "a tenth", "two tenths", "three tenths", "four tenths", "half a second",
+            "six tenths", "seven tenths", "eight tenths", "nine tenths",
+        };
+
+        /// <summary>messages.py tenths_text — "three tenths"/"half a second"/"1.2 seconds"/"0.3초".</summary>
+        public static string TenthsText(double sec)
+        {
+            int n = (int)Math.Round(SpeechDomain.Fixed(sec, 1) * 10);
+            return !IsKo && n >= 1 && n <= 9 ? TenthsEn[n] : SecondsText(n / 10.0);
+        }
+
         /// <summary>
         /// messages.py fmt_laptime — "2 oh 1.8" / "2분 1.8초". 0.1초로 먼저 반올림한 뒤
         /// 분/초로 나눈다 (59.96초가 "1 60.0"이 되지 않게).
@@ -693,6 +706,81 @@ namespace TeamRadio56.Core.Logic
                 "Carry on with the plan.",
                 "Keep doing what you're doing.",
                 "Head down, carry on.",
+            }),
+            // 랩마다 한마디 (LapBrief)
+            new KeyValuePair<string, string[]>("eng_ahead", new[]
+            {
+                "Car ahead, {eg}.",
+                "{eg} to the car ahead.",
+                "He's {eg} up the road.",
+            }),
+            new KeyValuePair<string, string[]>("eng_behind", new[]
+            {
+                "Car behind, {eg}.",
+                "{eg} back to the car behind.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_ahead", new[]
+            {
+                "Now {eg} to the car ahead.",
+                "Car ahead's at {eg} now.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_behind", new[]
+            {
+                "Car behind's at {eg} now.",
+                "Now {eg} to the car behind.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_ahead", new[]
+            {
+                "Still {eg} to the car ahead.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_behind", new[]
+            {
+                "Still {eg} to the car behind.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
+            {
+                "You took {et} out of him that lap.",
+                "That's {et} closer.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_ahead", new[]
+            {
+                "He pulled {et} on you that lap.",
+                "He was {et} quicker there.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_behind", new[]
+            {
+                "He took {et} out of you that lap.",
+                "He found {et} on that one.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_behind", new[]
+            {
+                "You pulled {et} on him that lap.",
+                "That's {et} more in hand.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
+            {
+                "On this pace you're with him in {el}.",
+                "Keep that up and you've got him in {el}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_behind", new[]
+            {
+                "On this pace he's with you in {el}.",
+                "He'll be with you in {el}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_good_lap", new[]
+            {
+                "Good lap.",
+                "Strong lap, that.",
+                "Nice, that's the pace.",
+            }),
+            new KeyValuePair<string, string[]>("eng_slow_lap", new[]
+            {
+                "That one was {et} off your pace.",
+                "Lost {et} on that lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_to_go", new[]
+            {
+                "{er} to go.",
             }),
         };
 

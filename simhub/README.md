@@ -86,6 +86,9 @@ IRSDK_VER 2)을 읽어 같은 `Snapshot`으로 바꾼다 — 분석기는 대부
     다른 오버레이의 관찰에서 왔고 실제 기록으로 확인해야 한다. 완주를 덮는 연료면 경고하지 않는다.
   - 말하는 때 — 가속 페달 80% 미만이거나 핸들 20도 넘게 꺾은 동안 Normal 콜은 최대 6초 미룬다(`EventBus.HoldBriefly`).
   - 갭 — 레이스 갭 콜은 4랩 기준이 차기 전, 두 번째 랩부터.
+  - 랩마다 한마디 — `LapBrief`가 갭·이번 랩 변화·따라잡기·남은 랩을 `gap_comment` 한 건으로 묶는다(`pace_comment`·
+    `rival_pace`는 iRacing에서 내지 않음). 문장은 `messages.py`의 `eng_*` 변형, 변형은 차례로 돈다. 새 문장이 음성
+    팩에 없으면 예전 갭 콜로 대신 말한다. 남은 랩은 랩 수가 정해진 레이스에서만 말한다.
   - 클래스 서열 — 계열을 모르는 클래스(GTP·GT4·TCR …)는 관측 베스트 랩, 아직 없으면 세션 정보의
     클래스 예상 랩(`CarClassEstLapTime`)으로 (`VehicleClass.PaceWithEstimates`).
   - 깃발 — 코션은 FCY 속도를 말하지 않는 `caution_start`, 피트 오픈은 `caution_pits_open`, 로컬 옐로

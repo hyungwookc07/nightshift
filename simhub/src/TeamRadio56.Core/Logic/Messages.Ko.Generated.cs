@@ -224,6 +224,73 @@ namespace TeamRadio56.Core.Logic
             {
                 "이대로 간다.",
             }),
+            new KeyValuePair<string, string[]>("eng_ahead", new[]
+            {
+                "앞차까지 {eg}.",
+                "앞차 {eg} 앞이야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_behind", new[]
+            {
+                "뒤차 {eg} 뒤야.",
+                "뒤차까지 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_ahead", new[]
+            {
+                "앞차 이제 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_behind", new[]
+            {
+                "뒤차 이제 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_ahead", new[]
+            {
+                "앞차 그대로 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_behind", new[]
+            {
+                "뒤차 그대로 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
+            {
+                "방금 랩에 {et} 줄였어.",
+                "{et} 가까워졌어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_ahead", new[]
+            {
+                "방금 랩은 앞차가 {et} 빨랐어.",
+                "{et} 벌어졌어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_behind", new[]
+            {
+                "방금 랩에 뒤차가 {et} 줄였어.",
+                "뒤차가 {et} 빨랐어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_behind", new[]
+            {
+                "방금 랩에 {et} 벌렸어.",
+                "{et} 더 여유 생겼어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
+            {
+                "이 페이스면 {el} 안에 붙어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_behind", new[]
+            {
+                "이 페이스면 {el} 안에 따라와.",
+            }),
+            new KeyValuePair<string, string[]>("eng_good_lap", new[]
+            {
+                "좋은 랩이야.",
+                "좋아, 그 페이스야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_slow_lap", new[]
+            {
+                "방금 랩은 평소보다 {et} 느렸어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_to_go", new[]
+            {
+                "{er} 남았어.",
+            }),
         };
 
         /// <summary>messages._WHEELS["ko"] — 앞왼·앞오·뒤왼·뒤오.</summary>
