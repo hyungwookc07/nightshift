@@ -298,6 +298,9 @@
   #sheet.open { display: flex; }
   #sheet .card { background: var(--panel); border: 1.5px solid var(--strong); width: min(520px, 92vw);
     max-height: 90vh; overflow: auto; padding: 18px 20px; touch-action: pan-y; }
+  #sheet h3 { margin: 18px 0 2px; font-size: 12px; letter-spacing: .12em; color: var(--lime); font-weight: 600; }
+  #sheet label small { display: block; font-size: 11px; color: #777; margin-top: 2px; }
+  .chip.nw { white-space: nowrap; }
   #sheet h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .1em; color: var(--lime); text-transform: uppercase; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .row label { color: var(--dim); font-size: 13px; }
@@ -335,6 +338,18 @@
 <div id="sheet">
   <div class="card">
     <h2>설정</h2>
+    <h3>버튼 페이지</h3>
+    <div class="row"><label>페이지<small>버튼박스 위 띠의 ◀ ▶ 또는 옆으로 밀기로 넘김</small></label>
+      <div class="seg wrap" id="pgList"></div></div>
+    <div class="row"><label>이 페이지</label>
+      <div class="seg wrap"><input type="text" id="pgNameIn" placeholder="페이지 이름" autocomplete="off" spellcheck="false" style="width:140px">
+        <button class="chip nw" id="pgLeft">◀</button><button class="chip nw" id="pgRight">▶</button>
+        <button class="chip nw" id="pgDel">지우기</button></div></div>
+    <div class="row"><label>새 페이지 · 프리셋으로 채우기<small>프리셋을 누르면 지금 페이지 버튼이 그걸로 바뀜</small></label>
+      <div class="seg wrap"><button class="chip nw" id="pgAdd">+ 빈 페이지</button>
+        <button class="chip nw" data-preset="race">레이스카</button>
+        <button class="chip nw" data-preset="util">가끔 쓰는 조작</button></div></div>
+    <h3>버튼박스·터치패드</h3>
     <div class="row"><label>버튼박스 위치</label>
       <div class="seg" id="posSeg">
         <button class="chip" data-v="left">왼쪽</button><button class="chip" data-v="right">오른쪽</button>
@@ -363,6 +378,7 @@
       <div class="seg wrap" id="bandSeg"><button class="chip" data-v="rpm">회전수</button><button class="chip" data-v="delta">델타</button><button class="chip" data-v="fuel">연료</button><button class="chip" data-v="pedals">페달</button><button class="chip" data-v="assist">TC·ABS 개입</button><button class="chip" data-v="off">끔</button></div></div>
     <div class="row"><label>버튼 햅틱 (안드로이드·아이폰)</label>
       <div class="seg" id="hapSeg"><button class="chip" data-v="1">켬</button><button class="chip" data-v="0">끔</button></div></div>
+    <h3>대시</h3>
     <div class="row"><label>대시 (가로 배치)</label><select id="dashPick"></select></div>
     <div class="row"><label>대시 (세로 배치)</label><select id="dashPickP"></select></div>
     <div class="row"><label>대시 (폰)</label><select id="dashPickPh"></select></div>
@@ -380,16 +396,6 @@
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
-    <div class="row"><label>페이지 (버튼박스 위 띠를 누르면 넘어감)</label>
-      <div class="seg wrap" id="pgList"></div></div>
-    <div class="row"><label>이 페이지</label>
-      <div class="seg wrap"><input type="text" id="pgNameIn" placeholder="페이지 이름" autocomplete="off" spellcheck="false" style="width:140px">
-        <button class="chip" id="pgLeft">◀</button><button class="chip" id="pgRight">▶</button>
-        <button class="chip" id="pgDel">지우기</button></div></div>
-    <div class="row"><label>새 페이지 · 이 페이지를 프리셋으로 채우기</label>
-      <div class="seg wrap"><button class="chip" id="pgAdd">+ 빈 페이지</button>
-        <button class="chip" data-preset="race">레이스카</button>
-        <button class="chip" data-preset="util">가끔 쓰는 조작</button></div></div>
     <div class="row" style="border:0;justify-content:flex-end;padding-top:14px">
       <button class="chip on" id="closeSheet">닫기</button>
     </div>
