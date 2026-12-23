@@ -162,11 +162,6 @@
     stroke-linecap: round; stroke-linejoin: round; }
   .cell.square svg.ic { width: auto; height: 80%; }
   .cell.tall svg.ic { width: 76%; height: auto; }
-  /* 자리표에서 가로 두 칸을 받은 네모 버튼: 칸 너비를 채우고 그림 옆에 이름 */
-  .cell.square.wide .bezel { aspect-ratio: auto; width: calc(100% - var(--u, 64px) * .16); max-width: none; padding: calc(var(--u, 64px) * .055); }
-  .cell.square.wide .cap { flex-direction: row; gap: calc(var(--u, 64px) * .07); }
-  .cell.square.wide svg.ic { height: 68%; }
-  .cell.square.wide .legend { font-size: clamp(10px, calc(var(--u, 64px) * .18), 21px); letter-spacing: .06em; }
   .cell.add .bezel { opacity: .5; }
   body.edit .cell:not(.add) .bezel { outline: 1.5px dashed var(--amber); outline-offset: 6px; }
 
@@ -570,11 +565,12 @@
   // 레이스카와 겹치지 않아 프리셋을 바꿔도 게임에 묶은 것이 그대로다
   var PRESETS = {
     race: { name: "레이스카", keys: DEFAULT_KEYS },
-    // 랠리(Assetto Corsa Rally 기준): 피트·무전·비 라이트 대신 리스폰·중립·카메라·FFB ±.
+    // 랠리(Assetto Corsa Rally 기준): 피트·무전·비 라이트 대신 리스폰·뒤 보기·중립·카메라·FFB ±.
     // 레이스카에도 있는 기능은 같은 키·같은 자리. 리스폰은 게임에서 쓰는 R 을 그대로 보낸다(누르고 있기)
     rally: { name: "랠리", keys: [
       { label: "RESPAWN", icon: "recover", keys: "R", color: "orange", shape: "square" },
-      DEFAULT_KEYS[2],                                      // LIGHTS
+      { label: "LOOK BACK", icon: "mirror", keys: "Alt+Shift+F3", color: "blue", shape: "square" },
+      DEFAULT_KEYS[2], DEFAULT_KEYS[3],                     // LIGHTS · 하이빔(FLASH)
       DEFAULT_KEYS[4], DEFAULT_KEYS[5], DEFAULT_KEYS[6],    // IGN · 시동 · 와이퍼
       { label: "NEUTRAL", icon: "neutral", keys: "Ctrl+Alt+F6", color: "lime", shape: "round" },
       DEFAULT_KEYS[8], DEFAULT_KEYS[9], DEFAULT_KEYS[10],   // TC+ · ABS+ · BB+
@@ -627,19 +623,18 @@
   // 다른 프리셋은 관련된 버튼끼리 세로 줄로 모은 자리표(가로 4칸·세로 7칸일 때만).
   // 같은 이름이 위아래로 이어지면 그만큼 칸을 차지하고, null 은 빈칸.
   var GRIDS = {
-    // 리스폰·라이트는 흔들리는 차에서도 누르기 쉽게 두 칸
     rally: { sign: "RESPAWN",
-      L: [["RESPAWN", "RESPAWN",      "LIGHTS",       "LIGHTS"],
+      L: [["RESPAWN", "LOOK BACK",    "LIGHTS",       "FLASH"],
           ["IGN",     "ENGINE START", "ENGINE START", "WIPER"],
           ["IGN",     "ENGINE START", "ENGINE START", "NEUTRAL"],
           ["TC|+",    "ABS|+",        "BB|+",         "FFB|+"],
           ["TC|−",    "ABS|−",        "BB|−",         "FFB|−"],
           ["CAMERA",  "ESC",          "UP",           "ENTER"],
           ["HUD",     "LEFT",         "DOWN",         "RIGHT"]],
-      P: [["IGN",  "ENGINE START", "ENGINE START", "WIPER",   "RESPAWN", "RESPAWN", "CAMERA"],
-          ["IGN",  "ENGINE START", "ENGINE START", "NEUTRAL", "LIGHTS",  "LIGHTS",  "HUD"],
-          ["TC|+", "ABS|+",        "BB|+",         "FFB|+",   "ESC",     "UP",      "ENTER"],
-          ["TC|−", "ABS|−",        "BB|−",         "FFB|−",   "LEFT",    "DOWN",    "RIGHT"]] },
+      P: [["IGN",  "ENGINE START", "ENGINE START", "WIPER",   "RESPAWN",   "LIGHTS", "CAMERA"],
+          ["IGN",  "ENGINE START", "ENGINE START", "NEUTRAL", "LOOK BACK", "FLASH",  "HUD"],
+          ["TC|+", "ABS|+",        "BB|+",         "FFB|+",   "ESC",       "UP",     "ENTER"],
+          ["TC|−", "ABS|−",        "BB|−",         "FFB|−",   "LEFT",      "DOWN",   "RIGHT"]] },
     util: { sign: "RECENTER",
       L: [["RECENTER",    "CAMERA",       "LOOK BACK",    "HUD"],
           ["IGN",         "ENGINE START", "ENGINE START", "CHAT"],
@@ -1092,13 +1087,6 @@
       if (portrait) el.style.order = k.label in ORDER_P ? ORDER_P[k.label] : 100 + i;
       var sp = spots && spots[k.label];
       if (sp) { el.style.gridRow = sp[0] + " / span " + sp[2]; el.style.gridColumn = sp[1] + " / span " + sp[3]; }
-      if (sp && sp[3] > 1 && k.shape === "square") {
-        el.classList.add("wide");
-        if (k.icon && ICONS[k.icon]) {
-          var wl = document.createElement("span"); wl.className = "legend"; wl.textContent = k.label;
-          el.querySelector(".cap").appendChild(wl);
-        }
-      }
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
