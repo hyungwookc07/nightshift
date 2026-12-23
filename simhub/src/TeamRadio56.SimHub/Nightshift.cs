@@ -70,7 +70,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.33.0-lite";
+        public const string Version = "0.34.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
