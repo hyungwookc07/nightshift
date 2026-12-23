@@ -317,6 +317,17 @@ namespace TeamRadio56.Core.Logic
             return !IsKo && n >= 1 && n <= 9 ? TenthsEn[n] : SecondsText(n / 10.0);
         }
 
+        /// <summary>messages.py gap_call_text — 무전 식 갭 "1.6"/"2 flat"/"four tenths"/"12 seconds".</summary>
+        public static string GapCallText(double sec)
+        {
+            if (IsKo || sec >= 9.95)
+                return SecondsText(sec);
+            string v = PyFixed(sec, 1);
+            if (v.StartsWith("0.", StringComparison.Ordinal))
+                return TenthsText(sec);
+            return v.EndsWith(".0", StringComparison.Ordinal) ? v.Substring(0, v.Length - 2) + " flat" : v;
+        }
+
         /// <summary>
         /// messages.py fmt_laptime — "2 oh 1.8" / "2분 1.8초". 0.1초로 먼저 반올림한 뒤
         /// 분/초로 나눈다 (59.96초가 "1 60.0"이 되지 않게).
@@ -710,77 +721,83 @@ namespace TeamRadio56.Core.Logic
             // 랩마다 한마디 (LapBrief)
             new KeyValuePair<string, string[]>("eng_ahead", new[]
             {
+                "Gap ahead, {eg}.",
                 "Car ahead, {eg}.",
-                "{eg} to the car ahead.",
-                "He's {eg} up the road.",
             }),
             new KeyValuePair<string, string[]>("eng_behind", new[]
             {
                 "Car behind, {eg}.",
-                "{eg} back to the car behind.",
+                "Gap behind, {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_now_ahead", new[]
             {
-                "Now {eg} to the car ahead.",
-                "Car ahead's at {eg} now.",
+                "Gap ahead, now {eg}.",
+                "Car ahead, {eg} now.",
             }),
             new KeyValuePair<string, string[]>("eng_now_behind", new[]
             {
-                "Car behind's at {eg} now.",
-                "Now {eg} to the car behind.",
+                "Car behind, {eg} now.",
+                "Gap behind, now {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_still_ahead", new[]
             {
-                "Still {eg} to the car ahead.",
+                "Gap's stable, {eg} ahead. Good pace, keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_still_behind", new[]
             {
-                "Still {eg} to the car behind.",
+                "Gap's stable, {eg} behind. Keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
             {
-                "You took {et} out of him that lap.",
-                "That's {et} closer.",
+                "You're {et} quicker.",
+                "You took {et} that lap. Good job.",
             }),
             new KeyValuePair<string, string[]>("eng_further_ahead", new[]
             {
-                "He pulled {et} on you that lap.",
-                "He was {et} quicker there.",
+                "He's {et} quicker.",
+                "He pulled {et} that lap.",
             }),
             new KeyValuePair<string, string[]>("eng_closer_behind", new[]
             {
-                "He took {et} out of you that lap.",
-                "He found {et} on that one.",
+                "He's quicker, {et} that lap.",
+                "He took {et} that lap.",
             }),
             new KeyValuePair<string, string[]>("eng_further_behind", new[]
             {
-                "You pulled {et} on him that lap.",
-                "That's {et} more in hand.",
+                "You're pulling away, {et} that lap.",
+                "You gained {et} that lap. Good job.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_ahead", new[]
+            {
+                "Okay, that's levelled off. Don't force it.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_behind", new[]
+            {
+                "Okay, he's stopped closing.",
+                "Okay, he's not gaining any more.",
             }),
             new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
             {
-                "On this pace you're with him in {el}.",
-                "Keep that up and you've got him in {el}.",
+                "You'll have him in {el}, no rush.",
+                "That's {el} to get him. Keep it tidy.",
             }),
             new KeyValuePair<string, string[]>("eng_catch_behind", new[]
             {
-                "On this pace he's with you in {el}.",
-                "He'll be with you in {el}.",
+                "He's with you in {el}. Focus on your exits.",
+                "He'll be on you in {el}. Clean exits.",
             }),
             new KeyValuePair<string, string[]>("eng_good_lap", new[]
             {
-                "Good lap.",
-                "Strong lap, that.",
-                "Nice, that's the pace.",
+                "Good lap, good lap.",
+                "That's the pace. Keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_slow_lap", new[]
             {
-                "That one was {et} off your pace.",
-                "Lost {et} on that lap.",
+                "That one cost us {et}. Reset, next lap.",
             }),
             new KeyValuePair<string, string[]>("eng_to_go", new[]
             {
-                "{er} to go.",
+                "{er} to go. Head down.",
             }),
         };
 

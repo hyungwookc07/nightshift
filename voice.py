@@ -857,10 +857,10 @@ def _brief_slot_domain(name: str):
     if name == "length":
         return sorted({brief_length_text(m) for m in SEG_BRIEF_MINUTES},
                       key=lambda x: x)
-    from messages import tenths_text
+    from messages import gap_call_text, tenths_text
     from speech_domain import SEG_ENG_GAPS, SEG_ENG_TENTHS, SEG_ENG_TO_GO
     if name == "eg":
-        return [seconds_text(g) for g in SEG_ENG_GAPS]
+        return [gap_call_text(g) for g in SEG_ENG_GAPS]
     if name == "et":
         return [tenths_text(d) for d in SEG_ENG_TENTHS]
     if name == "el":

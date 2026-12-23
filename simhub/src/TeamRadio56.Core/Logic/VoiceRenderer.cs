@@ -995,9 +995,9 @@ namespace TeamRadio56.Core.Logic
                     break;
                 case "eg":
                     for (int t10 = 1; t10 <= 99; t10++)
-                        yield return Messages.SecondsText(t10 / 10.0);
+                        yield return Messages.GapCallText(t10 / 10.0);
                     for (int g = 10; g <= SpeechDomain.EngGapMax; g++)
-                        yield return Messages.SecondsText(g);
+                        yield return Messages.GapCallText(g);
                     break;
                 case "et":
                     foreach (double d in SpeechDomain.SegEngTenths)

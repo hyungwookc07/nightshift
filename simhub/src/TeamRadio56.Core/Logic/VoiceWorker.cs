@@ -198,6 +198,13 @@ namespace TeamRadio56.Core.Logic
                 if (!string.IsNullOrEmpty(other))
                     r = _sink.Speak(other, tone, urgent, cut);
             }
+            // 풀에 새 줄이 섞여 있고 팩은 아직 옛 것 — 같은 풀에서 다시 고른다
+            for (int i = 0; i < 6 && r == SpeakResult.Dropped && string.IsNullOrEmpty(ev.Message); i++)
+            {
+                string again = _renderer.TextFor(ev).Key;
+                if (!string.IsNullOrEmpty(again) && again != text)
+                    r = _sink.Speak(again, tone, urgent, cut);
+            }
             if (r == SpeakResult.Dropped)
                 call.Dropped = true;
             // 중요한 말이 끊겼으면 한 번 더 (같은 문장으로) — 유효 시간이 지났으면 버스가 버린다

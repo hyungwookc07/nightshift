@@ -226,13 +226,11 @@ namespace TeamRadio56.Core.Logic
             }),
             new KeyValuePair<string, string[]>("eng_ahead", new[]
             {
-                "앞차까지 {eg}.",
-                "앞차 {eg} 앞이야.",
+                "앞차 {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_behind", new[]
             {
-                "뒤차 {eg} 뒤야.",
-                "뒤차까지 {eg}.",
+                "뒤차 {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_now_ahead", new[]
             {
@@ -244,52 +242,59 @@ namespace TeamRadio56.Core.Logic
             }),
             new KeyValuePair<string, string[]>("eng_still_ahead", new[]
             {
-                "앞차 그대로 {eg}.",
+                "앞차 그대로 {eg}. 페이스 좋아, 유지.",
             }),
             new KeyValuePair<string, string[]>("eng_still_behind", new[]
             {
-                "뒤차 그대로 {eg}.",
+                "뒤차 그대로 {eg}. 그대로 유지.",
             }),
             new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
             {
-                "방금 랩에 {et} 줄였어.",
-                "{et} 가까워졌어.",
+                "네가 {et} 빨라.",
+                "방금 랩 {et} 줄였어. 잘했어.",
             }),
             new KeyValuePair<string, string[]>("eng_further_ahead", new[]
             {
-                "방금 랩은 앞차가 {et} 빨랐어.",
-                "{et} 벌어졌어.",
+                "앞차가 {et} 빨라.",
+                "방금 랩 {et} 벌어졌어.",
             }),
             new KeyValuePair<string, string[]>("eng_closer_behind", new[]
             {
-                "방금 랩에 뒤차가 {et} 줄였어.",
-                "뒤차가 {et} 빨랐어.",
+                "뒤차가 더 빨라, {et}.",
+                "방금 랩 {et} 따라왔어.",
             }),
             new KeyValuePair<string, string[]>("eng_further_behind", new[]
             {
-                "방금 랩에 {et} 벌렸어.",
-                "{et} 더 여유 생겼어.",
+                "벌어지고 있어, {et}.",
+                "방금 랩 {et} 벌렸어. 잘했어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_ahead", new[]
+            {
+                "오케이, 더 안 줄어들어. 무리하지 마.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_behind", new[]
+            {
+                "오케이, 뒤차 더 못 붙어.",
             }),
             new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
             {
-                "이 페이스면 {el} 안에 붙어.",
+                "{el}이면 잡아, 서두르지 마.",
             }),
             new KeyValuePair<string, string[]>("eng_catch_behind", new[]
             {
-                "이 페이스면 {el} 안에 따라와.",
+                "{el}이면 붙어. 코너 탈출에 집중.",
             }),
             new KeyValuePair<string, string[]>("eng_good_lap", new[]
             {
-                "좋은 랩이야.",
-                "좋아, 그 페이스야.",
+                "좋은 랩, 좋은 랩.",
             }),
             new KeyValuePair<string, string[]>("eng_slow_lap", new[]
             {
-                "방금 랩은 평소보다 {et} 느렸어.",
+                "방금 랩 {et} 손해. 다음 랩 다시.",
             }),
             new KeyValuePair<string, string[]>("eng_to_go", new[]
             {
-                "{er} 남았어.",
+                "{er} 남았어. 집중.",
             }),
         };
 

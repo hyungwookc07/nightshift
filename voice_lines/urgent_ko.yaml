@@ -254,6 +254,7 @@ green_flag:                  # 리스타트
 
 final_lap:                   # 마지막 랩
   casual:
+    - "마지막 랩, 마지막 랩. 이대로 가져오자."
     - "마지막 랩. 이대로 가져오자."
     - "파이널 랩. 체커까지 깔끔하게."
 
@@ -331,7 +332,7 @@ post_race_pit:               # 체커 뒤 피트인
 
 position_up:                 # 클래스 순위 상승
   casual:
-    - "포지션 업. P{place}."
+    - "P{place}, P{place}야. 잘했어."
     - "P{place}. 좋아."
     - "P{place}. 흐름 유지."
 
@@ -422,11 +423,11 @@ spot_clear_all:
 
 incident_ahead:              # 앞차가 코스를 벗어났거나 기어가는 중 (iRacing)
   urgent:
-    - "앞에 사고! 조심."
+    - "앞에 사고, 앞에 사고. 조심."
     - "앞차 문제 생겼어. 감속 준비."
     - "앞에 느린 차! 라인 조심."
 
 incident_ahead_multi:
   urgent:
-    - "앞에 사고! 여러 대야. 감속."
+    - "큰 사고, 큰 사고! 감속해."
     - "앞에 큰 사고! 속도 줄이고 빈 곳 찾아."

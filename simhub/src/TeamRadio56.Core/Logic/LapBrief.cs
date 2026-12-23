@@ -6,7 +6,7 @@ namespace TeamRadio56.Core.Logic
 {
     /// <summary>
     /// iRacing 레이스 — 랩마다 갭·페이스·따라잡기를 따로 말하지 않고 엔지니어처럼 한마디로 묶는다.
-    /// "Car ahead, 1.9 seconds. You took three tenths out of him that lap. On this pace you're with him in 6 laps."
+    /// "Gap ahead, 1.9. You're three tenths quicker. You'll have him in 6 laps, no rush." — 결론·숫자·할 일 순서.
     /// 숫자는 모두 잰 값이고, 지난번과 달라진 게 없으면 조용히 있는다. (C#만 — iRacing은 플러그인 전용)
     /// </summary>
     public sealed class LapBrief
@@ -26,6 +26,7 @@ namespace TeamRadio56.Core.Logic
             public double Gap;
             public int Lap;
             public int CatchLap = -100;
+            public bool Closing;           // 좁혀진다고 말해 둔 상태
         }
 
         private sealed class Side
@@ -36,6 +37,7 @@ namespace TeamRadio56.Core.Logic
             public double? Trend;          // 이번 랩에 좁혀진 초 (+면 좁혀짐)
             public int CatchLaps;          // 0 = 말하지 않음
             public bool Still;
+            public bool Stopped;           // 좁혀진다고 했는데 멈췄다 — 앞말을 이어받는다
             public double Score;
         }
 
@@ -114,6 +116,7 @@ namespace TeamRadio56.Core.Logic
                     _told[main.Ahead] = t = new Told { Id = main.Id };
                 t.Gap = main.Gap;
                 t.Lap = lap.LapNumber;
+                t.Closing = main.Trend.HasValue && main.Trend.Value >= 0.15;
                 if (main.CatchLaps > 0)
                     t.CatchLap = lap.LapNumber;
             }
@@ -151,10 +154,11 @@ namespace TeamRadio56.Core.Logic
                         && (t == null || lap.LapNumber - t.CatchLap >= CatchEveryLaps))
                         s.CatchLaps = laps;
                 }
+                s.Stopped = t != null && t.Closing && s.CatchLaps == 0 && s.Trend.HasValue && s.Trend.Value <= 0.05;
                 bool far = gap > NearSec;
                 if (far && s.CatchLaps == 0 && !(closing.HasValue && Math.Abs(closing.Value) >= FarTrendMin))
                     continue;
-                if (t != null && s.CatchLaps == 0 && Math.Abs(gap - t.Gap) < NewsSec)
+                if (t != null && s.CatchLaps == 0 && !s.Stopped && Math.Abs(gap - t.Gap) < NewsSec)
                 {
                     if (gap > StillMaxSec || lap.LapNumber - t.Lap < StillEveryLaps)
                         continue;
@@ -173,10 +177,12 @@ namespace TeamRadio56.Core.Logic
             Told t;
             bool again = _told.TryGetValue(s.Ahead, out t) && t.Id == s.Id
                          && lap.LapNumber - t.Lap <= CatchEveryLaps + 1;
+            if (s.Stopped)
+                parts.Add(Fixed("eng_stopped_" + who));
             parts.Add(GapPart((s.Still ? "eng_still_" : again ? "eng_now_" : "eng_") + who, s.Ahead, s.Id));
 
             double moved = Math.Abs(s.Trend ?? 0.0);
-            if (!s.Still && moved >= 0.15 && SpeechDomain.EngTenthsOk(moved))
+            if (!s.Still && !s.Stopped && moved >= 0.15 && SpeechDomain.EngTenthsOk(moved))
                 parts.Add(Fixed((s.Trend > 0 ? "eng_closer_" : "eng_further_") + who,
                                 "et", Messages.TenthsText(moved)));
             if (s.CatchLaps > 0)
@@ -222,7 +228,7 @@ namespace TeamRadio56.Core.Logic
                 }
                 double gap = GapOf(now, p.Ahead, p.Id);
                 if (gap >= 0)
-                    said.Add(Messages.Format(p.Text, new object[] { "eg", Messages.SecondsText(gap) }));
+                    said.Add(Messages.Format(p.Text, new object[] { "eg", Messages.GapCallText(gap) }));
             }
             return string.Join(" ", said.ToArray());
         }

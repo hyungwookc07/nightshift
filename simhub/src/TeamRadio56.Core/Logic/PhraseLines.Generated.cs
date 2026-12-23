@@ -299,6 +299,7 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Box box, box box.",
+                    "Box box. Box this lap.",
                     "Box box. This lap.",
                     "Box call. Pit this lap.",
                     "Box this lap.",
@@ -412,6 +413,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
+                    "Last lap, last lap. Bring it home.",
                     "Last lap. Bring it home.",
                     "Final lap. Keep it clean to the flag.",
                     "Last lap now. Nice and tidy to the line.",
@@ -425,6 +427,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
+                    "Last lap, last lap. We're leading, no risks.",
                     "Last lap, and we're leading. Bring it home.",
                     "Final lap, P1. Nothing silly now.",
                     "Last lap. Leading, no risks now.",
@@ -647,9 +650,9 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "Position gained. P{place}.",
+                    "That's P{place}, P{place}. Good job.",
                     "P{place}. Nice.",
-                    "P{place}. Keep the rhythm.",
+                    "Okay, P{place}. On to the next one.",
                     "Up the order. P{place}.",
                 },
             },
@@ -660,7 +663,7 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Dropped back. P{place}.",
-                    "P{place}. One lap at a time.",
+                    "Okay, P{place}. Reset, we go again.",
                     "P{place}. The pace is there, chances will come.",
                     "P{place}. We'll take it back.",
                 },
@@ -709,6 +712,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "urgent",
                 Lines = new[]
                 {
+                    "Yellow, yellow. No passing.",
                     "Yellow flag ahead. No passing.",
                     "Yellow ahead! Be ready to lift.",
                     "Local yellow. No overtaking, watch for the car.",
@@ -824,8 +828,8 @@ namespace TeamRadio56.Core.Logic
                 Tone = "urgent",
                 Lines = new[]
                 {
-                    "Trouble ahead! Careful.",
-                    "Car in trouble ahead. Be ready to lift.",
+                    "Trouble ahead, trouble ahead. Careful.",
+                    "Careful, careful. Car in trouble ahead.",
                     "Slow car ahead! Watch the line.",
                 },
             },
@@ -835,7 +839,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "urgent",
                 Lines = new[]
                 {
-                    "Crash ahead! Several cars. Slow down.",
+                    "Crash ahead, crash ahead! Slow down.",
                     "Big one ahead! Lift, find a gap.",
                 },
             },
@@ -1238,6 +1242,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
+                    "마지막 랩, 마지막 랩. 이대로 가져오자.",
                     "마지막 랩. 이대로 가져오자.",
                     "파이널 랩. 체커까지 깔끔하게.",
                 },
@@ -1410,7 +1415,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "포지션 업. P{place}.",
+                    "P{place}, P{place}야. 잘했어.",
                     "P{place}. 좋아.",
                     "P{place}. 흐름 유지.",
                 },
@@ -1580,7 +1585,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "urgent",
                 Lines = new[]
                 {
-                    "앞에 사고! 조심.",
+                    "앞에 사고, 앞에 사고. 조심.",
                     "앞차 문제 생겼어. 감속 준비.",
                     "앞에 느린 차! 라인 조심.",
                 },
@@ -1591,7 +1596,7 @@ namespace TeamRadio56.Core.Logic
                 Tone = "urgent",
                 Lines = new[]
                 {
-                    "앞에 사고! 여러 대야. 감속.",
+                    "큰 사고, 큰 사고! 감속해.",
                     "앞에 큰 사고! 속도 줄이고 빈 곳 찾아.",
                 },
             },
