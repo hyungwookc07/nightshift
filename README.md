@@ -177,6 +177,13 @@ fixed.
   *"Car left!"* cuts into anything else being said. It also calls two cars,
   three wide, still there and clear, in practice and qualifying too. Calls that
   can wait are held while a car is alongside.
+- **Position and gaps**: iRacing's own positions only change when a car crosses
+  the line, so these are measured from where the cars are on track. A pass is
+  called once it has held for 3 seconds, and a gap is the value at the moment
+  it is spoken. When a gap closes steadily for three laps, it works out how
+  many laps until contact. It does not guess at undercuts.
+- **Timing**: calls that can wait hold for up to 6 seconds until you are out of
+  the braking zone or corner.
 - **Trouble ahead**: a car nearly stopped, or slow off the track, within about
   six seconds in front of you.
 - **Incident points and best laps**: points taken in a race with your total

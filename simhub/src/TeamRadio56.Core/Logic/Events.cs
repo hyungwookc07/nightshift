@@ -201,6 +201,13 @@ namespace TeamRadio56.Core.Logic
         /// <summary>참이면 Normal 콜은 꺼내지 않고 큐에 둔다 (옆에 차가 있는 동안). TTL은 그대로 흐른다.</summary>
         public Func<bool> HoldNormal;
 
+        /// <summary>
+        /// 참이면 (코너·브레이킹 중) Normal 콜을 HoldBrieflySec까지만 미룬다 — 직선에서 듣게.
+        /// 그보다 오래 기다린 말은 그냥 나간다 (오벌처럼 늘 꺾고 있는 곳).
+        /// </summary>
+        public Func<bool> HoldBriefly;
+        public const double HoldBrieflySec = 6.0;
+
         /// <summary>급한 콜에 끊긴 이벤트를 한 번 다시 넣는다 — 쿨다운을 보지 않고 처음 시각을 유지한다.</summary>
         public void Requeue(RadioEvent ev)
         {
@@ -278,12 +285,14 @@ namespace TeamRadio56.Core.Logic
             double now = _now();
             Func<bool> holdFn = HoldNormal;
             bool hold = holdFn != null && holdFn();
+            Func<bool> brieflyFn = HoldBriefly;
+            bool briefly = brieflyFn != null && brieflyFn();
             bool held = false;
             lock (_gate)
             {
                 while (_queue.Count > 0)
                 {
-                    if (hold && OnlyNormalQueued())
+                    if ((hold || (briefly && AllYoungerThan(now, HoldBrieflySec))) && OnlyNormalQueued())
                     {
                         held = true;
                         break;
@@ -343,6 +352,16 @@ namespace TeamRadio56.Core.Logic
             _queue.RemoveAt(best);
             _seqOf.Remove(ev);
             return ev;
+        }
+
+        private bool AllYoungerThan(double now, double sec)
+        {
+            for (int i = 0; i < _queue.Count; i++)
+            {
+                if (now - _queue[i].CreatedAt >= sec)
+                    return false;
+            }
+            return true;
         }
 
         private bool OnlyNormalQueued()

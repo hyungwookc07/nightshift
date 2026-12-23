@@ -75,6 +75,7 @@ namespace TeamRadio56.Core.Telemetry
         private int _trackedUniqueId = int.MinValue;
         private double _lastSessionTime = -1;
         private bool _chequeredSeen;
+        private readonly IRacingLiveOrder _live = new IRacingLiveOrder();
 
         public IRacingReader(ILmuMemory mem, Func<double> clock = null, Action<string> info = null)
         {
@@ -322,7 +323,7 @@ namespace TeamRadio56.Core.Telemetry
             "CarIdxSessionFlags", "CarLeftRight", "Speed", "RPM", "Gear", "FuelLevel", "WaterTemp",
             "OilTemp", "EngineWarnings", "OnPitRoad", "PitsOpen", "SteeringWheelAngle",
             "SteeringWheelAngleMax", "YawRate", "VelocityY", "AirTemp", "TrackTempCrew", "Precipitation",
-            "TrackWetness", "PlayerCarMyIncidentCount",
+            "TrackWetness", "PlayerCarMyIncidentCount", "Throttle",
         };
 
         private void LoadSessionInfo(IRHeader h)
@@ -415,6 +416,7 @@ namespace TeamRadio56.Core.Telemetry
                 || sessionTime < _lastSessionTime - 30)
             {
                 _cars.Clear();
+                _live.Reset();
                 _chequeredSeen = false;
                 _trackedSessionNum = sessionNum;
                 _trackedUniqueId = uniqueId;
@@ -577,8 +579,14 @@ namespace TeamRadio56.Core.Telemetry
                 if (gap.HasValue && gap.Value >= 0)
                     f2[i] = gap.Value;
                 snap.Vehicles.Add(v);
+                if (isRace)
+                    _live.Observe(i, sessionTime, f.Int("CarIdxLap", i) ?? lapCompleted + 1, inWorld ? pct : -1.0,
+                                  t.Finished, trackLen);
             }
             FillGaps(snap.Vehicles, f2);
+            // 출발 전과 첫 랩은 게임이 준 순위, 그 뒤는 트랙 위 순서
+            if (isRace && phase >= 5 && _live.Apply(snap.Vehicles, playerIdx, sessionTime, trackLen))
+                _live.ClassGaps(snap.Vehicles, snap.PlayerScoring(), sessionTime, trackLen, snap.Session);
             snap.Session.NumVehicles = snap.Vehicles.Count;
             snap.InSession = snap.Vehicles.Count > 0;
             snap.Player = BuildPlayer(f, info, playerIdx, lr, flags, snap.Vehicles);
@@ -638,6 +646,8 @@ namespace TeamRadio56.Core.Telemetry
                 InPitLane = f.Bool("OnPitRoad") ?? false,
                 SpeedLimiter = (warnings & IRacingEnums.EngPitSpeedLimiter) != 0,
                 // 조향·요·횡속도는 진단용으로만 — 충격 데이터가 없어 얼라인·불안정 판정은 쉰다
+                Throttle = f.Double("Throttle"),
+                SteerRad = steer,
                 Steering = steerMax > 0 ? steer / steerMax : 0.0,
                 YawRate = f.Double("YawRate") ?? 0.0,
                 LatVel = f.Double("VelocityY") ?? 0.0,

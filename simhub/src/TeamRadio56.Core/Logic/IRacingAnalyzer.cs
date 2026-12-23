@@ -38,6 +38,12 @@ namespace TeamRadio56.Core.Logic
         private int? _inc, _incBase;
         private double _incT;
         private double _best = -1;
+        // 순위 — 바뀐 채로 잠시 유지되면 그 자리에서
+        private const double PlaceHoldSec = 3.0;
+        private volatile int _place;                  // 말한(기준) 클래스 순위, 0 = 모름
+        private volatile int _placeNow;
+        private int _placeNew;
+        private double _placeT;
 
         public void Reset()
         {
@@ -46,6 +52,7 @@ namespace TeamRadio56.Core.Logic
             _phase = null;
             _inc = _incBase = null;
             _best = -1;
+            _place = _placeNow = _placeNew = 0;
         }
 
         public void OnTick(RaceState state, Snapshot snap, EventBus bus, bool lapTimesOn)
@@ -59,6 +66,7 @@ namespace TeamRadio56.Core.Logic
             _phase = phase;
             bool race = snap.Session.SessionType >= 10;
             CheckAhead(snap, me, bus, phase);
+            CheckPlace(state, snap, me, bus, phase);
             CheckIncidents(snap, bus, race, state.RaceOverNow(me));
             CheckBest(snap, me, bus, race, lapTimesOn);
         }
@@ -133,6 +141,54 @@ namespace TeamRadio56.Core.Logic
                 return;
             foreach (Car c in said)
                 c.Said = now;
+        }
+
+        /// <summary>
+        /// 클래스 순위 변동 — 결승선까지 기다리지 않는다. 나란히 달리며 뒤바뀌는 동안은 말하지 않고,
+        /// 3초 유지되면 한 번. 내 피트 사이클과 코션은 기준만 새로 잡는다.
+        /// </summary>
+        private void CheckPlace(RaceState state, Snapshot snap, VehicleInfo me, EventBus bus, int phase)
+        {
+            LiveGaps live = snap.Session.LiveGaps;
+            int now = live != null ? live.ClassPlace : 0;
+            _placeNow = now;
+            if (now == 0 || phase != 5 || me.InPits || me.InGarage || state.RaceOverNow(me))
+            {
+                _place = _placeNew = 0;
+                return;
+            }
+            if (_place == 0)
+                _place = now;
+            if (now == _place)
+            {
+                _placeNew = 0;
+                return;
+            }
+            if (now != _placeNew)
+            {
+                _placeNew = now;
+                _placeT = snap.T;
+                return;
+            }
+            if (snap.T - _placeT < PlaceHoldSec)
+                return;
+            string pool = now < _place ? "position_up" : "position_down";
+            _place = now;
+            _placeNew = 0;
+            if (now > SpeechDomain.ClassPosMax)
+                return;
+            var ev = new RadioEvent
+            {
+                Type = EventTypes.PositionChange,
+                Priority = Priority.Normal,
+                DedupKey = "pos_" + now,
+                Ttl = 15.0,
+                Tone = "casual",
+                ValidFn = () => _placeNow == now,     // 기다리는 사이 또 바뀌었으면 틀린 말
+            };
+            ev.Data["pool"] = pool;
+            ev.Data["class_place"] = now;
+            bus.Push(ev);
         }
 
         private void CheckIncidents(Snapshot snap, EventBus bus, bool race, bool over)

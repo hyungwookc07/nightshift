@@ -40,6 +40,7 @@ namespace TeamRadio56.Core.Logic
         private readonly IRacingAnalyzer _iracing = new IRacingAnalyzer();
         private readonly bool _lapTimesOn;
         private bool _sidesAllowed;                  // 5Hz 틱이 정한다 — 그 사이 빠른 틱은 신호만 넣는다
+        private volatile bool _cornering;            // 코너·브레이킹 중 (iRacing) — 급하지 않은 말은 직선까지
         private volatile int _ask;                   // 버튼 스레드 → 다음 틱 (RadioAsk)
         private bool _wasInSession;
 
@@ -58,6 +59,7 @@ namespace TeamRadio56.Core.Logic
             _reporter = new StatusReporter(laptimeEveryLap, statusEveryLaps);
             _lapTimesOn = laptimeEveryLap;
             Bus.HoldNormal = () => _sides.Busy;
+            Bus.HoldBriefly = () => _cornering;
         }
 
         /// <summary>버튼으로 묻기 — 어느 스레드에서 불러도 되고, 답은 다음 틱에 나간다.</summary>
@@ -112,8 +114,17 @@ namespace TeamRadio56.Core.Logic
                 Bus.Push(ev);
         }
 
+        /// <summary>달리는 중에 가속 페달을 놓았거나 핸들을 꺾고 있다.</summary>
+        private static bool Cornering(Snapshot snap)
+        {
+            PlayerInfo p = snap.Player;
+            return p != null && p.Throttle.HasValue && p.SpeedKmh >= 60.0 && !p.InPitLane
+                   && (p.Throttle.Value < 0.8 || Math.Abs(p.SteerRad) > 0.35);
+        }
+
         private void StopSides()
         {
+            _cornering = false;
             _sidesAllowed = false;
             _sides.Reset();
         }
@@ -198,6 +209,8 @@ namespace TeamRadio56.Core.Logic
         private void OnSnapshot(Snapshot snap)
         {
             UpdateSides(snap);
+            _cornering = Cornering(snap);
+            _pace.OnTick(snap);
             _briefer.MaybeBrief(State, snap, Bus);
             _traffic.OnTick(State, snap, Bus);
             _racecontrol.OnTick(State, snap, Bus);

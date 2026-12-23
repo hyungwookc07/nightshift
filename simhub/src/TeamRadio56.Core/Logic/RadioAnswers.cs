@@ -30,7 +30,9 @@ namespace TeamRadio56.Core.Logic
             {
                 case RadioAsk.Fuel:
                     fallback = FuelText(fuel, false);
-                    text = FuelText(fuel, racing);
+                    // 남은 랩은 지난 라인 통과 때 센 값 — 이번 랩에 이미 달린 만큼 뺀다
+                    double len = snap.Session.TrackLength;
+                    text = FuelText(fuel, racing, len > 0 ? Math.Min(Math.Max(me.LapDist / len, 0), 1) : 0);
                     break;
                 case RadioAsk.Gaps:
                     text = StatusReporter.StatusText(0, ahead, behind, null, null, false);
@@ -56,7 +58,7 @@ namespace TeamRadio56.Core.Logic
         }
 
         /// <summary>"Fuel 8 laps. Add 12 litres to finish." — 데이터가 없으면 null.</summary>
-        public static string FuelText(Dictionary<string, object> fuel, bool toFinish)
+        public static string FuelText(Dictionary<string, object> fuel, bool toFinish, double lapDone = 0)
         {
             double? laps = FuelLaps(fuel);
             if (!laps.HasValue || !SpeechDomain.StatusFuelOk(laps.Value))
@@ -65,7 +67,7 @@ namespace TeamRadio56.Core.Logic
             object left = fuel["race_laps_left"];
             if (!toFinish || left == null || (int)left <= 0)
                 return text;
-            double need = ((int)left + FuelMarginLaps) * (double)fuel["burn_per_lap"] - (double)fuel["fuel_l"];
+            double need = ((int)left - lapDone + FuelMarginLaps) * (double)fuel["burn_per_lap"] - (double)fuel["fuel_l"];
             if (need <= 0)
                 return text + Messages.Get("fuel_to_end");
             int litres = (int)Math.Ceiling(need);

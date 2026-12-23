@@ -828,6 +828,8 @@ namespace TeamRadio56.Core.Logic
             }
             if (re.FinalLap && re.FinalCalledFor != me.TotalLaps)
                 PushFinalLap(state, snap, me, bus);
+            if (Sims.IsIRacing(snap))
+                return;                      // 순위는 바뀐 자리에서 부른다 (IRacingAnalyzer)
             if (!prev.HasValue || cp == prev.Value || cp > SpeechDomain.ClassPosMax)
                 return;
             // 피트 사이클 중 순위 출렁임은 무시 (내가 피트 랩이면 침묵)

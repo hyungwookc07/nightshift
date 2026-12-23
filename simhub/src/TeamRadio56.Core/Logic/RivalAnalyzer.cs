@@ -203,6 +203,12 @@ namespace TeamRadio56.Core.Logic
                 string rel = (string)data["rel"];
                 bus.Push(new RadioEvent
                 {
+                    // iRacing — 들어갔다는 사실만. 언더컷인지, 나올 때 갭이 얼마일지는 말하지 않는다
+                    Message = Sims.IsIRacing(snap)
+                        ? Messages.Get("rival_pit_base", "rel",
+                            Messages.Get(rel == "앞" ? "rival_rel_ahead" : "rival_rel_behind"),
+                            "p", (int)data["their_class_place"])
+                        : null,
                     Type = EventTypes.RivalPit,
                     Priority = Priority.Normal,
                     Data = data,
@@ -317,6 +323,11 @@ namespace TeamRadio56.Core.Logic
             VehicleInfo me = snap.PlayerScoring();
             if (me == null)
                 return;
+            if (Sims.IsIRacing(snap))
+            {
+                MeasuredCatch(state, bus);
+                return;
+            }
             RecordRivalLaps(snap, me);
 
             var myTimes = new List<double>();
@@ -365,6 +376,40 @@ namespace TeamRadio56.Core.Logic
                 });
                 break;    // 한 랩에 한 건만
             }
+        }
+
+        /// <summary>
+        /// iRacing — "몇 랩 뒤에 잡는다"를 잰 갭의 추세로 계산한다. 레이스가 끝나기 전에 닿을 때만.
+        /// </summary>
+        private void MeasuredCatch(RaceState state, EventBus bus)
+        {
+            Dictionary<string, object> best = null;
+            foreach (bool ahead in new[] { true, false })
+            {
+                double? closing = GapTrends.Closing(state.Laps, ahead);
+                if (!closing.HasValue || closing.Value < _paceDiffMin)
+                    continue;
+                LapRecord last = state.Laps[state.Laps.Count - 1];
+                double gap = ahead ? last.GapAhead : last.GapBehind;
+                if (gap < 1.0)
+                    continue;                        // 이미 붙었다 — 갭 콜이 말한다
+                Dictionary<string, object> data = PaceData(ahead ? closing.Value : -closing.Value, gap, ahead);
+                if (data == null || (state.RaceEnd.LapsLeft.HasValue
+                                     && (int)data["laps"] > state.RaceEnd.LapsLeft.Value))
+                    continue;
+                if (best == null || (int)data["laps"] < (int)best["laps"])
+                    best = data;
+            }
+            if (best == null)
+                return;
+            bus.Push(new RadioEvent
+            {
+                Type = EventTypes.RivalPace,
+                Priority = Priority.Normal,
+                Data = best,
+                DedupKey = "rpace_" + best["mode"],
+                Ttl = 20.0,
+            });
         }
 
         private void RecordRivalLaps(Snapshot snap, VehicleInfo me)

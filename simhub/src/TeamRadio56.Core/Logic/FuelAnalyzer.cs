@@ -72,6 +72,17 @@ namespace TeamRadio56.Core.Logic
             return state.IsRace ? state.RaceEnd.LapsLeft : null;
         }
 
+        private static int BurnLaps(RaceState state)
+        {
+            int n = 0;
+            foreach (LapRecord l in state.RecentLaps(3))
+            {
+                if (l.FuelUsed >= 0.05)
+                    n++;
+            }
+            return n;
+        }
+
         public Dictionary<string, object> OnLap(RaceState state, Snapshot snap,
                                                 EventBus bus)
         {
@@ -112,7 +123,9 @@ namespace TeamRadio56.Core.Logic
                     Data = st,
                 });
             }
-            SaveCoaching(st, bus);
+            // iRacing — 소모량을 세 랩은 재고 나서야 절약 목표를 계산한다 (한두 랩 평균은 들쭉날쭉하다)
+            if (!Sims.IsIRacing(snap) || BurnLaps(state) >= 3)
+                SaveCoaching(st, bus);
             return st;
         }
 

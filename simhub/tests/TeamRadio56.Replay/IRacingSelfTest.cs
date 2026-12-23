@@ -50,12 +50,15 @@ namespace TeamRadio56.Replay
             IncidentPoints();
             BestLapAndAsk();
             OwnTimedLap();
+            LiveOrder();
+            LiveGapCalls();
+            Straights();
             if (_fail > 0)
             {
                 Console.WriteLine($"❌ iRacing 셀프테스트 {_fail}건 실패 ({_pass}건 통과)");
                 return 1;
             }
-            Console.WriteLine($"✅ iRacing 셀프테스트 {_pass}건 통과 (리더·세션 정보·페이즈·갭·녹화·스포터·깃발·멀티클래스·체커·좌우 콜·앞 사고·사고 포인트·베스트 랩·묻기)");
+            Console.WriteLine($"✅ iRacing 셀프테스트 {_pass}건 통과 (리더·세션 정보·페이즈·갭·녹화·스포터·깃발·멀티클래스·체커·좌우 콜·앞 사고·사고 포인트·베스트 랩·묻기·순위와 갭 재기·직선)");
             return 0;
         }
 
@@ -155,6 +158,7 @@ namespace TeamRadio56.Replay
                 ("Precipitation", IRVarType.Float, 1),
                 ("TrackWetness", IRVarType.Int, 1),
                 ("PlayerCarMyIncidentCount", IRVarType.Int, 1),
+                ("Throttle", IRVarType.Float, 1),
             };
 
             public readonly FakeMemory Mem = new FakeMemory();
@@ -369,6 +373,12 @@ namespace TeamRadio56.Replay
             public double Fuel = 60.0;
             public int EngineWarnings;
             public int Incidents;
+            public double Throttle = 1.0, Steer;
+            /// <summary>실제 게임처럼 순위와 F2Time을 그 차가 라인을 넘고 2초 뒤에만 바꾼다.</summary>
+            public bool StalePositions;
+            private readonly Dictionary<int, double> _posAt = new Dictionary<int, double>();
+            private readonly Dictionary<int, (int Pos, double F2, int Lap)> _shown =
+                new Dictionary<int, (int, double, int)>();
             public int PlayerIdx;
             public bool Moving = true;
             /// <summary>리더가 이 랩을 마치면 체커 (0이면 없음).</summary>
@@ -454,9 +464,28 @@ namespace TeamRadio56.Replay
                         r.Set("CarIdxLapDistPct", inWorld ? c.Pct : -1, i);
                         r.Set("CarIdxTrackSurface", c.Surface, i);
                         r.Set("CarIdxOnPitRoad", c.OnPitRoad ? 1 : 0, i);
-                        r.Set("CarIdxPosition", c.Position, i);
                         double prog = c.LapCompleted + c.Pct;
-                        r.Set("CarIdxF2Time", (lead - prog) * TrackM / Math.Max(c.SpeedMs, 1.0), i);
+                        double f2 = (lead - prog) * TrackM / Math.Max(c.SpeedMs, 1.0);
+                        int pos = c.Position;
+                        if (StalePositions)
+                        {
+                            if (!_shown.TryGetValue(i, out var was))
+                                _shown[i] = was = (pos, f2, c.LapCompleted);
+                            if (was.Lap != c.LapCompleted)
+                            {
+                                if (!_posAt.ContainsKey(i))
+                                    _posAt[i] = Time;
+                                else if (Time - _posAt[i] >= 2.0)
+                                {
+                                    _shown[i] = was = (pos, f2, c.LapCompleted);
+                                    _posAt.Remove(i);
+                                }
+                            }
+                            pos = was.Pos;
+                            f2 = was.F2;
+                        }
+                        r.Set("CarIdxPosition", pos, i);
+                        r.Set("CarIdxF2Time", f2, i);
                         r.Set("CarIdxEstTime", c.Pct * TrackM / Math.Max(c.SpeedMs, 1.0), i);
                         r.Set("CarIdxLastLapTime", c.LastLap, i);
                         r.Set("CarIdxBestLapTime", c.BestLap, i);
@@ -477,6 +506,8 @@ namespace TeamRadio56.Replay
                     r.Set("TrackTempCrew", 31);
                     r.Set("TrackWetness", 1);
                     r.Set("PlayerCarMyIncidentCount", Incidents);
+                    r.Set("Throttle", Throttle);
+                    r.Set("SteeringWheelAngle", Steer);
                 });
             }
         }
@@ -1310,6 +1341,163 @@ namespace TeamRadio56.Replay
             }
             Check(Math.Abs(seen[2] - 4000.0 / 48) < 1.0, "공식 기록 전에는 직접 잰 값 (실제 "
                   + string.Join("/", seen.Select(x => x.ToString("F2", CultureInfo.InvariantCulture))) + ")");
+        }
+
+        private static void LiveOrder()
+        {
+            Harness h = StartRace(Gt3Field, setup: w =>
+            {
+                w.StalePositions = true;
+                w.Me.Pct = 0.9;
+                w.Place(w.Car(1), 200);
+                w.Place(w.Car(2), -300);
+            });
+            h.Run(60);
+            VehicleInfo me = h.Last.PlayerScoring();
+            LiveGaps g = h.Last.Session.LiveGaps;
+            Check(g != null && Math.Abs(g.Ahead - 4.0) < 0.05 && Math.Abs(g.Behind - 6.0) < 0.05
+                  && g.AheadId == 1 && g.BehindId == 2,
+                  "잰 갭: 앞 4초 뒤 6초 (실제 " + (g == null ? "없음" : g.Ahead + "/" + g.Behind) + ")");
+
+            // 앞차가 스핀 — 랩 중간에 추월. 게임 순위는 라인까지 그대로다
+            double t0 = h.W.Time;
+            h.W.Place(h.W.Car(1), 60);
+            h.Run(1);
+            h.W.Car(1).SpeedMs = 30;
+            h.Run(3.6);
+            int early = h.Of(EventTypes.PositionChange, t0).Count;
+            h.Run(6);
+            var up = h.Of(EventTypes.PositionChange, t0);
+            Check(early == 0 && up.Count == 1 && Harness.Pool(up[0].Ev) == "position_up"
+                  && Convert.ToInt32(up[0].Ev.Data["class_place"]) == 1 && h.W.Me.Pct < 0.9 && h.W.Me.Pct > 0.05,
+                  "추월하면 결승선 전에 순위 콜, 3초 유지된 뒤 (" + h.Dump(t0) + ")");
+            Check(h.Last.PlayerScoring().Place == 1, "순위는 트랙 위 순서");
+
+            // 앞뒤가 계속 뒤바뀌면 말하지 않는다
+            double t1 = h.W.Time;
+            bool front = false;
+            double flip = h.W.Time;
+            h.W.Car(1).SpeedMs = 50;
+            h.Run(12, t =>
+            {
+                if (t - flip >= 1.5)
+                {
+                    front = !front;
+                    flip = t;
+                    h.W.Place(h.W.Car(1), front ? 3 : -3);
+                }
+            });
+            Check(h.Of(EventTypes.PositionChange, t1).Count == 0, "나란히 달리며 뒤바뀌는 동안은 침묵 (" + h.Dump(t1) + ")");
+
+            // 피트에 선 차 — 서 있는 시간이 갭으로 불어나지 않는다
+            var o = new IRacingLiveOrder();
+            var a = new VehicleInfo { Id = 1 };
+            var b = new VehicleInfo { Id = 2 };
+            for (double t = 0; t < 40; t += 0.2)
+            {
+                double pa = Math.Min(0.30 + t * 0.0125, 0.42);
+                o.Observe(1, t, 2, pa, false, 4000);
+                o.Observe(2, t, 2, Math.Min(0.05 + t * 0.0125, 0.40), false, 4000);
+                if (t > 24 && t < 24.3)
+                {
+                    a.InPits = true;
+                    double? gap = o.Gap(a, b, t, 4000);
+                    Check(gap.HasValue && gap.Value < 7, "피트에 선 앞차 갭은 거리로 (실제 " + gap + ")");
+                }
+            }
+
+            // 라인에서 랩 수가 위치보다 늦게 바뀌어도 순위가 튀지 않는다
+            o = new IRacingLiveOrder();
+            var cars = new List<VehicleInfo>
+            {
+                new VehicleInfo { Id = 0, Place = 2, TotalLaps = 3, Class = "x", IsPlayer = true },
+                new VehicleInfo { Id = 1, Place = 1, TotalLaps = 3, Class = "x" },
+            };
+            bool stable = true;
+            for (double t = 0; t < 12; t += 0.2)
+            {
+                double p0 = 3.92 + t * 0.0125, p1 = 3.94 + t * 0.0125;
+                o.Observe(0, t, (int)(p0 - 0.01) + 1, p0 - Math.Floor(p0), false, 4000);
+                o.Observe(1, t, (int)(p1 + 0.01) + 1, p1 - Math.Floor(p1), false, 4000);
+                o.Apply(cars, 0, t, 4000);
+                stable &= cars[0].Place == 2;
+                if (t > 3)
+                    stable &= Math.Abs(cars[0].TimeBehindNext - 1.6) < 0.01;
+            }
+            Check(stable, "결승선에서 순위·갭이 튀지 않는다");
+        }
+
+        private static void LiveGapCalls()
+        {
+            Harness h = StartRace(Gt3Field, setup: w =>
+            {
+                w.StalePositions = true;
+                w.Me.Pct = 0.95;
+                w.Me.LapStart = 0.001;
+                w.Place(w.Car(1), 400);
+                w.Place(w.Car(2), -1500);
+            });
+            h.W.Car(1).SpeedMs = 49.6;                   // 8초에서 랩당 0.6초 남짓 줄어든다
+            foreach (SimCar c in h.W.Cars)
+                c.LapStart = 0.001;
+            h.Run(80 * 5);
+            var gaps = h.Of(EventTypes.GapComment);
+            Check(gaps.Count >= 2 && gaps.All(c => (string)c.Ev.Data["who"] == "ahead"), "갭 콜 (" + h.Dump() + ")");
+            Check(gaps.All(c =>
+                  {
+                      double at = (400 - 0.4 * c.T) / 50;      // 그 시각의 실제 갭 (근사)
+                      return Math.Abs((double)c.Ev.Data["gap"] - at) < 0.25;
+                  }), "갭 값이 그 순간의 실제 갭 (" + string.Join(", ", gaps.Select(c => c.T.ToString("F0") + "초 " + c.Ev.Data["gap"])) + ")");
+            var pace = h.Of(EventTypes.RivalPace);
+            Check(pace.Count >= 1 && (string)pace[0].Ev.Data["mode"] == "catch"
+                  && Math.Abs(Convert.ToInt32(pace[0].Ev.Data["laps"])
+                              - Convert.ToDouble(pace[0].Ev.Data["gap"]) / 0.65) <= 1.6,
+                  "몇 랩 뒤 따라잡는지는 잰 갭의 추세로 ("
+                  + string.Join(", ", pace.Select(c => c.Ev.Data["gap"] + "s/" + c.Ev.Data["laps"] + "랩")) + ")");
+
+            LapRecord L(int n, double g, int id) => new LapRecord { LapNumber = n, GapAhead = g, GapBehind = -1, AheadId = id, Valid = true };
+            Check(GapTrends.Closing(new[] { L(1, 5, 1), L(2, 4.6, 1), L(3, 4.0, 1) }, true) == 0.5, "추세: 세 랩 평균");
+            Check(GapTrends.Closing(new[] { L(1, 5, 1), L(2, 5.4, 1), L(3, 4.0, 1) }, true) == null, "추세: 들쭉날쭉하면 계산하지 않는다");
+            Check(GapTrends.Closing(new[] { L(1, 5, 1), L(2, 4.6, 2), L(3, 4.0, 2) }, true) == null, "추세: 상대가 바뀌면 계산하지 않는다");
+
+            // 라이벌 피트 — 사실만
+            double t0 = h.W.Time;
+            h.W.Car(1).OnPitRoad = true;
+            h.Run(2);
+            var pit = h.Of(EventTypes.RivalPit, t0);
+            Check(pit.Count == 1 && pit[0].Ev.Message == "P1 in class, car ahead, just pitted.",
+                  "라이벌 피트는 사실만 (실제 " + (pit.Count > 0 ? pit[0].Ev.Message : "없음") + ")");
+        }
+
+        private static void Straights()
+        {
+            Harness h = StartRace(Gt3Field);
+            h.Run(5);
+            h.W.Throttle = 0;
+            h.Run(0.4);
+            RadioEvent Say(string msg, Priority p)
+            {
+                var ev = new RadioEvent { Type = "t_" + msg, Message = msg, Priority = p };
+                h.Engine.Bus.Push(ev);
+                return ev;
+            }
+            Say("n", Priority.Normal);
+            Check(h.Engine.Bus.Pop(0) == null, "브레이킹 중엔 급하지 않은 말을 미룬다");
+            Say("c", Priority.High);
+            Check(h.Engine.Bus.Pop(0)?.Message == "c", "중요한 말은 미루지 않는다");
+            h.W.Throttle = 1;
+            h.W.Step(0.2);
+            h.W.Write();
+            h.Engine.OnPoll(h.Reader.Poll(), true);
+            Check(h.Engine.Bus.Pop(0)?.Message == "n", "직선이면 나온다");
+            h.W.Steer = 1.2;
+            h.W.Step(0.2);
+            h.W.Write();
+            h.Engine.OnPoll(h.Reader.Poll(), true);
+            Say("o", Priority.Normal);
+            Check(h.Engine.Bus.Pop(0) == null, "꺾는 중에도 미룬다");
+            h.W.Time += 6.1;
+            Check(h.Engine.Bus.Pop(0)?.Message == "o", "6초를 넘기면 그냥 말한다");
         }
     }
 }
