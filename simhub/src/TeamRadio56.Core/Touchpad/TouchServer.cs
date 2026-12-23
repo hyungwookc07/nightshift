@@ -47,6 +47,9 @@ namespace TeamRadio56.Core.Touchpad
 
         public int Port { get; private set; }
 
+        /// <summary>기기 등록(네 자리 번호·등록 토큰). PC 자신(localhost 로 연 설정 화면)은 번호 없이 붙는다.</summary>
+        public readonly TouchPairing Pairing = new TouchPairing();
+
         /// <summary>
         /// 페이지 설정 JSON (버튼 목록, 감도, 배치, 대시 주소). 플러그인이 시작할 때 저장된 값을 넣고,
         /// 페이지가 바꾸면 <see cref="ConfigChanged"/> 로 알린다. 어느 기기로 열어도 같은 설정이 뜬다.
@@ -344,7 +347,8 @@ namespace TeamRadio56.Core.Touchpad
                     tcp.Close();
                     return;
                 }
-                if (path == "/ws" && headers.TryGetValue("upgrade", out upgrade)
+                string wsPath = path.Split('?')[0];
+                if (wsPath == "/ws" && headers.TryGetValue("upgrade", out upgrade)
                     && upgrade.Equals("websocket", StringComparison.OrdinalIgnoreCase))
                 {
                     string key;
@@ -354,6 +358,18 @@ namespace TeamRadio56.Core.Touchpad
                         tcp.Close();
                         return;
                     }
+                    // 다른 사이트가 연 페이지(브라우저는 늘 Origin 을 붙임)가 이 서버에 붙지 못하게
+                    string origin, host;
+                    headers.TryGetValue("origin", out origin);
+                    headers.TryGetValue("host", out host);
+                    if (!OriginAllowed(origin, host))
+                    {
+                        FileLog.Warn("터치패드: 다른 출처 연결 거절 — " + origin);
+                        Respond(stream, "403 Forbidden", "text/plain", Encoding.UTF8.GetBytes("forbidden"));
+                        tcp.Close();
+                        return;
+                    }
+                    bool local = IPAddress.IsLoopback(remote.Address) && IsLocalHost(host);
                     string accept = Convert.ToBase64String(
                         SHA1.Create().ComputeHash(Encoding.ASCII.GetBytes(key.Trim() + WsGuid)));
                     byte[] hs = Encoding.ASCII.GetBytes(
@@ -361,7 +377,16 @@ namespace TeamRadio56.Core.Touchpad
                         + "Sec-WebSocket-Accept: " + accept + "\r\n\r\n");
                     stream.Write(hs, 0, hs.Length);
                     stream.ReadTimeout = Timeout.Infinite;
-                    client = new Client(tcp, stream);
+                    var pending = new Client(tcp, stream);
+                    if (!local && !Pairing.IsPaired(QueryValue(path, "t")))
+                    {
+                        if (!PairLoop(pending, remote.Address.ToString()))
+                        {
+                            pending.Close();
+                            return;
+                        }
+                    }
+                    client = pending;
                     string state, config, band;
                     lock (_gate)
                     {
@@ -543,6 +568,135 @@ namespace TeamRadio56.Core.Touchpad
         }
 
         /// <summary>이 서버가 직접 답하는 경로: 페이지(/, /?…, /index.html)와 WebSocket(/ws). 나머지는 대시 중계 대상.</summary>
+        /// <summary>
+        /// WebSocket Origin 확인: 없으면(브라우저가 아닌 도구) 통과, 있으면 Host 와 같은 주소여야 함.
+        /// 같아도 Host 가 IP·localhost·이 PC 이름이 아니면(DNS 리바인딩) 거절.
+        /// </summary>
+        public static bool OriginAllowed(string origin, string host)
+        {
+            if (string.IsNullOrEmpty(origin))
+                return true;
+            if (string.IsNullOrEmpty(host))
+                return false;
+            if (!string.Equals(origin.TrimEnd('/'), "http://" + host, StringComparison.OrdinalIgnoreCase))
+                return false;
+            string h = HostName(host);
+            IPAddress ip;
+            if (IPAddress.TryParse(h, out ip))
+                return true;
+            if (h.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+                return true;
+            string me = "";
+            try { me = Dns.GetHostName(); } catch (Exception) { }
+            return me.Length > 0 && (h.Equals(me, StringComparison.OrdinalIgnoreCase)
+                || h.StartsWith(me + ".", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Host 머리가 이 PC 자신(localhost·127.0.0.1·[::1])인지.</summary>
+        public static bool IsLocalHost(string host)
+        {
+            if (string.IsNullOrEmpty(host))
+                return false;
+            string h = HostName(host);
+            IPAddress ip;
+            return h.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                || (IPAddress.TryParse(h, out ip) && IPAddress.IsLoopback(ip));
+        }
+
+        private static string HostName(string host)
+        {
+            string h = host.Trim();
+            if (h.StartsWith("[", StringComparison.Ordinal))
+            {
+                int e = h.IndexOf(']');
+                return e > 0 ? h.Substring(1, e - 1) : h;
+            }
+            int c = h.LastIndexOf(':');
+            return c > 0 && h.IndexOf(':') == c ? h.Substring(0, c) : h;
+        }
+
+        /// <summary>주소의 ?a=b&amp;… 에서 값 하나.</summary>
+        public static string QueryValue(string path, string name)
+        {
+            int q = path.IndexOf('?');
+            if (q < 0)
+                return null;
+            foreach (string part in path.Substring(q + 1).Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && part.Substring(0, eq) == name)
+                    return Uri.UnescapeDataString(part.Substring(eq + 1));
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 등록 안 된 기기: 번호를 받을 때까지 "pair 1234" 말고는 아무것도 안 받고 아무것도 안 보낸다(키·설정·상태 모두).
+        /// 맞으면 토큰을 보내고 true.
+        /// </summary>
+        private bool PairLoop(Client c, string address)
+        {
+            int lockedFor = Pairing.LockedSeconds(address);
+            c.SendText(lockedFor > 0 ? "{\"pair\":\"locked\",\"sec\":" + lockedFor + "}" : "{\"pair\":\"need\"}");
+            var text = new StringBuilder();
+            while (_running)
+            {
+                int opcode;
+                bool fin;
+                byte[] payload = ReadFrame(c.Stream, out opcode, out fin);
+                if (payload == null || opcode == 0x8)
+                    return false;
+                if (opcode == 0x9)
+                {
+                    c.SendFrame(0xA, payload);
+                    continue;
+                }
+                if (opcode != 0x1 && opcode != 0x0)
+                    continue;
+                text.Append(Encoding.UTF8.GetString(payload));
+                if (text.Length > 256)
+                    return false;
+                if (!fin)
+                    continue;
+                string msg = text.ToString();
+                text.Clear();
+                foreach (string line in msg.Split('\n'))
+                {
+                    if (!line.StartsWith("pair ", StringComparison.Ordinal))
+                        continue;
+                    string token;
+                    int left;
+                    TouchPairing.Result r = Pairing.TryPair(address, line.Substring(5), out token, out left);
+                    if (r == TouchPairing.Result.Ok)
+                    {
+                        FileLog.Info("터치패드 기기 등록: {0}", address);
+                        c.SendText("{\"token\":\"" + token + "\"}");
+                        return true;
+                    }
+                    FileLog.Warn("터치패드 등록 번호 틀림: " + address);
+                    c.SendText(r == TouchPairing.Result.Locked
+                        ? "{\"pair\":\"locked\",\"sec\":" + left + "}"
+                        : "{\"pair\":\"bad\",\"left\":" + left + "}");
+                    break;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>등록 기기를 모두 지우고 번호를 새로 뽑은 뒤, 붙어 있는 다른 기기 연결을 끊는다.</summary>
+        public void ForgetDevices()
+        {
+            Pairing.Forget();
+            Client[] all;
+            lock (_gate)
+            {
+                all = _clients.ToArray();
+                _clients.Clear();
+            }
+            foreach (Client c in all)
+                c.Close();
+        }
+
         public static bool IsOwnPath(string path)
         {
             return path == "/" || path == "/ws" || path == "/index.html"
