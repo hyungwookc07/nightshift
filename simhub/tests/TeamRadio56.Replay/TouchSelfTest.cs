@@ -214,6 +214,9 @@ namespace TeamRadio56.Replay
                 check(ph == "GET /Dash HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", "보통 요청은 Connection: close");
                 string pu = TouchServer.ProxyHead("GET /h HTTP/1.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n", true);
                 check(pu.Contains("Connection: Upgrade") && pu.Contains("Upgrade: websocket"), "업그레이드는 그대로");
+                string hp = TouchServer.ProxyHead("GET /Dash HTTP/1.1\r\nHost: 192.168.0.5:8890\r\nOrigin: http://192.168.0.5:8890\r\nReferer: http://192.168.0.5:8890/?setup\r\n\r\n", false, 8890, 8888);
+                check(hp.Contains("Host: 192.168.0.5:8888\r\n") && hp.Contains("Origin: http://192.168.0.5:8888\r\n") && hp.Contains("Referer: http://192.168.0.5:8888/?setup"),
+                      "Host·Origin·Referer 포트를 SimHub 쪽으로: " + hp.Replace("\r\n", " | "));
                 var fake = new TcpListener(IPAddress.Loopback, 0);
                 fake.Start();
                 int fport = ((IPEndPoint)fake.LocalEndpoint).Port;
@@ -222,7 +225,7 @@ namespace TeamRadio56.Replay
                 {
                     try
                     {
-                        for (int k = 0; k < 2; k++)
+                        for (int k = 0; k < 3; k++)
                         {
                             using (TcpClient c = fake.AcceptTcpClient())
                             {
@@ -240,6 +243,12 @@ namespace TeamRadio56.Replay
                                     while (got < 4) { int r2 = fs.Read(b2, got, 4 - got); if (r2 <= 0) break; got += r2; }
                                     fs.Write(b2, 0, got);   // 메아리
                                     System.Threading.Thread.Sleep(100);
+                                }
+                                else if (rq.StartsWith("GET /chunk"))
+                                {
+                                    byte[] a = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n3\r\nABC\r\n2\r\nDE\r\n0\r\n\r\n");
+                                    fs.Write(a, 0, a.Length);
+                                    System.Threading.Thread.Sleep(3000);   // 끝 조각 뒤 안 닫아도 중계는 끊어야 함
                                 }
                                 else
                                 {
@@ -274,6 +283,10 @@ namespace TeamRadio56.Replay
                     while (got < 4) { int r2 = s.Read(e, got, 4 - got); if (r2 <= 0) break; got += r2; }
                     check(h101.StartsWith("HTTP/1.1 101") && got == 4 && e[3] == 4, "WebSocket 업그레이드 중계(양쪽 이음)");
                 }
+                sw.Restart();
+                string ck = HttpGet(port, "/chunk");
+                check(ck.EndsWith("3\r\nABC\r\n2\r\nDE\r\n0\r\n\r\n") && sw.ElapsedMilliseconds < 2500,
+                      "chunked 답은 끝 조각까지 넘기고 끊음 (" + sw.ElapsedMilliseconds + "ms)");
                 fake.Stop();
                 server.DashProxyPort = FreePort();   // 아무도 안 듣는 포트 → 502
                 check(HttpGet(port, "/Dash").StartsWith("HTTP/1.1 502"), "SimHub 웹이 없으면 502");

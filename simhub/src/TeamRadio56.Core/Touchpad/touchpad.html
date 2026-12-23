@@ -846,7 +846,7 @@
   }
   // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
   // SimHub 웹 대시 주소: http://PC:8888/Dash?v=…#DashTemplates폴더이름 (v 는 SimHub 이 붙이는 캐시 막이)
-  var STAMP = Date.now();
+  var STAMP = Date.now(), proxyBroken = false, proxyTimer = 0, proxyWhy = "";
   var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" }, PHONE_DASH = "Nightshift_Matrix_iPhone";
   // 랠리 페이지(리스폰 버튼이 있는 페이지)에서는 [자동]이 랠리 대시를 먼저 고른다. 칸이 세로로 길면 L, 가로로 길면 P
   var RALLY = { L: "Nightshift_Rally", P: "Nightshift_Rally_820x640" };
@@ -877,7 +877,7 @@
     if (n === "none") return "";
     if (n === "url") return listUrl(cfg.dashUrl);
     // 플러그인이 8888 을 중계하면 같은 출처(/Dash…)로 띄운다 — 그래야 SimHub 위 메뉴를 이 페이지가 숨길 수 있다
-    if (server.proxy) return "/Dash?v=" + STAMP + "#" + encodeURI(n);
+    if (server.proxy && !proxyBroken) return "/Dash?v=" + STAMP + "#" + encodeURI(n);
     return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
   }
   function fillDashPicks() {
@@ -909,7 +909,18 @@
     iframe.src = url;
     // SimHub 웹 대시는 터치 기기에서 열릴 때 위쪽에 메뉴(Fullscreen·Reload…)를 띄우고, 위로 밀어야 닫힌다.
     // 다른 주소(8888)라 이 페이지가 닫을 수 없으니, 대시가 뜬 뒤 잠깐 터치 층을 걷어 직접 밀게 한다.
+    var mine = iframe, viaProxy = url.charAt(0) === "/";
+    // 중계로 띄운 대시가 안 뜨면(8초 안에 안 열림 · 오류 글 · 6초 뒤에도 빈 문서) 바로 8888 직접으로 되돌린다
+    clearTimeout(proxyTimer);
+    if (viaProxy) proxyTimer = setTimeout(function () { if (iframe === mine && !mine.__loaded) proxyFail("안 열림"); }, 8000);
     iframe.addEventListener("load", function () {
+      mine.__loaded = true;
+      if (viaProxy) {
+        clearTimeout(proxyTimer);
+        var bad = proxyLooksBroken(mine);
+        if (bad) { proxyFail(bad); return; }
+        proxyTimer = setTimeout(function () { var b2 = iframe === mine && proxyLooksBroken(mine, true); if (b2) proxyFail(b2); }, 12000);
+      }
       if (hideDashMenu(iframe)) { graceUntil = 0; clearTimeout(graceTimer); applyMode(); } else dashGrace(10000);
     });
     $("dashbox").appendChild(iframe);
@@ -981,9 +992,28 @@
         if ((cs.position === "fixed" || cs.position === "absolute") && el.textContent.trim()) fixed.push(el.tagName + (el.id ? "#" + el.id : "") + (el.className && typeof el.className === "string" ? "." + el.className.split(" ")[0] : "") + " " + el.textContent.trim().replace(/\s+/g, " ").slice(0, 40));
       });
     } catch (e) {}
-    box.textContent = "중계 " + (dashDiag.proxy ? "켜짐" : "꺼짐") + " · 같은 출처 " + (dashDiag.same ? "예" : "아니오")
+    box.textContent = "중계 " + (dashDiag.proxy ? "켜짐" : "꺼짐") + (proxyBroken ? " (실패 → 8888 직접: " + proxyWhy + ")" : "") + " · 같은 출처 " + (dashDiag.same ? "예" : "아니오")
       + " · 숨김 " + (dashDiag.marked || 0) + " · 안쪽 iframe " + (dashDiag.frames || 0) + (dashDiag.xframe ? " (막힘 " + dashDiag.xframe + ")" : "")
       + " · " + (dashDiag.at || "") + "\n" + (dashDiag.href || dashDiag.src || "") + "\n" + fixed.join("\n");
+  }
+  function proxyLooksBroken(fr, late) {
+    var d;
+    try { d = fr.contentDocument; } catch (e) { return ""; }   // 다른 출처로 넘어갔으면 판단 안 함
+    if (!d || !d.body) return late ? "빈 문서" : "";
+    var txt = (d.body.innerText || "").trim().slice(0, 200);
+    if (/^(bad request|not found|502|400|404|500|invalid hostname|SimHub web dash not reachable)/i.test(txt) || /Bad Request|Invalid Hostname/i.test(d.title || "")) return "오류: " + txt.slice(0, 60);
+    if (late && d.body.querySelectorAll("*").length < 3 && !txt) return "빈 문서";
+    // SimHub 이 대시를 못 받아 "Loading <대시>" 에서 멈춘 경우(중계로 실시간 연결이 안 됨)
+    if (late && /(^|\n)\s*Loading\s+\S+/i.test(txt)) return "Loading 에서 멈춤";
+    return "";
+  }
+  function proxyFail(why) {
+    if (proxyBroken) return;
+    proxyBroken = true;
+    proxyWhy = why;
+    try { send("log 대시 중계 실패(" + why + ") — 8888 직접으로"); } catch (e) {}
+    if (iframe) { iframe.remove(); iframe = null; }
+    ensureDash(); paintDiag();
   }
   var graceUntil = 0, graceTimer = 0;
   function dashGrace(ms) {

@@ -564,7 +564,7 @@ namespace TeamRadio56.Core.Touchpad
                 back.NoDelay = true;
                 back.Connect(IPAddress.Loopback, DashProxyPort);
                 NetworkStream server = back.GetStream();
-                byte[] h = Encoding.ASCII.GetBytes(ProxyHead(head, upgrade));
+                byte[] h = Encoding.ASCII.GetBytes(ProxyHead(head, upgrade, Port, DashProxyPort));
                 server.Write(h, 0, h.Length);
                 string len;
                 long body;
@@ -593,7 +593,13 @@ namespace TeamRadio56.Core.Touchpad
                 client.Write(oh, 0, oh.Length);
                 string rlen;
                 long rbody;
-                if (rh.TryGetValue("content-length", out rlen) && long.TryParse(rlen, out rbody))
+                string te, status = rhead.Length > 12 ? rhead.Substring(9, 3) : "";
+                if (status == "204" || status == "304" || status.StartsWith("1", StringComparison.Ordinal)
+                    || head.StartsWith("HEAD ", StringComparison.Ordinal))
+                    return;
+                if (rh.TryGetValue("transfer-encoding", out te) && te.IndexOf("chunked", StringComparison.OrdinalIgnoreCase) >= 0)
+                    CopyChunked(server, client);   // 끝 조각(0)까지만 — SimHub 이 연결을 열어 둬도 기다리지 않게
+                else if (rh.TryGetValue("content-length", out rlen) && long.TryParse(rlen, out rbody))
                     Copy(server, client, rbody);
                 else
                     Copy(server, client, -1);
@@ -613,8 +619,60 @@ namespace TeamRadio56.Core.Touchpad
             }
         }
 
-        /// <summary>넘길 요청 머리: Host 는 SimHub 쪽으로, 보통 요청은 Connection: close, 업그레이드는 그대로.</summary>
-        public static string ProxyHead(string head, bool upgrade)
+        /// <summary>chunked 몸을 끝 조각(크기 0 + 빈 줄)까지 그대로 넘긴다.</summary>
+        private static void CopyChunked(Stream from, Stream to)
+        {
+            while (true)
+            {
+                string line = ReadLine(from);
+                if (line == null)
+                    return;
+                byte[] lb = Encoding.ASCII.GetBytes(line + "\r\n");
+                to.Write(lb, 0, lb.Length);
+                int semi = line.IndexOf(';');
+                long size;
+                if (!long.TryParse(semi >= 0 ? line.Substring(0, semi).Trim() : line.Trim(),
+                        System.Globalization.NumberStyles.HexNumber, null, out size))
+                    return;
+                if (size == 0)
+                {
+                    // 꼬리 머리들 + 빈 줄
+                    string t;
+                    while ((t = ReadLine(from)) != null)
+                    {
+                        byte[] tb = Encoding.ASCII.GetBytes(t + "\r\n");
+                        to.Write(tb, 0, tb.Length);
+                        if (t.Length == 0)
+                            break;
+                    }
+                    to.Flush();
+                    return;
+                }
+                Copy(from, to, size + 2);   // 몸 + CRLF
+            }
+        }
+
+        private static string ReadLine(Stream s)
+        {
+            var sb = new StringBuilder();
+            var one = new byte[1];
+            while (sb.Length < 4096)
+            {
+                int r = s.Read(one, 0, 1);
+                if (r <= 0)
+                    return sb.Length > 0 ? sb.ToString() : null;
+                if (one[0] == '\n')
+                    return sb.ToString().TrimEnd('\r');
+                sb.Append((char)one[0]);
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// 넘길 요청 머리: 보통 요청은 Connection: close, 업그레이드는 그대로. ownPort·dashPort 를 주면 Host·Origin·Referer 의
+        /// 포트를 SimHub 쪽(dashPort)으로 바꾼다 — SimHub 웹 서버가 자기 포트가 아닌 Host 를 거부할 수 있어서.
+        /// </summary>
+        public static string ProxyHead(string head, bool upgrade, int ownPort = 0, int dashPort = 0)
         {
             var sb = new StringBuilder();
             string[] lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
@@ -628,6 +686,8 @@ namespace TeamRadio56.Core.Touchpad
                 {
                     int c = l.IndexOf(':');
                     string name = c > 0 ? l.Substring(0, c).Trim().ToLowerInvariant() : "";
+                    if (dashPort > 0 && ownPort > 0 && (name == "host" || name == "origin" || name == "referer"))
+                        l = System.Text.RegularExpressions.Regex.Replace(l, ":" + ownPort + "(?=[/\\s]|$)", ":" + dashPort);
                     if (!upgrade && (name == "connection" || name == "keep-alive" || name == "proxy-connection"))
                     {
                         if (!connSet) { sb.Append("Connection: close\r\n"); connSet = true; }
