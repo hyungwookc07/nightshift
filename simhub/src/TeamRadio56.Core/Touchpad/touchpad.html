@@ -162,6 +162,11 @@
     stroke-linecap: round; stroke-linejoin: round; }
   .cell.square svg.ic { width: auto; height: 80%; }
   .cell.tall svg.ic { width: 76%; height: auto; }
+  /* 자리표에서 가로 두 칸을 받은 네모 버튼: 칸 너비를 채우고 그림 옆에 이름 */
+  .cell.square.wide .bezel { aspect-ratio: auto; width: calc(100% - var(--u, 64px) * .16); max-width: none; padding: calc(var(--u, 64px) * .055); }
+  .cell.square.wide .cap { flex-direction: row; gap: calc(var(--u, 64px) * .07); }
+  .cell.square.wide svg.ic { height: 68%; }
+  .cell.square.wide .legend { font-size: clamp(10px, calc(var(--u, 64px) * .18), 21px); letter-spacing: .06em; }
   .cell.add .bezel { opacity: .5; }
   body.edit .cell:not(.add) .bezel { outline: 1.5px dashed var(--amber); outline-offset: 6px; }
 
@@ -363,6 +368,7 @@
     <div class="row"><label>새 페이지 · 프리셋으로 채우기<small>프리셋을 누르면 지금 페이지 버튼이 그걸로 바뀜</small></label>
       <div class="seg wrap"><button class="chip nw" id="pgAdd">+ 빈 페이지</button>
         <button class="chip nw" data-preset="race">레이스카</button>
+        <button class="chip nw" data-preset="rally">랠리</button>
         <button class="chip nw" data-preset="util">가끔 쓰는 조작</button></div></div>
     <h3>버튼박스·터치패드</h3>
     <div class="row"><label>버튼박스 위치</label>
@@ -407,7 +413,7 @@
       [대시 비율에 맞춤]을 켜면 대시 칸이 대시 크기(가로×세로) 비율 그대로가 되고 남는 자리는 버튼박스가 씁니다 — 화면 비율이 다른 기기에서도 대시 둘레가 비지 않아요. 기본값은 Nightshift Console(600×800, 세로 배치는 820×640).<br>
       대시는 이 PC 의 SimHub 에 설치된 대시 목록에서 고릅니다(SimHub 웹 대시 8888 포트의 그 대시). [자동]은 Nightshift Console 이 설치돼 있으면 그것(세로 배치는 820×640 판), 없으면 SimHub 대시 목록 화면입니다. "직접 주소"를 고르면 아래 칸의 주소를 띄웁니다.<br>
       차량 버튼(피트·라이트·시동·와이퍼·무전·비 라이트·HUD·TC·ABS·BB·TC 컷)은 Ctrl+Shift+F1~F12, Ctrl+Alt+F1~F5·F9·F10 키를, 화살표·ENTER·ESC 는 그 키를 그대로 보냅니다. 게임 컨트롤 설정에서 그 기능을 고르고 버튼을 누르면 묶입니다.<br>
-      프리셋: 레이스카(위의 키) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
+      프리셋: 레이스카(위의 키) · 랠리(같은 기능은 레이스카와 같은 키, 리스폰은 R — Assetto Corsa Rally 의 Manual Respawn, 중립 Ctrl+Alt+F6, FFB ± Ctrl+Alt+F8·F7) · 가끔 쓰는 조작(VR 정렬·카메라·뒤 보기·FOV·시트·좌우 보기·리플레이 등, Alt+Shift+F1~F12와 Ctrl+Alt+Shift+F1~F4). 프리셋끼리 키가 겹치지 않아 한 번 묶어 두면 바꿔 써도 됩니다.<br>
       [편집]을 켜고 버튼을 누르면 키(예: Esc, Enter, Ctrl+Shift+F1, Alt+Tab, F5, Num7)·글·색·모양·아이콘을 바꿀 수 있어요. 버튼은 누르는 동안 키를 누르고 있습니다.<br>
       Safari 공유 메뉴의 [홈 화면에 추가]로 열면 주소창 없이 전체 화면입니다.
     </div>
@@ -560,10 +566,25 @@
     { label: "DOWN", icon: "down", keys: "Down", color: "grey", shape: "square" },
     { label: "RIGHT", icon: "right", keys: "Right", color: "grey", shape: "square" }
   ];
-  // 프리셋: 레이스카(위) · 가끔 쓰는 조작. 가끔 쓰는 조작은 Alt+Shift+F1~F12·Ctrl+Alt+Shift+F1~F4 —
+  // 프리셋: 레이스카(위) · 랠리 · 가끔 쓰는 조작. 가끔 쓰는 조작은 Alt+Shift+F1~F12·Ctrl+Alt+Shift+F1~F4 —
   // 레이스카와 겹치지 않아 프리셋을 바꿔도 게임에 묶은 것이 그대로다
   var PRESETS = {
     race: { name: "레이스카", keys: DEFAULT_KEYS },
+    // 랠리(Assetto Corsa Rally 기준): 피트·무전·비 라이트 대신 리스폰·중립·카메라·FFB ±.
+    // 레이스카에도 있는 기능은 같은 키·같은 자리. 리스폰은 게임에서 쓰는 R 을 그대로 보낸다(누르고 있기)
+    rally: { name: "랠리", keys: [
+      { label: "RESPAWN", icon: "recover", keys: "R", color: "orange", shape: "square" },
+      DEFAULT_KEYS[2],                                      // LIGHTS
+      DEFAULT_KEYS[4], DEFAULT_KEYS[5], DEFAULT_KEYS[6],    // IGN · 시동 · 와이퍼
+      { label: "NEUTRAL", icon: "neutral", keys: "Ctrl+Alt+F6", color: "lime", shape: "round" },
+      DEFAULT_KEYS[8], DEFAULT_KEYS[9], DEFAULT_KEYS[10],   // TC+ · ABS+ · BB+
+      { label: "FFB|+", keys: "Ctrl+Alt+F8", color: "purple", shape: "round" },
+      DEFAULT_KEYS[12], DEFAULT_KEYS[13], DEFAULT_KEYS[14], // TC− · ABS− · BB−
+      { label: "FFB|−", keys: "Ctrl+Alt+F7", color: "purple", shape: "round" },
+      { label: "CAMERA", icon: "camera", keys: "Alt+Shift+F2", color: "blue", shape: "square" },
+      DEFAULT_KEYS[17], DEFAULT_KEYS[18], DEFAULT_KEYS[19], // ESC · 위 · ENTER
+      DEFAULT_KEYS[20], DEFAULT_KEYS[21], DEFAULT_KEYS[22], DEFAULT_KEYS[23]  // HUD · 왼쪽 · 아래 · 오른쪽
+    ] },
     // 레이스카와 칸 자리가 같다: 위 네모 4 · 시동 옆 동그라미 2 · ± 짝 4 · 아래 네모 2 · 화살표
     util: { name: "가끔 쓰는 조작", keys: [
       { label: "RECENTER", icon: "recenter", keys: "Alt+Shift+F1", color: "lime", shape: "square" },
@@ -606,6 +627,19 @@
   // 다른 프리셋은 관련된 버튼끼리 세로 줄로 모은 자리표(가로 4칸·세로 7칸일 때만).
   // 같은 이름이 위아래로 이어지면 그만큼 칸을 차지하고, null 은 빈칸.
   var GRIDS = {
+    // 리스폰·라이트는 흔들리는 차에서도 누르기 쉽게 두 칸
+    rally: { sign: "RESPAWN",
+      L: [["RESPAWN", "RESPAWN",      "LIGHTS",       "LIGHTS"],
+          ["IGN",     "ENGINE START", "ENGINE START", "WIPER"],
+          ["IGN",     "ENGINE START", "ENGINE START", "NEUTRAL"],
+          ["TC|+",    "ABS|+",        "BB|+",         "FFB|+"],
+          ["TC|−",    "ABS|−",        "BB|−",         "FFB|−"],
+          ["CAMERA",  "ESC",          "UP",           "ENTER"],
+          ["HUD",     "LEFT",         "DOWN",         "RIGHT"]],
+      P: [["IGN",  "ENGINE START", "ENGINE START", "WIPER",   "RESPAWN", "RESPAWN", "CAMERA"],
+          ["IGN",  "ENGINE START", "ENGINE START", "NEUTRAL", "LIGHTS",  "LIGHTS",  "HUD"],
+          ["TC|+", "ABS|+",        "BB|+",         "FFB|+",   "ESC",     "UP",      "ENTER"],
+          ["TC|−", "ABS|−",        "BB|−",         "FFB|−",   "LEFT",    "DOWN",    "RIGHT"]] },
     util: { sign: "RECENTER",
       L: [["RECENTER",    "CAMERA",       "LOOK BACK",    "HUD"],
           ["IGN",         "ENGINE START", "ENGINE START", "CHAT"],
@@ -1058,6 +1092,13 @@
       if (portrait) el.style.order = k.label in ORDER_P ? ORDER_P[k.label] : 100 + i;
       var sp = spots && spots[k.label];
       if (sp) { el.style.gridRow = sp[0] + " / span " + sp[2]; el.style.gridColumn = sp[1] + " / span " + sp[3]; }
+      if (sp && sp[3] > 1 && k.shape === "square") {
+        el.classList.add("wide");
+        if (k.icon && ICONS[k.icon]) {
+          var wl = document.createElement("span"); wl.className = "legend"; wl.textContent = k.label;
+          el.querySelector(".cap").appendChild(wl);
+        }
+      }
       if (editing) { var s = document.createElement("small"); s.textContent = k.keys; el.appendChild(s); }
       hold(el, function () { if (editing) editKey(i); else sendNow("k d " + k.keys); },
                function () { if (!editing) sendNow("k u " + k.keys); });
