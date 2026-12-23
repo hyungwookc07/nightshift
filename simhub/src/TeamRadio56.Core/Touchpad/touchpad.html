@@ -190,11 +190,18 @@
   #nsb { position: absolute; left: 12px; right: 26px; top: 8px; bottom: 8px; display: flex; gap: 5px; transition: opacity .2s; }
   /* 페이지가 둘 이상이면 LCD 왼쪽에 페이지 점, 누르면 다음 페이지 (넘길 때 잠깐 이름) */
   body.paged #lcd { pointer-events: auto; cursor: pointer; }
-  body.paged #nsb { left: calc(16px + var(--pgw, 30px)); }
-  #pgDots { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 5px; }
+  body.paged #nsb { left: calc(34px + var(--pgw, 30px)); right: 44px; }
+  /* 양끝 ◀ ▶: 누르면 이전·다음 페이지. 띠 위를 옆으로 밀어도 넘어간다 */
+  .pgArrow { display: none; position: absolute; top: 0; bottom: 0; width: 26px; align-items: center; justify-content: center;
+    font-size: 11px; color: rgba(200,240,0,.6); font-weight: 400; }
+  .pgArrow:active { color: var(--lime); text-shadow: 0 0 6px var(--lime); }
+  #pgPrev { left: 0; } #pgNext { right: 18px; }
+  body.paged .pgArrow { display: flex; }
+  body.paged #lcd { touch-action: none; }
+  #pgDots { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); display: flex; gap: 5px; }
   #pgDots b { width: 6px; height: 6px; border-radius: 1px; transform: skewX(-25deg); background: rgba(255,255,255,.14); }
   #pgDots b.on { background: var(--lime); box-shadow: 0 0 5px var(--lime); }
-  #pgName { position: absolute; left: calc(16px + var(--pgw, 30px)); right: 26px; top: 0; bottom: 0; display: flex; align-items: center;
+  #pgName { position: absolute; left: calc(34px + var(--pgw, 30px)); right: 44px; top: 0; bottom: 0; display: flex; align-items: center;
     font: 600 12px/1 "Oxanium", "Bahnschrift", sans-serif; letter-spacing: .28em; color: var(--lime); text-shadow: 0 0 6px rgba(200,240,0,.5);
     opacity: 0; transition: opacity .2s; text-transform: uppercase; pointer-events: none; }
   body.pgflash #pgName { opacity: 1; }
@@ -307,7 +314,7 @@
 <body>
 <div id="app" class="left">
   <div id="box">
-    <div id="plate"><div id="lcd"><div id="pgDots"></div><div id="nsb"></div><div id="pgName"></div><div id="led"></div></div><div id="bar">
+    <div id="plate"><div id="lcd"><b class="pgArrow" id="pgPrev">◀</b><b class="pgArrow" id="pgNext">▶</b><div id="pgDots"></div><div id="nsb"></div><div id="pgName"></div><div id="led"></div></div><div id="bar">
       <div id="status"><b></b><span>연결 중</span></div>
       <button class="chip" id="modeBtn">자동</button>
       <button class="chip" id="editBtn">편집</button>
@@ -1476,7 +1483,22 @@
   $("pgNameIn").addEventListener("change", function () {
     cfg.pages[cfg.page].name = this.value.trim().slice(0, 24); save(); fillPages(); paintPages(false);
   });
-  $("lcd").addEventListener("click", function () { if (cfg.pages.length > 1 && !editing) showPage(cfg.page + 1); });
+  // 띠: ◀ ▶ 누르기 · 옆으로 밀기(왼쪽으로 밀면 다음) · 가운데 누르기(다음)
+  (function () {
+    var lcd = $("lcd"), x0 = null, y0 = 0, moved = false;
+    function ok() { return cfg.pages.length > 1 && !editing; }
+    function down(x, y) { x0 = x; y0 = y; moved = false; }
+    function up(x, target) {
+      if (x0 == null || !ok()) { x0 = null; return; }
+      var dx = x - x0; x0 = null;
+      if (Math.abs(dx) > 30) { showPage(cfg.page + (dx < 0 ? 1 : -1)); haptic("up"); return; }
+      showPage(cfg.page + (target && target.id === "pgPrev" ? -1 : 1)); haptic("up");
+    }
+    lcd.addEventListener("touchstart", function (e) { var t = e.changedTouches[0]; down(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+    lcd.addEventListener("touchend", function (e) { var t = e.changedTouches[0]; up(t.clientX, document.elementFromPoint(t.clientX, t.clientY)); e.preventDefault(); }, { passive: false });
+    lcd.addEventListener("mousedown", function (e) { down(e.clientX, e.clientY); });
+    lcd.addEventListener("mouseup", function (e) { up(e.clientX, e.target); });
+  })();
   function segWire(id, key, num) {
     $(id).addEventListener("click", function (e) {
       var v = e.target.getAttribute && e.target.getAttribute("data-v");
