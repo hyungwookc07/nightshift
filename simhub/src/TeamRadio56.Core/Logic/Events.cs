@@ -62,6 +62,13 @@ namespace TeamRadio56.Core.Logic
         public const string LocalYellow = "local_yellow";
         public const string RepairFlag = "repair_flag";
         public const string OneToGreen = "one_to_green";
+        public const string SideSpotter = "side_spotter";       // 좌우 콜 — 재생 중인 말을 끊고 맨 먼저
+        public const string SideStill = "side_still";           // "아직 있음" — 끊지 않는다
+        public const string IncidentAhead = "incident_ahead";   // 앞차가 코스 밖·정지
+        public const string IncidentPoints = "incident_points"; // 내 사고 포인트
+        public const string BestLap = "best_lap";
+        // 버튼으로 물은 것에 대한 답 (모든 게임)
+        public const string Answer = "answer";
     }
 
     /// <summary>events.py의 Event. C# 예약어/충돌을 피해 RadioEvent.</summary>
@@ -77,6 +84,9 @@ namespace TeamRadio56.Core.Logic
         public string BridgeTopic;          // 긴급 콜 뒤 LLM 후속 생성 컨텍스트
         public Func<bool> ValidFn;          // 재생 직전 유효성 검사 (false → 폐기)
         public double CreatedAt;            // 버스가 push 시점에 채운다
+        public string Fallback;             // Message가 음성 팩에 없을 때 대신 말할 짧은 문장
+        public string FallbackPool;         // 같은 뜻으로, 풀 이름으로
+        public bool Replayed;               // 급한 콜에 끊겨 한 번 다시 넣었다 (두 번은 안 한다)
 
         public string Key
         {
@@ -181,6 +191,32 @@ namespace TeamRadio56.Core.Logic
             get { return _urgentPending.IsSet; }
         }
 
+        /// <summary>좌우 콜이 대기 중인가 — 급한 콜까지 끊고 먼저 나간다.</summary>
+        public bool SidePending
+        {
+            get { return _sidePending; }
+        }
+        private volatile bool _sidePending;
+
+        /// <summary>참이면 Normal 콜은 꺼내지 않고 큐에 둔다 (옆에 차가 있는 동안). TTL은 그대로 흐른다.</summary>
+        public Func<bool> HoldNormal;
+
+        /// <summary>급한 콜에 끊긴 이벤트를 한 번 다시 넣는다 — 쿨다운을 보지 않고 처음 시각을 유지한다.</summary>
+        public void Requeue(RadioEvent ev)
+        {
+            lock (_gate)
+            {
+                if (ev.Replayed || !_pendingKeys.Add(ev.Key))
+                    return;
+                ev.Replayed = true;
+                _seqOf[ev] = _seq++;
+                _queue.Add(ev);
+                _available.Set();
+                if (ev.Priority == Priority.Critical)
+                    _urgentPending.Set();
+            }
+        }
+
         private double CooldownSec(string etype)
         {
             string key;
@@ -223,6 +259,8 @@ namespace TeamRadio56.Core.Logic
                 _available.Set();
                 if (ev.Priority == Priority.Critical)
                     _urgentPending.Set();
+                if (ev.Type == EventTypes.SideSpotter)
+                    _sidePending = true;
             }
             Action<RadioEvent> accepted = Accepted;
             if (accepted != null)
@@ -238,10 +276,18 @@ namespace TeamRadio56.Core.Logic
             if (!_available.Wait(TimeSpan.FromSeconds(timeoutSec)))
                 return null;
             double now = _now();
+            Func<bool> holdFn = HoldNormal;
+            bool hold = holdFn != null && holdFn();
+            bool held = false;
             lock (_gate)
             {
                 while (_queue.Count > 0)
                 {
+                    if (hold && OnlyNormalQueued())
+                    {
+                        held = true;
+                        break;
+                    }
                     RadioEvent ev = TakeBest();
                     _pendingKeys.Remove(ev.Key);
                     if (ev.Expired(now))
@@ -264,11 +310,17 @@ namespace TeamRadio56.Core.Logic
                         _available.Reset();
                     if (!AnyCriticalQueued())
                         _urgentPending.Reset();
+                    _sidePending = AnySideQueued();
                     return ev;
                 }
-                _available.Reset();
+                if (!held)
+                    _available.Reset();
                 _urgentPending.Reset();
+                _sidePending = false;
             }
+            // 큐가 비지 않아 바로 돌아온다 — 붙들고 있는 동안 헛돌지 않게
+            if (held && timeoutSec > 0)
+                Thread.Sleep(30);
             return null;
         }
 
@@ -279,8 +331,10 @@ namespace TeamRadio56.Core.Logic
             {
                 RadioEvent a = _queue[i];
                 RadioEvent b = _queue[best];
-                if ((int)a.Priority < (int)b.Priority
-                    || ((int)a.Priority == (int)b.Priority && _seqOf[a] < _seqOf[b]))
+                // 좌우 콜은 같은 급한 콜 중에서도 맨 먼저
+                int pa = a.Type == EventTypes.SideSpotter ? -1 : (int)a.Priority;
+                int pb = b.Type == EventTypes.SideSpotter ? -1 : (int)b.Priority;
+                if (pa < pb || (pa == pb && _seqOf[a] < _seqOf[b]))
                 {
                     best = i;
                 }
@@ -289,6 +343,26 @@ namespace TeamRadio56.Core.Logic
             _queue.RemoveAt(best);
             _seqOf.Remove(ev);
             return ev;
+        }
+
+        private bool OnlyNormalQueued()
+        {
+            for (int i = 0; i < _queue.Count; i++)
+            {
+                if (_queue[i].Priority != Priority.Normal)
+                    return false;
+            }
+            return true;
+        }
+
+        private bool AnySideQueued()
+        {
+            for (int i = 0; i < _queue.Count; i++)
+            {
+                if (_queue[i].Type == EventTypes.SideSpotter)
+                    return true;
+            }
+            return false;
         }
 
         private bool AnyCriticalQueued()
@@ -312,6 +386,7 @@ namespace TeamRadio56.Core.Logic
                 _lastFired.Clear();
                 _available.Reset();
                 _urgentPending.Reset();
+                _sidePending = false;
             }
         }
     }
@@ -357,6 +432,12 @@ namespace TeamRadio56.Core.Logic
                 { "fuel_save", 180 },
                 { "repair_flag", 60 },
                 { "one_to_green", 60 },
+                { "side_spotter", 0 },      // 상태가 바뀔 때만 내므로 쿨다운이 없다
+                { "side_still", 0 },
+                { "incident_ahead", 15 },
+                { "incident_points", 5 },
+                { "best_lap", 20 },
+                { "answer", 0 },
                 { "default", 60 },
             };
             if (Math.Abs(scale - 1.0) < 1e-9)

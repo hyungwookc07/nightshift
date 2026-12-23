@@ -62,7 +62,13 @@ namespace TeamRadio56.Core.Telemetry
             public int Pitstops;
             public int? FinishAt;
             public bool Finished;
+            public double CrossEt = -1.0;       // 라인을 넘은 시각 (내 차만)
+            public double TimedLap = -1.0;      // 직접 잰 랩 — 공식 기록이 올 때까지만
+            public double StaleLastLap = -1.0;  // 라인을 넘을 때 보이던 (지난 랩) 기록
         }
+
+        /// <summary>라인을 넘은 뒤 공식 랩타임을 기다리는 시간.</summary>
+        private const double LastLapWaitSec = 6.0;
 
         private readonly Dictionary<int, CarTrack> _cars = new Dictionary<int, CarTrack>();
         private int _trackedSessionNum = int.MinValue;
@@ -129,6 +135,36 @@ namespace TeamRadio56.Core.Telemetry
                 return _lastSnap;
             }
         }
+
+        /// <summary>
+        /// 좌우 신호(CarLeftRight)만 읽는다 — 스냅샷을 만들지 않아 20Hz로 불러도 가볍다. 마지막 Poll이
+        /// 연결 상태가 아니었거나, 변수가 없거나, 복사 중에 버퍼가 바뀌었으면 false (다음 차례에).
+        /// </summary>
+        public bool ReadSides(out int left, out int right)
+        {
+            left = right = 0;
+            IRVar v;
+            if (!Connected || _vars == null || !_vars.TryGetValue("CarLeftRight", out v))
+                return false;
+            if (!_mem.Read(0, _sideHead, 0, _sideHead.Length))
+                return false;
+            IRHeader h = IRHeader.Parse(_sideHead);
+            if (!h.Connected || h.Invalid(_mem.Capacity) != null
+                || _varKey != h.NumVars + "/" + h.VarHeaderOffset + "/" + h.BufLen)
+                return false;
+            int buf = h.Latest();
+            if (!_mem.Read(h.BufOffset[buf] + v.Offset, _sideVal, 0, 4))
+                return false;
+            int lr = BitConverter.ToInt32(_sideVal, 0);
+            if (!_mem.Read(IRacingLayout.OffVarBuf + buf * IRacingLayout.VarBufSize, _sideVal, 0, 4)
+                || BitConverter.ToInt32(_sideVal, 0) != h.TickCount[buf])
+                return false;
+            IRacingEnums.Sides(lr, out left, out right);
+            return true;
+        }
+
+        private readonly byte[] _sideHead = new byte[IRacingLayout.HeaderSize];
+        private readonly byte[] _sideVal = new byte[4];
 
         private Snapshot _lastSnap;
         private bool _buildFailLogged;
@@ -468,6 +504,14 @@ namespace TeamRadio56.Core.Telemetry
                     if (lapCompleted > t.LapCompleted)
                     {
                         crossed = true;
+                        // 게임은 라인을 넘고 몇 초 뒤에야 LastLapTime을 바꾼다 — 그때까지는 직접 잰 값
+                        double speed = i == playerIdx ? f.Double("Speed") ?? 0.0 : 0.0;
+                        double cross = speed > 5 && trackLen > 0 && pct >= 0 && pct < 0.1
+                            ? sessionTime - pct * trackLen / speed : -1.0;
+                        t.TimedLap = cross > 0 && t.CrossEt > 0 && lapCompleted == t.LapCompleted + 1
+                            ? cross - t.CrossEt : -1.0;
+                        t.StaleLastLap = lastLap;
+                        t.CrossEt = cross;
                         double since = pct >= 0 && pct < 0.5 && lastLap > 0 ? pct * lastLap : 0.0;
                         t.LapStartEt = sessionTime - since;
                     }
@@ -475,6 +519,13 @@ namespace TeamRadio56.Core.Telemetry
                         t.Pitstops++;
                     t.LapCompleted = lapCompleted;
                     t.OnPitRoad = onPitRoad;
+                }
+                if (t.TimedLap > 0)
+                {
+                    if (lastLap != t.StaleLastLap || sessionTime - t.CrossEt > LastLapWaitSec)
+                        t.TimedLap = -1.0;             // 공식 기록이 왔다 (또는 안 온다)
+                    else
+                        lastLap = t.TimedLap;
                 }
                 if (firstChequered)
                 {
@@ -519,6 +570,7 @@ namespace TeamRadio56.Core.Telemetry
                     TimeIntoLap = estTime,
                     LapStartEt = t.LapStartEt,
                     InGarage = !inWorld,
+                    OffTrack = surface == IRacingEnums.TrkOffTrack,
                     Pos = new double[0],
                 };
                 double? gap = f.Double("CarIdxF2Time", i);

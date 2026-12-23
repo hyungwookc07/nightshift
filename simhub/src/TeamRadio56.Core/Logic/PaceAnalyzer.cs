@@ -63,11 +63,15 @@ namespace TeamRadio56.Core.Logic
                 if (l.Valid)
                     valid.Add(l);
             }
-            if (valid.Count < MinLapsForBaseline)
+            bool baselineReady = valid.Count >= MinLapsForBaseline;
+            // iRacing 스프린트는 열 랩 남짓이라 갭은 두 번째 랩부터 — 평소 페이스 비교만 기다린다
+            if (!baselineReady && !(state.IsRace && Sims.IsIRacing(snap)))
                 return;
 
             // 방금 랩을 제외한 최근 유효 랩들의 중앙값 = 평소 페이스
             var prior = new List<double>();
+            if (!baselineReady)
+                prior.Add(lap.LapTime);
             int start = Math.Max(valid.Count - 1 - 5, 0);
             for (int i = start; i < valid.Count - 1; i++)
                 prior.Add(valid[i].LapTime);
@@ -75,7 +79,7 @@ namespace TeamRadio56.Core.Logic
             double baseline = prior[prior.Count / 2];
             double delta = lap.LapTime - baseline;
 
-            string direction = CommentDirection(delta, _paceDelta);
+            string direction = baselineReady ? CommentDirection(delta, _paceDelta) : null;
             if (direction != null)
             {
                 var ev = new RadioEvent

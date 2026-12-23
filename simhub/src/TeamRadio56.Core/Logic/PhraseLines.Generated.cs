@@ -736,6 +736,109 @@ namespace TeamRadio56.Core.Logic
                     "Restart next time by. Tyres and brakes warm.",
                 },
             },
+            new PhraseSet
+            {
+                Pool = "spot_left",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "Car left!",
+                    "Left side!",
+                    "Left left!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_right",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "Car right!",
+                    "Right side!",
+                    "Right right!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_two_left",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "Two cars left!",
+                    "Two left!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_two_right",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "Two cars right!",
+                    "Two right!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_still_left",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "Still left.",
+                    "Still there, left.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_still_right",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "Still right.",
+                    "Still there, right.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_still_both",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "Still both sides.",
+                    "Still three wide.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_clear_all",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "All clear.",
+                    "Clear both sides.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "incident_ahead",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "Trouble ahead! Careful.",
+                    "Car in trouble ahead. Be ready to lift.",
+                    "Slow car ahead! Watch the line.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "incident_ahead_multi",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "Crash ahead! Several cars. Slow down.",
+                    "Big one ahead! Lift, find a gap.",
+                },
+            },
         };
         public static readonly PhraseSet[] Ko =
         {
@@ -1392,6 +1495,104 @@ namespace TeamRadio56.Core.Logic
                     "원 투 그린. 타이어 데워.",
                     "그린까지 한 랩. 붙어서, 선두 봐.",
                     "다음 바퀴 리스타트. 타이어랑 브레이크 데워.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_left",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "왼쪽 차!",
+                    "왼쪽!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_right",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "오른쪽 차!",
+                    "오른쪽!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_two_left",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "왼쪽 두 대!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_two_right",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "오른쪽 두 대!",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_still_left",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "아직 왼쪽.",
+                    "왼쪽 아직 있어.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_still_right",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "아직 오른쪽.",
+                    "오른쪽 아직 있어.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_still_both",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "아직 양쪽.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "spot_clear_all",
+                Tone = "casual",
+                Lines = new[]
+                {
+                    "양쪽 다 비었어.",
+                    "다 비었어.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "incident_ahead",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "앞에 사고! 조심.",
+                    "앞차 문제 생겼어. 감속 준비.",
+                    "앞에 느린 차! 라인 조심.",
+                },
+            },
+            new PhraseSet
+            {
+                Pool = "incident_ahead_multi",
+                Tone = "urgent",
+                Lines = new[]
+                {
+                    "앞에 사고! 여러 대야. 감속.",
+                    "앞에 큰 사고! 속도 줄이고 빈 곳 찾아.",
                 },
             },
         };

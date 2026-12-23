@@ -775,6 +775,16 @@ namespace TeamRadio56.Core.Logic
             { "status_fuel", "Fuel {n}." },
             { "status_tyres", "Tyres {n}." },
             { "status_tyres_good", "Tyres good." },
+            // iRacing 사고 포인트·베스트 랩, 버튼으로 묻는 답
+            { "inc_point", "1 incident point." },
+            { "inc_points", "{n} incident points." },
+            { "inc_total", " {n} total." },
+            { "inc_left", " {n} left before the limit." },
+            { "fastest_class", " Fastest in class so far." },
+            { "pb_plain", "Personal best." },
+            { "ask_no_data", "Not enough laps yet." },
+            { "fuel_to_end", " Good to the end." },
+            { "fuel_add", " Add {n} litres to finish." },
             // 세션 브리핑 (SessionBriefer) — 문장 슬롯마다 변형은 VariantTable, 여기는 변형 없는 조각만
             { "brief_hours", "{h} hour" },
             { "brief_hours_plural", "{h} hours" },

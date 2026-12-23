@@ -249,6 +249,9 @@ namespace TeamRadio56.Core.Logic
                     slots = new Dictionary<string, string>();
                     return key.Length > 0;
                 case EventTypes.Spotter:
+                case EventTypes.SideSpotter:
+                case EventTypes.SideStill:
+                case EventTypes.IncidentAhead:
                     key = GetStr(d, "pool");
                     slots = new Dictionary<string, string>
                     {
@@ -443,6 +446,16 @@ namespace TeamRadio56.Core.Logic
             Add(slotValues, "local_yellow", Empty());
             Add(slotValues, "repair_flag", Empty());
             Add(slotValues, "one_to_green", Empty());
+            Add(slotValues, "spot_left", Empty());
+            Add(slotValues, "spot_right", Empty());
+            Add(slotValues, "spot_two_left", Empty());
+            Add(slotValues, "spot_two_right", Empty());
+            Add(slotValues, "spot_still_left", Empty());
+            Add(slotValues, "spot_still_right", Empty());
+            Add(slotValues, "spot_still_both", Empty());
+            Add(slotValues, "spot_clear_all", Empty());
+            Add(slotValues, "incident_ahead", Empty());
+            Add(slotValues, "incident_ahead_multi", Empty());
             // 마지막 랩 · 체커 · 체커 뒤 — 숫자 없는(또는 몇 개뿐인) 풀은 통문장.
             // 순위·계단 수가 들어가는 등급과 순위 변동은 문장 조립 (PregenSentences.SegmentPoolSlots)
             Add(slotValues, "final_lap", Empty());
@@ -495,6 +508,7 @@ namespace TeamRadio56.Core.Logic
             "race_end_plain", "cooldown_lap", "cooldown_lap_traffic", "cooldown_lap_faster",
             "race_summary_fastest", "race_summary_fastest_class", "race_summary_pace",
             "race_summary_pace_class", "race_summary_debrief", "post_race_pit",
+            "spot_still_left", "spot_still_right", "spot_still_both", "spot_clear_all",
         };
 
         private static List<Dictionary<string, string>> Nth()
@@ -999,6 +1013,17 @@ namespace TeamRadio56.Core.Logic
             for (int n = 0; n <= SpeechDomain.StatusTyreMax; n++)
                 yield return C(Messages.Get("status_tyres", "n", Messages.LapsText(n)));
             yield return C(Messages.Get("status_tyres_good"));
+            // iRacing 사고 포인트·베스트 랩, 버튼으로 묻는 답 (IRacingAnalyzer · RadioAnswers)
+            foreach (string key in new[] { "inc_point", "fastest_class", "pb_plain", "ask_no_data", "fuel_to_end" })
+                yield return C(Messages.Get(key));
+            for (int n = 2; n <= SpeechDomain.IncDeltaMax; n++)
+                yield return C(Messages.Get("inc_points", "n", n));
+            for (int n = 1; n <= SpeechDomain.IncTotalMax; n++)
+                yield return C(Messages.Get("inc_total", "n", n));
+            for (int n = 1; n <= SpeechDomain.IncLeftMax; n++)
+                yield return C(Messages.Get("inc_left", "n", n));
+            for (int n = 1; n <= SpeechDomain.FuelAddMax; n++)
+                yield return C(Messages.Get("fuel_add", "n", n));
         }
 
         private static KeyValuePair<string, string> C(string text)

@@ -36,6 +36,11 @@ namespace TeamRadio56.Core.Logic
         private readonly StrategyEngine _strategy = new StrategyEngine();
         private readonly StatusReporter _reporter;
 
+        private readonly SideSpotter _sides = new SideSpotter();
+        private readonly IRacingAnalyzer _iracing = new IRacingAnalyzer();
+        private readonly bool _lapTimesOn;
+        private bool _sidesAllowed;                  // 5Hz 틱이 정한다 — 그 사이 빠른 틱은 신호만 넣는다
+        private volatile int _ask;                   // 버튼 스레드 → 다음 틱 (RadioAsk)
         private bool _wasInSession;
 
         /// <summary>설정 화면에 보여줄 한 줄 상태.</summary>
@@ -51,6 +56,66 @@ namespace TeamRadio56.Core.Logic
             _traffic = new TrafficAnalyzer(_cfg.Traffic);
             _briefer.StartSpotterSec = _cfg.Traffic.StartSpotterSec;
             _reporter = new StatusReporter(laptimeEveryLap, statusEveryLaps);
+            _lapTimesOn = laptimeEveryLap;
+            Bus.HoldNormal = () => _sides.Busy;
+        }
+
+        /// <summary>버튼으로 묻기 — 어느 스레드에서 불러도 되고, 답은 다음 틱에 나간다.</summary>
+        public void Ask(RadioAsk what)
+        {
+            _ask = (int)what;
+        }
+
+        /// <summary>
+        /// 게임 좌우 신호(iRacing)만 빠르게 (20Hz) — 말해도 되는 상황인지는 마지막 5Hz 틱이 정했다.
+        /// OnPoll과 같은 스레드에서 부른다.
+        /// </summary>
+        public void OnSides(double now, int left, int right)
+        {
+            if (!_sidesAllowed)
+                return;
+            bool swap = _cfg.Traffic.SideInvert;
+            _sides.Tick(now, swap ? right : left, swap ? left : right, Bus);
+        }
+
+        /// <summary>빠른 좌우 읽기가 필요한가 — 주행 중이고 게임이 신호를 준다.</summary>
+        public bool WantsSides
+        {
+            get { return _sidesAllowed; }
+        }
+
+        /// <summary>포메이션 랩은 두 줄로 도는 게 정상이라 쉰다. 연습·퀄리도 말한다 — 신호 자체가 진짜 옆 차다.</summary>
+        private void UpdateSides(Snapshot snap)
+        {
+            PlayerInfo p = snap.Player;
+            VehicleInfo me = snap.PlayerScoring();
+            bool ok = _cfg.Traffic.SpotterEnabled && p != null && p.HasSpotter && me != null
+                      && snap.Session.InRealtime && !p.InPitLane && !me.InPits && !me.InGarage
+                      && snap.Session.GamePhase >= 4 && p.SpeedKmh >= 30.0;
+            if (!ok)
+            {
+                StopSides();
+                return;
+            }
+            _sidesAllowed = true;
+            OnSides(snap.T, p.CarsLeft, p.CarsRight);
+        }
+
+        private void AnswerAsk(Snapshot snap)
+        {
+            var ask = (RadioAsk)_ask;
+            if (ask == RadioAsk.None)
+                return;
+            _ask = (int)RadioAsk.None;
+            RadioEvent ev = RadioAnswers.Build(ask, State, snap, _fuel.Status(State, snap));
+            if (ev != null)
+                Bus.Push(ev);
+        }
+
+        private void StopSides()
+        {
+            _sidesAllowed = false;
+            _sides.Reset();
         }
 
         /// <summary>세션 종료/게임 연결 끊김 — 상태·버스·분석기 전부 리셋.</summary>
@@ -67,6 +132,8 @@ namespace TeamRadio56.Core.Logic
             _pace.Reset();
             _strategy.Reset();
             _reporter.Reset();
+            _iracing.Reset();
+            StopSides();
         }
 
         /// <summary>
@@ -81,6 +148,8 @@ namespace TeamRadio56.Core.Logic
                     ResetSession("게임 연결 끊김");
                     _wasInSession = false;
                 }
+                StopSides();
+                _ask = (int)RadioAsk.None;
                 StatusText = "게임 대기 중 — LMU 또는 iRacing 세션에 들어가면 연결";
                 return;
             }
@@ -103,8 +172,10 @@ namespace TeamRadio56.Core.Logic
                 StatusText = "세션 대기 중 (게임 연결됨)";
                 return;
             }
+            AnswerAsk(snap);
             if (_cfg.RequireRealtime && !snap.Session.InRealtime)
             {
+                StopSides();
                 StatusText = "모니터/메뉴 — 주행 복귀 대기 중";
                 return;
             }
@@ -126,11 +197,14 @@ namespace TeamRadio56.Core.Logic
         /// <summary>main.py on_snapshot + on_lap_complete 포팅.</summary>
         private void OnSnapshot(Snapshot snap)
         {
+            UpdateSides(snap);
             _briefer.MaybeBrief(State, snap, Bus);
             _traffic.OnTick(State, snap, Bus);
             _racecontrol.OnTick(State, snap, Bus);
             _rivals.OnTick(State, snap, Bus);
             _health.OnTick(State, snap, Bus);
+            if (Sims.IsIRacing(snap))
+                _iracing.OnTick(State, snap, Bus, _lapTimesOn);
             LapRecord lap = State.Update(snap);
             if (lap == null)
                 return;

@@ -43,12 +43,19 @@ namespace TeamRadio56.Replay
             Flags();
             ClassTraffic();
             RaceEnd();
+            SideStates();
+            FastSides();
+            PracticeSides();
+            IncidentAhead();
+            IncidentPoints();
+            BestLapAndAsk();
+            OwnTimedLap();
             if (_fail > 0)
             {
                 Console.WriteLine($"❌ iRacing 셀프테스트 {_fail}건 실패 ({_pass}건 통과)");
                 return 1;
             }
-            Console.WriteLine($"✅ iRacing 셀프테스트 {_pass}건 통과 (리더·세션 정보·페이즈·갭·녹화·스포터·깃발·멀티클래스·체커)");
+            Console.WriteLine($"✅ iRacing 셀프테스트 {_pass}건 통과 (리더·세션 정보·페이즈·갭·녹화·스포터·깃발·멀티클래스·체커·좌우 콜·앞 사고·사고 포인트·베스트 랩·묻기)");
             return 0;
         }
 
@@ -361,6 +368,7 @@ namespace TeamRadio56.Replay
             public double? TimeRemain;
             public double Fuel = 60.0;
             public int EngineWarnings;
+            public int Incidents;
             public int PlayerIdx;
             public bool Moving = true;
             /// <summary>리더가 이 랩을 마치면 체커 (0이면 없음).</summary>
@@ -468,6 +476,7 @@ namespace TeamRadio56.Replay
                     r.Set("AirTemp", 22);
                     r.Set("TrackTempCrew", 31);
                     r.Set("TrackWetness", 1);
+                    r.Set("PlayerCarMyIncidentCount", Incidents);
                 });
             }
         }
@@ -830,11 +839,11 @@ namespace TeamRadio56.Replay
             h.Run(3);
             h.W.LR = IRacingEnums.LRClear;
             h.Run(3);
-            var pools = h.Of(EventTypes.Spotter, t0).Select(c => Harness.Pool(c.Ev)
+            var pools = h.Of(EventTypes.SideSpotter, t0).Select(c => Harness.Pool(c.Ev)
                 + (c.Ev.Data.TryGetValue("side", out object sd) ? ":" + sd : "")).ToList();
             string got = string.Join(",", pools);
             Check(h.Of(EventTypes.RaceStart).Count == 1, "그린 → 레이스 스타트 콜 (" + h.Dump() + ")");
-            Check(got == "alongside_left,alongside_both,side_clear:left,side_clear:right",
+            Check(got == "spot_left,alongside_both,side_clear:left,side_clear:right",
                   "스타트 스포터: 왼쪽 → 양쪽 → 왼쪽 비었음 → 오른쪽 비었음 (실제 " + got + ")");
             Check(h.Of(EventTypes.TrafficClose, t0).Count == 0 && h.Of(EventTypes.TrafficMulti, t0).Count == 0,
                   "스타트 구간엔 좌우 콜만");
@@ -868,15 +877,18 @@ namespace TeamRadio56.Replay
             var upd = h.Of(EventTypes.TrafficUpdate, t0).Select(c => Harness.Pool(c.Ev)).ToList();
             if (enabled)
             {
-                Check(string.Join(",", close) == "nearby_behind,alongside_left",
-                      "레이스 중: 뒤에 붙음 → 왼쪽 (게임 신호)" + tag + " (실제 " + string.Join(",", close) + " | " + h.Dump(t0) + ")");
+                string side = string.Join(",", h.Of(EventTypes.SideSpotter, t0).Select(c => Harness.Pool(c.Ev)));
+                Check(string.Join(",", close) == "nearby_behind" && side == "spot_left,side_clear",
+                      "레이스 중: 뒤에 붙음 → 왼쪽 → 비었음 (실제 " + h.Dump(t0) + ")");
+                Check(!upd.Contains("pass_complete"), "비었음 콜이 있으면 추월 완료는 겹쳐 말하지 않는다");
             }
             else
             {
                 Check(string.Join(",", close) == "nearby_behind",
                       "좌우 콜 끔: 뒤에 붙음만, 나란히는 침묵" + tag + " (실제 " + string.Join(",", close) + ")");
+                Check(h.Of(EventTypes.SideSpotter, t0).Count == 0, "좌우 콜 끔: 좌우 콜 없음");
+                Check(upd.Contains("pass_complete"), "지나가면 추월 완료" + tag + " (실제 " + string.Join(",", upd) + ")");
             }
-            Check(upd.Contains("pass_complete"), "지나가면 추월 완료" + tag + " (실제 " + string.Join(",", upd) + ")");
             Check(h.Of(EventTypes.Spotter, t0).Count == 0, "레이스 중 한쪽 점유는 스포터 종류 콜이 아니다" + tag);
 
             // 신호가 비어 있으면 랩 진행률로 겹쳐도 나란히가 아니다 (피트레인 옆·보간 오차)
@@ -899,7 +911,7 @@ namespace TeamRadio56.Replay
             h.Run(2);
             h.W.LR = IRacingEnums.LRCarLeftRight;
             h.Run(3);
-            var spot = h.Of(EventTypes.Spotter, t2).Select(c => Harness.Pool(c.Ev)).ToList();
+            var spot = h.Of(EventTypes.SideSpotter, t2).Select(c => Harness.Pool(c.Ev)).ToList();
             if (enabled)
                 Check(string.Join(",", spot) == "alongside_both",
                       "레이스 중 쓰리 와이드 → 양쪽 콜 하나 (실제 " + string.Join(",", spot) + " | " + h.Dump(t2) + ")");
@@ -1065,6 +1077,239 @@ namespace TeamRadio56.Replay
             Check(h.Last != null && h.Last.PlayerScoring().FinishStatus == 1
                   && h.Last.Vehicles.First(v => v.Id == 1).FinishStatus == 1,
                   "리더·나 피니시 상태");
+        }
+
+        // -- iRacing 기본 라디오 대신 쓰려고 더한 것 ---------------------------
+
+        /// <summary>SideSpotter 하나만 — 50ms 틱, 말할 때마다 바로 꺼낸다.</summary>
+        private static string Sides(params (double Sec, int Left, int Right)[] steps)
+        {
+            var clock = 0.0;
+            var bus = new EventBus(Cooldowns.Default(), () => clock);
+            var s = new SideSpotter();
+            var said = new List<string>();
+            foreach (var st in steps)
+            {
+                for (double end = clock + st.Sec; clock < end - 1e-9; clock += 0.05)
+                {
+                    s.Tick(clock, st.Left, st.Right, bus);
+                    RadioEvent ev;
+                    while ((ev = bus.Pop(0)) != null)
+                        said.Add(Harness.Pool(ev).Replace("spot_", "").Replace("alongside_", ""));
+                }
+            }
+            return string.Join(",", said);
+        }
+
+        private static void SideStates()
+        {
+            void Same(string got, string want, string what)
+            {
+                Check(got == want, what + " (실제 " + got + ")");
+            }
+            Same(Sides((1, 1, 0), (0.2, 0, 0), (1, 1, 0), (1, 0, 0)), "left,side_clear", "0.4초 안의 깜빡임은 비었음이 아니다");
+            Same(Sides((1, 1, 0), (1, 0, 0), (1, 1, 0), (1, 0, 0)), "left,side_clear,left,side_clear",
+                 "같은 차가 다시 붙어도 다시 부른다");
+            Same(Sides((1, 1, 0), (1, 2, 0), (1, 1, 0), (1, 0, 0)), "left,two_left,side_clear", "한 대 → 두 대 → 비었음");
+            Same(Sides((1, 0, 2), (1, 0, 0)), "two_right,side_clear", "처음부터 두 대");
+            Same(Sides((1, 1, 1), (1, 0, 0)), "both,clear_all", "양쪽이 같이 비면 한 번에");
+            Same(Sides((1, 1, 1), (0.2, 0, 1), (1, 0, 0)), "both,clear_all", "0.2초 차이로 비어도 한 번에");
+            Same(Sides((12.5, 1, 0)), "left,still_left,still_left", "계속 옆에 있으면 4초, 그다음 7초 뒤 아직 있음");
+
+            // 말하기 전에 사라진 차 — 붙음도 비었음도 말하지 않는다
+            double t = 0;
+            var bus = new EventBus(Cooldowns.Default(), () => t);
+            var sp = new SideSpotter();
+            sp.Tick(t, 1, 0, bus);
+            Check(bus.SidePending && sp.Busy, "좌우 콜 대기 표시");
+            t += 0.2;
+            sp.Tick(t, 0, 0, bus);
+            RadioEvent ev = bus.Pop(0);
+            for (int i = 0; i < 20; i++)
+            {
+                t += 0.05;
+                sp.Tick(t, 0, 0, bus);
+            }
+            Check(ev == null && bus.Pop(0) == null && !sp.Busy && !bus.SidePending, "말하기 전에 비면 침묵");
+
+            // 순서와 보류
+            bus.HoldNormal = () => true;
+            bus.Push(new RadioEvent { Type = EventTypes.BestLap, Priority = Priority.Normal, Message = "n" });
+            Check(bus.Pop(0) == null, "옆에 차가 있으면 급하지 않은 말은 기다린다");
+            bus.Push(new RadioEvent { Type = EventTypes.Fcy, Priority = Priority.Critical, Message = "c" });
+            bus.Push(new RadioEvent { Type = EventTypes.SideSpotter, Priority = Priority.Critical, Message = "s" });
+            Check(bus.Pop(0)?.Message == "s" && bus.Pop(0)?.Message == "c" && bus.Pop(0) == null, "좌우 콜 → 급한 콜 순서");
+            bus.HoldNormal = null;
+            Check(bus.Pop(0)?.Message == "n", "비면 미뤄 둔 말이 나온다");
+        }
+
+        private static void FastSides()
+        {
+            Harness h = StartRace(Gt3Field);
+            h.Run(3);
+            int l, r;
+            Check(h.Engine.WantsSides && h.Reader.ReadSides(out l, out r) && l == 0 && r == 0, "빠른 읽기: 비어 있음");
+            double t0 = h.W.Time;
+            h.W.LR = IRacingEnums.LRCarLeft;
+            h.W.Step(0.05);
+            h.W.Write();
+            bool ok = h.Reader.ReadSides(out l, out r);
+            h.Engine.OnSides(h.W.Time, l, r);
+            Check(ok && l == 1 && r == 0 && h.Of(EventTypes.SideSpotter, t0).Count == 1,
+                  "5Hz 틱을 기다리지 않고 바로 부른다");
+            h.W.Me.OnPitRoad = true;
+            h.Run(1);
+            Check(!h.Engine.WantsSides, "피트에서는 좌우 콜을 쉰다");
+
+            var bare = new FakeIRacing(new[] { "CarLeftRight" });
+            bare.SetSessionInfo(Yaml("Race", "unlimited", "3600.0000 sec", Gt3Field));
+            var w = new World(bare) { PlayerIdx = 0 };
+            foreach (CarDef d in Gt3Field)
+                w.Cars.Add(new SimCar { Def = d });
+            w.Write();
+            var reader = new IRacingReader(bare.Mem, () => 0);
+            reader.Poll();
+            Check(!reader.ReadSides(out l, out r), "신호가 없는 게임 버전이면 읽지 않는다");
+        }
+
+        private static Harness StartPractice(string yaml = null)
+        {
+            var ir = new FakeIRacing();
+            ir.SetSessionInfo(yaml ?? Yaml("Practice", "unlimited", "3600.0000 sec", Gt3Field));
+            var w = new World(ir) { PlayerIdx = 0 };
+            foreach (CarDef d in Gt3Field)
+                w.Cars.Add(new SimCar { Def = d, Surface = d.PaceCar ? IRacingEnums.TrkNotInWorld : IRacingEnums.TrkOnTrack });
+            w.Place(w.Car(1), 900);
+            w.Place(w.Car(2), -900);
+            var h = new Harness(w);
+            h.Run(5);
+            return h;
+        }
+
+        private static void PracticeSides()
+        {
+            Harness h = StartPractice();
+            double t0 = h.W.Time;
+            h.W.LR = IRacingEnums.LRCarRight;
+            h.Run(2);
+            h.W.LR = IRacingEnums.LRClear;
+            h.Run(2);
+            string got = string.Join(",", h.Of(EventTypes.SideSpotter, t0).Select(c => Harness.Pool(c.Ev)));
+            Check(got == "spot_right,side_clear", "연습에서도 좌우 콜 (실제 " + h.Dump(t0) + ")");
+        }
+
+        private static void IncidentAhead()
+        {
+            Harness h = StartRace(Gt3Field, setup: w =>
+            {
+                w.Place(w.Car(1), 700);
+                w.Place(w.Car(2), 900);
+            });
+            h.Run(30);
+            double t0 = h.W.Time;
+            h.W.Car(1).SpeedMs = 2;
+            h.Run(20);
+            var got = h.Of(EventTypes.IncidentAhead, t0);
+            Check(got.Count == 1 && Harness.Pool(got[0].Ev) == "incident_ahead", "앞차가 멈추면 한 번 경고 (" + h.Dump(t0) + ")");
+            Check(got.Count == 1 && h.W.Time - got[0].T > 5, "지나치기 몇 초 전에 말한다");
+
+            h.W.Place(h.W.Car(1), 500);
+            h.W.Place(h.W.Car(2), 520);
+            h.W.Car(1).SpeedMs = h.W.Car(2).SpeedMs = 50;
+            h.Run(70);
+            double t1 = h.W.Time;
+            h.W.Car(1).SpeedMs = h.W.Car(2).SpeedMs = 18;
+            h.Run(3);
+            Check(h.Of(EventTypes.IncidentAhead, t1).Count == 0, "코스 위 저속 코너(65km/h)는 사고가 아니다");
+            h.W.Car(1).Surface = h.W.Car(2).Surface = IRacingEnums.TrkOffTrack;
+            h.Run(4);
+            var multi = h.Of(EventTypes.IncidentAhead, t1);
+            Check(multi.Count == 1 && Harness.Pool(multi[0].Ev) == "incident_ahead_multi",
+                  "두 대가 코스 밖 → 여러 대 (" + h.Dump(t1) + ")");
+        }
+
+        private static void IncidentPoints()
+        {
+            Harness h = StartRace(Gt3Field);
+            h.Run(20);
+            double t0 = h.W.Time;
+            h.W.Incidents = 1;
+            h.Run(1);
+            h.W.Incidents = 4;
+            h.Run(5);
+            h.W.Incidents = 5;
+            h.Run(5);
+            string got = string.Join("|", h.Of(EventTypes.IncidentPoints, t0).Select(c => c.Ev.Message));
+            Check(got == "4 incident points.|1 incident point. 5 total.", "1x→4x는 한 번에, 다음은 합계까지 (실제 " + got + ")");
+            Check(IRacingAnalyzer.IncidentText(2, 13, 17) == "2 incident points. 13 total. 4 left before the limit.",
+                  "한도에 가까우면 남은 점수");
+            Check(IRacingAnalyzer.IncidentText(2, 4, 17) == "2 incident points. 4 total.", "한도가 멀면 말하지 않는다");
+
+            Harness p = StartPractice();
+            p.W.Incidents = 3;
+            p.Run(6);
+            Check(p.Of(EventTypes.IncidentPoints).Count == 0, "연습에서는 사고 포인트를 말하지 않는다");
+        }
+
+        private static void BestLapAndAsk()
+        {
+            Harness h = StartPractice();
+            h.W.Me.LapStart = 0.001;
+            h.Engine.Ask(RadioAsk.Fuel);
+            h.Run(0.4);
+            Check(h.Of(EventTypes.Answer).Count == 1
+                  && h.Of(EventTypes.Answer)[0].Ev.Message == Messages.Get("ask_no_data"), "데이터가 없으면 없다고 답한다");
+            for (int lap = 0; lap < 3; lap++)
+            {
+                h.W.Me.SpeedMs = 50 + lap;
+                h.Run(82, _ => h.W.Fuel -= 0.2 * 2.5 / 80);
+            }
+            var pb = h.Of(EventTypes.BestLap);
+            Check(pb.Count >= 1 && pb[0].Ev.Message.StartsWith("Last lap 1 18.4. Best lap.", StringComparison.Ordinal),
+                  "연습 베스트 갱신 → 베스트 랩 콜 (" + string.Join("|", pb.Select(c => c.Ev.Message)) + ")");
+            double t0 = h.W.Time;
+            h.Engine.Ask(RadioAsk.Fuel);
+            h.Run(0.4);
+            var a = h.Of(EventTypes.Answer, t0);
+            Check(a.Count == 1 && a[0].Ev.Message.StartsWith("Fuel ", StringComparison.Ordinal),
+                  "연료 묻기 (실제 " + (a.Count > 0 ? a[0].Ev.Message : "없음") + ")");
+
+            var fuel = new Dictionary<string, object>
+            {
+                { "fuel_laps", 7.9 }, { "burn_per_lap", 2.5 }, { "fuel_l", 19.75 }, { "race_laps_left", 12 },
+            };
+            Check(RadioAnswers.FuelText(fuel, true) == "Fuel 7 laps. Add 12 litres to finish.",
+                  "연료: 랩은 내림, 반 랩 여유로 채울 양 (실제 " + RadioAnswers.FuelText(fuel, true) + ")");
+            fuel["race_laps_left"] = 6;
+            Check(RadioAnswers.FuelText(fuel, true) == "Fuel 7 laps. Good to the end.", "연료: 끝까지 간다");
+        }
+
+        /// <summary>게임이 LastLapTime을 라인 통과 2초 뒤에 바꿔도 랩 기록은 방금 랩이다.</summary>
+        private static void OwnTimedLap()
+        {
+            Harness h = StartPractice();
+            SimCar me = h.W.Me;
+            me.LastLap = 80;
+            me.LapStart = 0;                  // 게임 기록은 아래에서 손으로 늦게 준다
+            var seen = new List<double>();
+            for (int lap = 0; lap < 3; lap++)
+            {
+                me.SpeedMs = 50 - lap;        // 80.0 → 81.6 → 83.3초
+                int from = me.LapCompleted;
+                while (me.LapCompleted == from)
+                {
+                    me.LapStart = 0;
+                    h.Run(0.2);
+                }
+                seen.Add(h.Last.PlayerScoring().LastLap);
+                me.LapStart = 0;
+                h.Run(2);
+                me.LastLap = 4000.0 / me.SpeedMs + 0.01;
+                h.Run(0.4);
+                Check(Math.Abs(h.Last.PlayerScoring().LastLap - me.LastLap) < 1e-3, "공식 기록이 오면 그 값");
+            }
+            Check(Math.Abs(seen[2] - 4000.0 / 48) < 1.0, "공식 기록 전에는 직접 잰 값 (실제 "
+                  + string.Join("/", seen.Select(x => x.ToString("F2", CultureInfo.InvariantCulture))) + ")");
         }
     }
 }

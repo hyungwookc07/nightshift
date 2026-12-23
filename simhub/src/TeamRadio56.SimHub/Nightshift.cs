@@ -18,6 +18,8 @@ using Snapshot = TeamRadio56.Core.Telemetry.Snapshot;
 using SnapshotRecorder = TeamRadio56.Core.Telemetry.SnapshotRecorder;
 using RF2Sizes = TeamRadio56.Core.Telemetry.RF2Sizes;
 using CrewChiefEngine = TeamRadio56.Core.Logic.CrewChiefEngine;
+using RadioAsk = TeamRadio56.Core.Logic.RadioAsk;
+using SnapshotBuilder = TeamRadio56.Core.Telemetry.SnapshotBuilder;
 using EngineSettings = TeamRadio56.Core.Logic.EngineSettings;
 using VoiceWorker = TeamRadio56.Core.Logic.VoiceWorker;
 using VoiceCache = TeamRadio56.Core.Logic.VoiceCache;
@@ -70,7 +72,7 @@ namespace TeamRadio56.SimHub
     [PluginName("Nightshift")]
     public class Nightshift : IPlugin, IDataPlugin, IWPFSettingsV2
     {
-        public const string Version = "0.34.1-lite";
+        public const string Version = "0.35.0-lite";
 
         /// <summary>
         /// 플러그인이 무전 엔진을 실제로 돌리는 동안만 쥐는 이름 있는 뮤텍스.
@@ -386,6 +388,7 @@ namespace TeamRadio56.SimHub
 
             StatusText = "대기 중";
             AttachOverlayProperties();
+            AddRadioActions();
             _touch.Config = Settings != null ? Settings.TouchpadConfig : null;
             _touch.ConfigChanged += json => { _touchConfig = json; _touchConfigDirty = true; };
             _touch.DashList = InstalledDashes;
@@ -650,7 +653,15 @@ namespace TeamRadio56.SimHub
                 }
             }
             if (now < _nextPoll)
+            {
+                // 좌우 신호만 20Hz — 옆에 붙은 차를 최대 0.2초 먼저 부른다
+                if (now >= _nextSides)
+                {
+                    _nextSides = now.AddMilliseconds(50);
+                    TickSides();
+                }
                 return;
+            }
             _nextPoll = now.AddSeconds(1.0 / PollHz);
 
             try
@@ -1300,6 +1311,43 @@ namespace TeamRadio56.SimHub
             {
                 return false;
             }
+        }
+
+        private DateTime _nextSides = DateTime.MinValue;
+
+        private void TickSides()
+        {
+            CrewChiefEngine chief = _chief;
+            if (chief == null || !chief.WantsSides || _reader.Active != TelemetrySourceKind.IRacing)
+                return;
+            try
+            {
+                int left, right;
+                if (_reader.IRacing != null && _reader.IRacing.ReadSides(out left, out right))
+                    chief.OnSides(SnapshotBuilder.Now(), left, right);
+            }
+            catch (Exception)
+            {
+                // 못 읽으면 다음 5Hz 틱이 같은 신호를 본다
+            }
+        }
+
+        /// <summary>
+        /// SimHub 동작(Controls and events)으로 휠 버튼에 거는 것 — 이름은 Nightshift.RadioStatus 처럼 보인다.
+        /// 팀라디오가 꺼져 있으면 아무 일도 하지 않는다.
+        /// </summary>
+        private void AddRadioActions()
+        {
+            this.AddAction("RadioStatus", (a, b) => Ask(RadioAsk.Status));
+            this.AddAction("RadioFuel", (a, b) => Ask(RadioAsk.Fuel));
+            this.AddAction("RadioGaps", (a, b) => Ask(RadioAsk.Gaps));
+            this.AddAction("RadioRepeat", (a, b) => _voice?.RepeatLast());
+            this.AddAction("RadioHush", (a, b) => _voice?.ToggleHush());
+        }
+
+        private void Ask(RadioAsk what)
+        {
+            _chief?.Ask(what);
         }
 
         private void Tick()

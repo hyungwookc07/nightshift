@@ -28,6 +28,8 @@ namespace SimHub.Plugins
     {
         public static void AttachDelegate<T>(this IPlugin plugin, string name,
                                              Func<T> valueProvider) { }
+        public static void AddAction(this IPlugin plugin, string actionName,
+                                     Action<PluginManager, string> actionStart) { }
     }
 
     public interface IDataPlugin

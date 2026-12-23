@@ -71,6 +71,8 @@ namespace TeamRadio56.Core.Logic
         public const int LaptimeT10Min = 600, LaptimeT10Max = 2699;   // 1:00.0 ~ 4:29.9
         public const int StatusFuelMax = 99;
         public const int StatusTyreMax = 20;
+        public const int IncDeltaMax = 20, IncTotalMax = 99, IncLeftMax = 10;   // 사고 포인트 (iRacing)
+        public const int FuelAddMax = 200;          // "완주하려면 N리터 더"
         public const double CoachMin = 0.1, CoachMax = 2.9;
         public const int MultiMaxCars = 3;
         public const int DentMaxZones = 3;

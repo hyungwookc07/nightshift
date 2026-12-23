@@ -450,3 +450,60 @@ one_to_green:
     - "One to green. Get heat in the tyres."
     - "One lap to green. Stay tight, watch the leader."
     - "Restart next time by. Tyres and brakes warm."
+
+# Side spotter (iRacing) — driven by the game's own left/right signal, 20 times a second.
+# Direction word first, nothing else: these cut into whatever is being said. Lines identical
+# to alongside_left/right reuse the same clips.
+spot_left:
+  urgent:
+    - "Car left!"
+    - "Left side!"
+    - "Left left!"
+
+spot_right:
+  urgent:
+    - "Car right!"
+    - "Right side!"
+    - "Right right!"
+
+spot_two_left:
+  urgent:
+    - "Two cars left!"
+    - "Two left!"
+
+spot_two_right:
+  urgent:
+    - "Two cars right!"
+    - "Two right!"
+
+spot_still_left:
+  casual:
+    - "Still left."
+    - "Still there, left."
+
+spot_still_right:
+  casual:
+    - "Still right."
+    - "Still there, right."
+
+spot_still_both:
+  casual:
+    - "Still both sides."
+    - "Still three wide."
+
+spot_clear_all:
+  casual:
+    - "All clear."
+    - "Clear both sides."
+
+# A car ahead is off the track or crawling (iRacing).
+incident_ahead:
+  urgent:
+    - "Trouble ahead! Careful."
+    - "Car in trouble ahead. Be ready to lift."
+    - "Slow car ahead! Watch the line."
+
+incident_ahead_multi:
+  urgent:
+    - "Crash ahead! Several cars. Slow down."
+    - "Big one ahead! Lift, find a gap."

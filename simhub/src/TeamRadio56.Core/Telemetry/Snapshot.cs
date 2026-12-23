@@ -99,6 +99,7 @@ namespace TeamRadio56.Core.Telemetry
         public double TimeIntoLap;
         public double LapStartEt;
         public bool InGarage;
+        public bool OffTrack;           // 코스를 벗어남 (iRacing CarIdxTrackSurface)
         public double[] Pos = new double[0];   // 월드 좌표 (x,y,z) — 실존 필터용
     }
 
