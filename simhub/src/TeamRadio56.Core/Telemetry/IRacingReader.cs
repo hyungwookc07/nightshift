@@ -75,6 +75,7 @@ namespace TeamRadio56.Core.Telemetry
         private int _trackedUniqueId = int.MinValue;
         private double _lastSessionTime = -1;
         private bool _chequeredSeen;
+        private double? _endEt;
         private readonly IRacingLiveOrder _live = new IRacingLiveOrder();
 
         public IRacingReader(ILmuMemory mem, Func<double> clock = null, Action<string> info = null)
@@ -418,6 +419,7 @@ namespace TeamRadio56.Core.Telemetry
                 _cars.Clear();
                 _live.Reset();
                 _chequeredSeen = false;
+                _endEt = null;
                 _trackedSessionNum = sessionNum;
                 _trackedUniqueId = uniqueId;
             }
@@ -432,9 +434,10 @@ namespace TeamRadio56.Core.Telemetry
             double? remain = f.Double("SessionTimeRemain");
             if (ses != null && ses.TimeSec.HasValue)
             {
-                endEt = remain.HasValue && remain.Value >= 0 && remain.Value < IRacingSessionInfo.UnlimitedSec
-                    ? sessionTime + remain.Value
-                    : ses.TimeSec.Value;
+                // 시계가 끝나면 남은 시간은 0이나 음수 — 끝난 시각은 그 전에 본 값 그대로다
+                if (remain.HasValue && remain.Value > 0 && remain.Value < IRacingSessionInfo.UnlimitedSec)
+                    _endEt = sessionTime + remain.Value;
+                endEt = _endEt ?? ses.TimeSec.Value;
             }
 
             var snap = new Snapshot
@@ -463,6 +466,7 @@ namespace TeamRadio56.Core.Telemetry
                     HistoryMessage = "",
                     LocalYellow = !caution
                         && (flags & (IRacingEnums.FlagYellow | IRacingEnums.FlagYellowWaving)) != 0,
+                    WhiteFlag = isRace && (flags & IRacingEnums.FlagWhite) != 0,
                     OneLapToGreen = (flags & IRacingEnums.FlagOneLapToGreen) != 0,
                 },
             };

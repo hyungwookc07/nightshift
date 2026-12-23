@@ -53,6 +53,11 @@ namespace TeamRadio56.Replay
             LiveOrder();
             LiveGapCalls();
             Straights();
+            TimedRaceLaps(0, 50, true);
+            TimedRaceLaps(300, 50, true);       // 선두가 6초 앞
+            TimedRaceLaps(300, 50, false);      // 화이트 플래그가 안 보여도
+            TimedRaceLaps(3900, 50, true);      // 거의 한 바퀴 앞
+            TimedRaceLaps(200, 56, true);       // 선두가 훨씬 빨라 랩 다운된다
             if (_fail > 0)
             {
                 Console.WriteLine($"❌ iRacing 셀프테스트 {_fail}건 실패 ({_pass}건 통과)");
@@ -383,6 +388,9 @@ namespace TeamRadio56.Replay
             public bool Moving = true;
             /// <summary>리더가 이 랩을 마치면 체커 (0이면 없음).</summary>
             public int ChequerAtLap;
+            /// <summary>시간제 — 이 시각 뒤 선두의 첫 통과에 화이트, 그다음 통과에 체커.</summary>
+            public double? EndAt;
+            private bool _white;
 
             public World(FakeIRacing ir)
             {
@@ -430,6 +438,13 @@ namespace TeamRadio56.Replay
                             c.BestLap = c.BestLap > 0 ? Math.Min(c.BestLap, lap) : lap;
                         }
                         c.LapStart = Time;
+                        if (EndAt.HasValue && Time >= EndAt.Value && c.Position == 1)
+                        {
+                            if (_white)
+                                State = IRacingEnums.StateCheckered;
+                            _white = true;
+                            Flags |= IRacingEnums.FlagWhite;
+                        }
                         if (ChequerAtLap > 0 && State == IRacingEnums.StateRacing
                             && c.LapCompleted >= ChequerAtLap && c.Position == 1)
                             State = IRacingEnums.StateCheckered;
@@ -451,7 +466,7 @@ namespace TeamRadio56.Replay
                     r.Set("SessionUniqueID", 7);
                     r.Set("SessionState", State);
                     r.Set("SessionFlags", unchecked((int)Flags));
-                    r.Set("SessionTimeRemain", TimeRemain ?? IRacingSessionInfo.UnlimitedSec);
+                    r.Set("SessionTimeRemain", EndAt.HasValue ? EndAt.Value - Time : TimeRemain ?? IRacingSessionInfo.UnlimitedSec);
                     r.Set("IsOnTrack", OnTrack ? 1 : 0);
                     r.Set("IsReplayPlaying", 0);
                     r.Set("PlayerCarIdx", PlayerIdx);
@@ -1498,6 +1513,49 @@ namespace TeamRadio56.Replay
             Check(h.Engine.Bus.Pop(0) == null, "꺾는 중에도 미룬다");
             h.W.Time += 6.1;
             Check(h.Engine.Bus.Pop(0)?.Message == "o", "6초를 넘기면 그냥 말한다");
+        }
+
+        /// <summary>시간제 레이스를 끝까지 — 라인마다 센 남은 랩이 실제와 맞는지.</summary>
+        private static void TimedRaceLaps(double leaderM, double leaderSpeed, bool white)
+        {
+            CarDef[] field =
+            {
+                new CarDef { Idx = 0, Name = "Me", Class = "GT3 Class", ClassId = 10, EstLap = 80 },
+                new CarDef { Idx = 1, Name = "Leader", Class = "GT3 Class", ClassId = 10, EstLap = 80 },
+            };
+            Harness h = StartRace(field, setup: w =>
+            {
+                w.Me.Pct = 0.9;
+                w.Place(w.Car(1), leaderM > 0 ? leaderM : -200);
+                w.Car(1).SpeedMs = leaderSpeed;
+                w.EndAt = 700;
+                w.Fuel = 28;                        // 랩당 2.4리터 — 11랩 남짓, 마지막 랩엔 한 랩 반 아래
+            });
+            var seen = new List<(int Lap, int? Left)>();
+            int last = -1, end = -1;
+            for (int i = 0; i < 1200 * 5 && end < 0; i++)
+            {
+                h.Run(0.2, _ => { h.W.Fuel -= 0.006; if (!white) h.W.Flags = 0; });
+                RaceEndTracker re = h.Engine.State.RaceEnd;
+                int lap = h.W.Me.LapCompleted;
+                if (lap != last && h.W.Time > 12)
+                {
+                    h.Run(0.4, _ => { h.W.Fuel -= 0.006; if (!white) h.W.Flags = 0; });
+                    seen.Add((lap, re.LapsLeft));
+                }
+                last = lap;
+                if (re.Finished)
+                    end = lap;
+            }
+            Check(!white || h.Of(EventTypes.FuelCritical).Count + h.Of(EventTypes.FuelWarning).Count == 0,
+                  "완주할 연료면 경고하지 않는다");
+            // 첫 두 랩은 페이스를 아직 모른다
+            var wrong = seen.Skip(2).Where(s => s.Left != end - s.Lap).ToList();
+            Check(end > 0 && seen.Count > 5 && wrong.Count == 0,
+                  "시간제 남은 랩 (선두 " + leaderM + "m 앞, " + leaderSpeed + "m/s" + (white ? "" : ", 깃발 없음") + "): 끝 "
+                  + end + "랩, 틀린 곳 " + string.Join(" ", wrong.Select(s => s.Lap + "→" + s.Left)));
+            var fin = h.Of(EventTypes.RaceMilestone).Where(c => Harness.Pool(c.Ev).StartsWith("final_lap")).ToList();
+            Check(fin.Count == 1, "마지막 랩 콜 한 번 (선두 " + leaderM + "m/" + leaderSpeed + " " + white + ": " + string.Join(" ", fin.Select(c => c.T.ToString("F0") + "초")) + ")");
         }
     }
 }

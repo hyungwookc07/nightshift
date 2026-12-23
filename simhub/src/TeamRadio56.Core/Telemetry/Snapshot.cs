@@ -139,6 +139,7 @@ namespace TeamRadio56.Core.Telemetry
         /// <summary>스냅샷을 낸 게임 — "" = rF2/LMU, Sims.IRacing. 분석기가 게임별 규칙을 고른다.</summary>
         public string Sim = "";
         public bool LocalYellow;          // 내 구간 로컬 옐로, 섹터 번호 없음 (iRacing)
+        public bool WhiteFlag;            // 마지막 랩 (iRacing)
         /// <summary>트랙 위치로 직접 잰 같은 클래스 앞뒤 갭 (iRacing) — 없으면 null.</summary>
         public LiveGaps LiveGaps;
         public bool OneLapToGreen;        // 코션 뒤 리스타트 한 랩 전 (iRacing)

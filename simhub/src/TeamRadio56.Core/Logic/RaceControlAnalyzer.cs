@@ -633,10 +633,11 @@ namespace TeamRadio56.Core.Logic
             if (!RaceEnd.FlagOut(snap))
             {
                 // 내가 리더면 체커는 내 통과에서야 나온다 — 시계가 끝났으면 이번 랩이 마지막
-                if (!(0 < ses.EndEt && ses.EndEt <= ses.CurrentEt))
+                // iRacing은 시계가 끝난 뒤 화이트 플래그 한 랩이 더 있다 — 남은 랩이 1로 확인됐을 때만
+                if (Sims.IsIRacing(snap) ? !re.FinalLap : !(0 < ses.EndEt && ses.EndEt <= ses.CurrentEt))
                     return;
                 VehicleInfo leader = RaceEnd.RaceLeader(snap);
-                if (leader == null || leader.Id != me.Id)
+                if (leader == null || (leader.Id != me.Id && !re.FinalLap))
                     return;
             }
             // 예측이 빗나간 채 리더가 체커를 받았다(또는 내가 리더인데 시계가 끝났다) — 다음 라인 통과가 피니시.

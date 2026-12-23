@@ -209,6 +209,11 @@ namespace TeamRadio56.Core.Logic
                             Messages.Get(rel == "앞" ? "rival_rel_ahead" : "rival_rel_behind"),
                             "p", (int)data["their_class_place"])
                         : null,
+                    // 사실만 담은 문장이 아직 팩에 없으면 (P30까지는 통문장뿐이다)
+                    Fallback = Sims.IsIRacing(snap) && rel == "앞"
+                        ? Messages.Get("rival_pit_base", "rel", Messages.Get("rival_rel_ahead"),
+                            "p", (int)data["their_class_place"]) + Messages.Get("rival_pit_gap")
+                        : null,
                     Type = EventTypes.RivalPit,
                     Priority = Priority.Normal,
                     Data = data,

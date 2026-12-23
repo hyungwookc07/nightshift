@@ -94,7 +94,9 @@ namespace TeamRadio56.Core.Logic
                 return st;                   // 체커(또는 DNF) 뒤 연료 콜 무의미
 
             double fuelLaps = (double)st["fuel_laps"];
-            if (fuelLaps <= _criticalLaps)
+            // 남은 랩을 덮는 연료면 적어도 경고가 아니다 (마지막 랩에 1.4랩치 남은 것은 정상)
+            bool covered = Sims.IsIRacing(snap) && left != null && fuelLaps >= (int)left * 1.03;
+            if (!covered && fuelLaps <= _criticalLaps)
             {
                 bus.Push(new RadioEvent
                 {
@@ -103,7 +105,7 @@ namespace TeamRadio56.Core.Logic
                     Data = st,
                 });
             }
-            else if (fuelLaps <= _warnLaps)
+            else if (!covered && fuelLaps <= _warnLaps)
             {
                 bus.Push(new RadioEvent
                 {

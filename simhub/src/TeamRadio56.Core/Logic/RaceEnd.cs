@@ -192,6 +192,9 @@ namespace TeamRadio56.Core.Logic
         public bool SummaryCalled;
         public bool PitInCalled;
 
+        private double? _crossT;
+        private const double WhiteAfterCrossSec = 5.0;
+
         public bool FinalLap
         {
             get { return LapsLeft == 1 && !Finished; }
@@ -205,6 +208,7 @@ namespace TeamRadio56.Core.Logic
             Finished = false;
             Out = false;
             SeenUnfinished = false;
+            _crossT = null;
             FinalCalledFor = null;
             EndCalled = false;
             StartClassPlace = null;
@@ -259,14 +263,60 @@ namespace TeamRadio56.Core.Logic
                 LapsLeft = 0;
                 return;
             }
+            // iRacing 화이트 플래그 — 라인을 넘은 직후 뜨면 지금 랩이 마지막이다 (추정보다 확실)
+            if (crossed)
+                _crossT = now;
+            else if (ses.WhiteFlag && LapsLeft > 1 && _crossT.HasValue && now - _crossT.Value < WhiteAfterCrossSec)
+            {
+                // 깃발은 선두가 넘을 때 모두에게 보일 수 있다 — 선두가 내 뒤에 넘었으면 나는 한 랩이 더 있다
+                VehicleInfo first = RaceEnd.RaceLeader(snap);
+                if (first == null || first.Id == me.Id || first.LapStartEt <= _crossT.Value)
+                    LapsLeft = 1;
+            }
             if (!crossed || !RaceEnd.IsRacingPhase(phase))
                 return;
             double lse = me.LapStartEt;
             double tCross = lse > 0 && 0 <= now - lse && now - lse < RaceEnd.JustCrossedSec
                 ? lse : now;
             LapsLeft = Estimate(state, snap, me, tCross);
+            if (ses.WhiteFlag && LapsLeft != 0)
+                LapsLeft = 1;
             if (LapsLeft == 0)
                 Finished = true;
+        }
+
+        /// <summary>
+        /// iRacing 시간제 — 시계가 끝난 뒤 선두가 처음 라인을 넘을 때 화이트 플래그, 체커는 그다음 통과다
+        /// (rF2·LMU보다 한 랩 길다). 남은 랩 = 지금 랩 포함.
+        /// </summary>
+        private static int? EstimateWhite(RaceState state, Snapshot snap, VehicleInfo me, VehicleInfo leader,
+                                          double tCross)
+        {
+            double now = snap.Session.CurrentEt, endEt = snap.Session.EndEt;
+            double? mine = state.BaselineLapTime() ?? RaceEnd.LapPace(me);
+            if (leader.Id == me.Id)
+            {
+                if (tCross >= endEt)
+                    return 1;
+                return mine > 0 ? (int)Math.Ceiling((endEt - tCross) / mine.Value) + 1 : (int?)null;
+            }
+            double? lp = RaceEnd.LapPace(leader) ?? mine;
+            if (!(lp > 0))
+                return null;
+            double pace = mine > 0 ? mine.Value : lp.Value;
+            double next = now + (1.0 - RaceEnd.LapFrac(leader, now, snap.Session.TrackLength, lp.Value)) * lp.Value;
+            int more;                                 // 다음 통과 뒤에 선두가 더 도는 랩
+            if (leader.LapStartEt >= endEt)
+                more = 0;                             // 선두는 이미 마지막 랩
+            else if (next >= endEt)
+                more = 1;
+            else
+                more = (int)Math.Ceiling((endEt - next) / lp.Value) + 1;
+            double finish = next + more * lp.Value;
+            double can = (finish - tCross) / pace;    // 선두가 체커를 받을 때까지 내가 도는 랩
+            int sameLap = leader.TotalLaps + 1 + more - me.TotalLaps;
+            // 선두와 같은 랩으로 끝나면 랩 수를 센다 — 페이스 추정의 소수점으로 한 랩 틀리지 않게
+            return Math.Max(can > sameLap - 1 ? sameLap : (int)Math.Ceiling(can), 1);
         }
 
         private int? Estimate(RaceState state, Snapshot snap, VehicleInfo me, double tCross)
@@ -282,6 +332,8 @@ namespace TeamRadio56.Core.Logic
                 return tCross >= ChequeredEt.Value ? 0 : 1;
             VehicleInfo leader = RaceEnd.RaceLeader(snap);
             bool leadMe = leader == null || leader.Id == me.Id;
+            if (timed && !lapLimited && Sims.IsIRacing(snap))
+                return EstimateWhite(state, snap, me, leadMe ? me : leader, tCross);
             if (leadMe)
             {
                 if ((timed && tCross >= endEt) || (lapLimited && me.TotalLaps >= maxLaps))
