@@ -232,7 +232,7 @@ simhub/            # SimHub 플러그인 + C# 엔진 (simhub/README.md)
 요약: 릴리스(플러그인 zip + `teamradio56-release.txt` 매니페스트)는 한 단계다 —
 `Nightshift.Version`(`Nightshift.cs`)과 같은 `vX.Y.Z` 태그를 main 커밋에 push하거나 GitHub 화면에서
 그 릴리스를 만들면, GitHub Actions가 실제 SimHub 어셈블리로 플러그인을 빌드하고, 멘트 집합이
-바뀌었으면 음성 팩(별도 `audio-<pack>` 프리릴리스)을 먼저 렌더·게시해(약 2시간 더) 기술자를
+바뀌었으면 음성 팩(별도 `audio-<pack>` 프리릴리스)을 먼저 렌더·게시해(이전 팩에 없는 문장만) 기술자를
 main에 커밋한 뒤 릴리스를 채운다. 태그를 push할 수 없으면 main 커밋을 `release/vX.Y.Z`
 브랜치로 push해도 같다 (태그는 게시할 때 생김). dry run은 `release-dry/**` 브랜치 push, 음성 팩만
 따로 만들 때는 `audio-pack` 워크플로. 실패한 실행은 플러그인 릴리스를 남기지 않는다 — 네트워크·
@@ -318,7 +318,7 @@ attest(`attest-check.sh files`), publish(`publish-release.sh`)가 각각 보고�
 
 `release-dry/**` dry run은 팩을 렌더하지 않으므로 scan 잡은 돌지 않는다. 같은 스크립트의 음성 팩 경로
 (`-AudioDir`, 약 190 MB 압축 풀기·항목 수 확인·`audio_file=` 줄)는 dry run의 build 잡이 지금 팩으로
-시험한다. scan 잡 자체를 시험하려면 Actions → audio-pack을 `dry_run`으로 돌린다 (렌더 약 2시간).
+시험한다. scan 잡 자체를 시험하려면 Actions → audio-pack을 `dry_run`으로 돌린다 (이전 팩에 없는 문장만 렌더).
 
 **빌드 출처 증명** (attest 잡) — verify-artifact가 통과하면 같은 아티팩트를 받아 위 확인을 다시 하고,
 `actions/attest-build-provenance`(v4.2.2, SHA 고정)로 zip 두 개와 매니페스트에 SLSA 빌드 출처 증명을 남긴 뒤,

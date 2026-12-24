@@ -30,6 +30,7 @@
 #                                (영어 팩. 다른 목소리면 그 기술자·멘트 집합으로 zip만 대조)
 #   TEAMRADIO56_VOICE=ID         audio_cache·AUDIO_DIR가 이 목소리의 팩 (voices.py, 기본 en-george —
 #                                audio-pack 워크플로가 렌더한 목소리를 준다)
+#   TEAMRADIO56_JOBS=N           동시에 돌릴 검사 묶음 수 (기본: 코어 수)
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."      # 저장소 루트
@@ -58,6 +59,7 @@ skip_or_fail() {
     fi
 }
 
+check_names() {
 echo
 echo "▶ C# 멘트 풀 생성물 최신 (tools/gen_csharp_phrases.py --check)"
 if ! python3 tools/gen_csharp_phrases.py --check; then
@@ -117,8 +119,10 @@ else
     diff "$OUT/py_seg_names.txt" "$OUT/cs_seg_names.txt" | head -10
     fail=1
 fi
+}
 
 # 한국어 목소리 팩 — 같은 열거기를 ko로 돌린 결과가 파이썬 ↔ C# 같아야 한다 (목소리마다 클립 키가 다르다)
+check_ko_names() {
 echo
 echo "▶ 한국어 멘트 풀 · 팩 파일명 · 문장 세그먼트 대조 (ko-m1 · ko-f4)"
 ko_names_ok=1
@@ -155,9 +159,11 @@ if [ "$ko_names_ok" = 1 ]; then
     fi
 fi
 [ "$ko_names_ok" = 1 ] || fail=1
+}
 
 # CI 음성 팩 렌더는 N개 잡이 --shard K/N로 나눠 렌더하고 합친다 — 빠지거나 겹치면
 # 팩에 구멍이 나거나(렌더 후 게이트에서야 발견) 시간이 낭비된다
+check_shards() {
 echo
 echo "▶ 음성 팩 렌더 샤드 분할 (--shard K/3 합집합 = 전체, 겹침 없음 — en kokoro · ko supertonic3)"
 shard_ok=1
@@ -185,30 +191,35 @@ for pass in whole segments ko-whole ko-segments; do
     fi
 done
 [ "$shard_ok" = 1 ] || fail=1
+}
 
 # 한국어 합성 입력 — 숫자·영문을 읽을 글자로 (P3 "피 쓰리", 2.4초 "이 점 사 초"). 팩 문장 전부가
 # 변환돼야 렌더가 이상한 소리를 내지 않는다 (키·자막은 원문이라 C# 대응은 없다)
+check_ko_speech() {
 echo
 echo "▶ 한국어 읽기 변환 (speech_ko 셀프테스트 + 한국어 팩 문장 전체)"
 python3 speech_ko.py --pack || fail=1
+}
 
 # 커버리지 퍼즈 — 순수 조립 함수에 도메인 안팎 값을 넣어 가상 음성 팩으로 판정.
 # 도메인 안 값은 통문장/조립으로, 밖은 억제·클램프·허용된 무음으로만 나가야 한다.
+check_fuzz() {
 echo
-echo "▶ 커버리지 퍼즈 (가상 음성 팩, 파이썬 ↔ C#, en · ko)"
-python3 tools/coverage_fuzz.py gen --seed 56 --out "$OUT/fuzz_cases.jsonl"
-for lang in en ko; do
-    python3 tools/coverage_fuzz.py eval --cases "$OUT/fuzz_cases.jsonl" --lang "$lang" \
-        --out "$OUT/fuzz_py_$lang.tsv"
-    "$RUNNER" --lang "$lang" --fuzz-eval "$OUT/fuzz_cases.jsonl" \
-        --out "$OUT/fuzz_cs_$lang.tsv"
-    if ! python3 tools/coverage_fuzz.py check --py "$OUT/fuzz_py_$lang.tsv" \
-        --cs "$OUT/fuzz_cs_$lang.tsv" --lang "$lang"; then
-        fail=1
-    fi
-done
+echo "▶ 커버리지 퍼즈 (가상 음성 팩, 파이썬 ↔ C#, $1)"
+local lang=$1
+python3 tools/coverage_fuzz.py gen --seed 56 --out "$OUT/fuzz_cases_$lang.jsonl"
+python3 tools/coverage_fuzz.py eval --cases "$OUT/fuzz_cases_$lang.jsonl" --lang "$lang" \
+    --out "$OUT/fuzz_py_$lang.tsv"
+"$RUNNER" --lang "$lang" --fuzz-eval "$OUT/fuzz_cases_$lang.jsonl" \
+    --out "$OUT/fuzz_cs_$lang.tsv"
+if ! python3 tools/coverage_fuzz.py check --py "$OUT/fuzz_py_$lang.tsv" \
+    --cs "$OUT/fuzz_cs_$lang.tsv" --lang "$lang"; then
+    fail=1
+fi
+}
 
 # 생성된 오디오 캐시가 로컬에 있으면 실제 Resolve까지 확인 (선택 게이트)
+check_cache() {
 if [ -d audio_cache ] && ls audio_cache/*_rfx3.wav > /dev/null 2>&1; then
     echo
     echo "▶ 실캐시 Resolve 확인 (audio_cache/, 목소리 $VOICE)"
@@ -220,8 +231,10 @@ elif [ "${TEAMRADIO56_REQUIRE_CACHE:-0}" = 1 ]; then
     echo "❌ audio_cache/*_rfx3.wav 없음 — 실캐시 Resolve 필수 (TEAMRADIO56_REQUIRE_CACHE=1)"
     fail=1
 fi
+}
 
 # 숫자 표기 — C#이 파이썬과 같은 숫자를 말해야 사전 생성 문장과 맞는다
+check_tables() {
 echo
 echo "▶ 고정소수점 표기 대조 (Messages.PyFixed ↔ 파이썬 f-string)"
 python3 tools/fixed_check.py --in "$OUT/fixed_in.tsv" --expect "$OUT/fixed_py.txt"
@@ -248,23 +261,29 @@ else
     diff "$OUT/class_py.tsv" "$OUT/class_cs.tsv" | head -10
     fail=1
 fi
+}
 
 # 업데이터 Core — 매니페스트·버전 비교·DLL 교체/롤백·zip-slip·sha·음성 팩 표식.
 # 로드된 DLL 이름 바꾸기 자체는 Windows 전용이라 가짜 파일 조작으로 흉내 낸다.
+check_update() {
 echo
 echo "▶ 업데이터 셀프테스트 (임시 폴더, 네트워크 없음 — HTTP는 로컬 서버)"
 if ! "$RUNNER" --update-selftest; then
     fail=1
 fi
+}
 
 # 한 목소리 정책 — 플러그인 목소리는 kokoro 음성 팩 하나. 팩에 없는 콜, 팩이 없거나
 # 설치가 끊긴 세션의 콜은 다른 목소리로 새지 않고 무음(자막만)
+check_voice() {
 echo
 echo "▶ 한 목소리 정책 셀프테스트 (C#, kokoro 음성 팩 전용)"
 if ! "$RUNNER" --voice-selftest; then
     fail=1
 fi
+}
 
+check_voice_table() {
 echo
 echo "▶ 한 목소리 정책 셀프테스트 (파이썬 — edge·ko·섞임 허용 포함, 단독 앱 정책)"
 if ! python3 tools/voice_policy_selftest.py; then
@@ -295,52 +314,64 @@ if ! python3 tools/voice_policy_selftest.py --pack-fixtures "$OUT/packstate" \
     || ! "$RUNNER" --pack-state-check "$OUT/packstate"; then
     fail=1
 fi
+}
 
 # 설정 파일 호환 — 예전 버전의 키(EngineMode=python, EdgeVoice, VoiceLanguage=ko …)가
 # 남은 teamradio56.settings.txt를 오류 없이 읽고, 다음 저장 때 지운다
+check_settings() {
 echo
 echo "▶ 설정 파일 호환 셀프테스트 (옛 키 무시)"
 if ! "$RUNNER" --settings-selftest; then
     fail=1
 fi
+}
 
 # 아이패드 터치패드 — 명령 해석·키 이름·사설망 판정, 루프백 서버에 페이지 요청과 WebSocket 명령
+check_touch() {
 echo
 echo "▶ 터치패드 셀프테스트 (명령 · WebSocket 서버)"
 if ! "$RUNNER" --touch-selftest; then
     fail=1
 fi
+}
 
 # Data 모듈 — 대시용 값(DashData). 만든 스냅샷의 경우들, 그리고 리플레이 전부를 틱마다 넣어
 # 값이 범위 안인지와 아는 리플레이에서 클래스·연료가 실제로 채워지는지. C#만
+check_data() {
 echo
 echo "▶ Data 모듈 셀프테스트 (대시용 값 — 만든 경우 + 리플레이 전부)"
 if ! "$RUNNER" --data-selftest data/replays; then
     fail=1
 fi
+}
 
 # Dashboards 모듈 — 사이트 목록 읽기(simrut 이 내는 파일의 사본 simhub/tests/fixtures/dash_catalog_sample.json 포함),
 # DashTemplates 설치(바뀐 파일만, 실패하면 되돌리기), 설치 기록·상태, 컨트롤러. 가짜 다운로더, C#만
+check_dash() {
 echo
 echo "▶ 대시보드 셀프테스트 (목록 · 설치 · 되돌리기 · 기록)"
 if ! "$RUNNER" --dash-selftest simhub/tests/fixtures/dash_catalog_sample.json; then
     fail=1
 fi
+}
 
 # iRacing — 가짜 SDK 메모리(헤더·변수 표·세션 정보 YAML·값 줄 버퍼)를 틱마다 써 넣고 리더 → 엔진
 # (가상 시계) → 수락 콜까지 본다: 리더 상태·찢긴 읽기·없는 변수·YAML·페이즈·갭·녹화 왕복, 스타트
 # 스포터·레이스 중 좌우(게임 신호)·좌우 콜 끔·깃발·멀티클래스(예상 랩)·체커. 파이썬 단독 앱은
 # LMU 전용이라 대조 없이 C#만
+check_iracing() {
 echo
 echo "▶ iRacing 셀프테스트 (가짜 SDK 메모리 → 리더 → 엔진 → 콜)"
 if ! "$RUNNER" --iracing-selftest; then
     fail=1
 fi
+}
 
 # LMU 내장 공유 메모리(LMU_Data) — 기계가 읽는 명세(docs/lmu_native_layout.json)로 파이썬이 합성
 # 덤프를 만들고, 실제 C# 리더가 읽은 스냅샷을 파이썬이 같은 명세로 계산한 기대값과 대조한다 (C#
 # 오프셋·타입 실수를 C# 코드와 독립적으로 잡는다). 같은 상태를 rF2 플러그인 버퍼로 읽은 스냅샷과도
 # 같아야 하고(동등성), 원천 선택·대체 규칙(매핑 없음·찢김·멈춤·값 검증 …)은 러너 셀프테스트로
+check_lmu() {
 echo
 echo "▶ LMU 내장 공유 메모리 교차 검증 (명세 → 합성 덤프 → C# 리더 · rF2 동등성 · 대체 규칙)"
 LMU="$OUT/lmu"
@@ -371,10 +402,12 @@ if python3 -I tools/lmu_native_blob.py verify-spec \
 else
     fail=1
 fi
+}
 
 # 릴리스 도구 — 음성 팩 기술자와 매니페스트 형식을 Core 파서로 대조하고, pwsh가 있으면
 # release.ps1을 검증 모드(빌드·게시 없음)로 돌려 그 출력으로 사용자 업데이트 흐름을 재현한다.
 # TEAMRADIO56_AUDIO_DIR에 팩 zip 폴더를 주면 음성 팩 설치 흐름까지 돈다 (선택).
+check_release_tools() {
 echo
 echo "▶ 릴리스 도구 (voice_lines/audio_pack.txt · release.ps1 · release.bat)"
 if ! "$RUNNER" --release-check voice_lines/audio_pack.txt; then
@@ -602,16 +635,24 @@ DELTA
 else
     skip_or_fail "release.ps1 실행 검사 건너뜀 — pwsh 없음 (dotnet tool install -g PowerShell)"
 fi
+}
 
 # 음성 팩 zip 도구 — 분할·이름·기술자 갱신·verify 거부 규칙 (합성 wav, 캐시 불필요)
+check_pack_tool() {
 echo
 echo "▶ 음성 팩 도구 셀프테스트 (tools/pack_audio.py)"
 if ! python3 tools/pack_audio.py selftest; then
     fail=1
 fi
+# 새 팩이 이전 팩의 클립을 다시 써도 되는지 가르는 렌더 지문과 클립 꺼내기
+if ! python3 tools/pack_reuse.py selftest; then
+    fail=1
+fi
+}
 
 # release 워크플로 판단 — 게시/이어받기/dry run, 새 음성 팩 필요 여부와 ID, 게시 호출 순서.
 # 가짜 gh/curl/git으로 돌린다 (GitHub Actions는 로컬에서 못 돌리므로 스크립트만이라도)
+check_release_flow() {
 echo
 echo "▶ 릴리스 흐름 (preflight · 음성 팩 판단 · 게시 — 가짜 gh/curl/git, 네트워크 없음)"
 if command -v jq > /dev/null; then
@@ -621,8 +662,10 @@ if command -v jq > /dev/null; then
 else
     skip_or_fail "건너뜀 — jq 없음"
 fi
+}
 
 # 무전 효과 출력 고정 — 배포 캐시(_rfx3)를 만드는 체인의 리팩터 가드
+check_radiofx() {
 echo
 echo "▶ 무전 효과(radiofx) 출력 md5 대조"
 if python3 -c "import numpy, soundfile" > /dev/null 2>&1; then
@@ -632,8 +675,10 @@ if python3 -c "import numpy, soundfile" > /dev/null 2>&1; then
 else
     skip_or_fail "건너뜀 — numpy/soundfile 미설치"
 fi
+}
 
 # 문장 세그먼트 조립 — 파이썬 radio_assemble과 C# RadioAssembler 출력 바이트 대조
+check_assemble() {
 echo
 echo "▶ 세그먼트 조립 바이트 대조 (radio_assemble ↔ RadioAssembler)"
 mkdir -p "$OUT/asm"
@@ -661,11 +706,15 @@ else
     echo "❌ 조립 대조 실행 실패"
     fail=1
 fi
+}
 
+check_regen_race_end() {
 echo
 echo "▶ 레이스 종료 리플레이 재생성 대조"
 python3 tools/make_race_end_replays.py --check || fail=1
+}
 
+check_regen_rest() {
 echo
 echo "▶ 경쟁자 피트 리플레이 재생성 대조"
 python3 tools/make_rival_pit_replay.py --check || fail=1
@@ -689,14 +738,19 @@ python3 tools/make_traffic_class_replay.py --check || fail=1
 echo
 echo "▶ 섹터 옐로 리플레이 재생성 대조 (LMU 11 → 1 · 첫 샘플 · rF2 0 → 1 · 1 아닌 값 · FCY 억제 · 같은 섹터 120초 · 두 섹터 동시)"
 python3 tools/make_sector_flag_replays.py --check || fail=1
+}
 
 # 브리핑 변형(FNV-1a 시드)·체커 콜 등급·체커 뒤 무전 규칙·피니시 뒤 침묵 (파이썬 단위 검사 —
 # C#은 퍼즈·리플레이 대조가 같은 결과를 요구한다)
+check_radio_flow() {
 echo
 echo "▶ 무전 흐름 셀프테스트 (브리핑 변형 · 체커 등급 · 피니시 뒤 침묵)"
 python3 tools/radio_flow_selftest.py || fail=1
+}
 
-for replay in data/replays/*.jsonl.gz; do
+# 리플레이 하나 — 인자: data/replays/*.jsonl.gz
+check_replay() {
+    replay=$1
     name=$(basename "$replay" .jsonl.gz)
     truth="data/replays/$name.truth.json"
     echo
@@ -766,7 +820,67 @@ for replay in data/replays/*.jsonl.gz; do
         grep -E '^  miss |빠진 문장' "$cov_ko" | head -40 || true
         fail=1
     fi
+}
+
+# ── 실행 ─────────────────────────────────────────────────────────────────
+# 검사끼리는 $OUT 안의 파일 이름이 겹치지 않아 서로 기다릴 것이 없다. 묶음마다 하위 셸 하나로 코어 수만큼
+# 동시에 돌리고, 출력은 섞이지 않게 묶음별 파일에 받아 두었다가 아래 순서대로 찍는다.
+# TEAMRADIO56_JOBS=1이면 하나씩.
+JOBS=${TEAMRADIO56_JOBS:-$(nproc)}
+mkdir -p "$OUT/job"
+names=()
+
+job() {            # <이름> <함수> [인자…]
+    local n=$1
+    shift
+    while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do
+        wait -n || true
+    done
+    names+=("$n")
+    # 결과는 파일로 — 묶음이 중간에 죽어도(set -e) EXIT에서 남고, 파일이 없으면 실패로 본다.
+    # '|| rc=$?' 꼴로 받으면 묶음 안의 set -e가 꺼진다
+    (
+        trap 'echo $? > "$OUT/job/$n.rc"' EXIT
+        fail=0
+        "$@"
+        exit "$fail"
+    ) > "$OUT/job/$n.log" 2>&1 &
+}
+
+report() {         # 지금까지 시작한 묶음을 시작한 순서대로 기다려 찍는다
+    local n rc
+    wait
+    for n in "${names[@]}"; do
+        cat "$OUT/job/$n.log"
+        rc=$(cat "$OUT/job/$n.rc" 2> /dev/null || echo 없음)
+        if [ "$rc" != 0 ]; then
+            echo "❌ 검사 묶음 실패: $n (종료 코드 $rc)"
+            fail=1
+        fi
+    done
+    names=()
+}
+
+# 실제 시계·소켓을 쓰는 셀프테스트는 다른 검사가 CPU를 나눠 쓰면 시간 판정이 흔들릴 수 있어 혼자 돌린다
+check_update
+check_voice
+check_touch
+check_iracing
+
+# 오래 걸리는 것부터 — 마지막에 하나만 남아 기다리지 않게
+job release_flow check_release_flow
+job fuzz_en check_fuzz en
+job fuzz_ko check_fuzz ko
+job release_tools check_release_tools
+job regen_race_end check_regen_race_end
+for n in names ko_names shards ko_speech tables voice_table settings data dash lmu \
+    pack_tool radiofx assemble regen_rest radio_flow cache; do
+    job "$n" "check_$n"
 done
+for replay in data/replays/*.jsonl.gz; do
+    job "replay_$(basename "$replay" .jsonl.gz)" check_replay "$replay"
+done
+report
 
 echo
 if [ "$fail" -ne 0 ]; then

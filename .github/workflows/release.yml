@@ -4,8 +4,8 @@ name: release
 # 생긴다), release-dry/** 브랜치 push(dry run), release-test/** 브랜치 push(Nightshift 테스트 빌드 —
 # 프리릴리스 nightshift-test, latest 아님), 수동 실행(기본 dry_run, test_build를 켜면 테스트 빌드).
 # 게시물은 이 워크플로가 Windows에서 실제 SimHub으로 만든 아티팩트 그대로다 (스텁 빌드 금지).
-# 멘트 집합이 바뀐 게시 실행은 음성 팩을 먼저 렌더·게시하고(audio 잡 → audio-pack.yml, 약 2시간)
-# 그 기술자로 빌드한다.
+# 멘트 집합이 바뀐 게시 실행은 음성 팩을 먼저 렌더·게시하고(audio 잡 → audio-pack.yml —
+# 이전 팩에 없는 문장만 렌더한다) 그 기술자로 빌드한다.
 # 게시 전 관문 두 개는 dry run에서도 돈다: Windows 빌드 러너의 Microsoft Defender 검사(게시 파일과 그
 # 매니페스트가 가리키는 음성 팩 zip — 탐지·검사기 자체 시험 실패면 멈춤, 보고서가 아티팩트에 실려 이후
 # 잡이 sha256으로 대조)와 attest 잡의 빌드 출처 증명. 게시(publish)는 둘 다 통과해야 돈다.
@@ -146,11 +146,12 @@ jobs:
 
   # audio가 돌면 끝날 때까지 기다리고, 건너뛰면(팩이 맞음) 바로 — 실패·취소는 막는다.
   # 상태 함수를 쓰면 암묵적 success()가 빠지므로 결과를 하나씩 본다
+  # gates는 기다리지 않고 나란히 돈다 — 게시로 가는 길목은 attest가 막는다
   build:
-    needs: [preflight, gates, audio]
+    needs: [preflight, audio]
     if: >-
       ${{ !cancelled()
-      && needs.preflight.result == 'success' && needs.gates.result == 'success'
+      && needs.preflight.result == 'success'
       && (needs.audio.result == 'success'
       || (needs.audio.result == 'skipped' && needs.preflight.outputs.need_pack != 'true')) }}
     runs-on: windows-2025
@@ -291,10 +292,11 @@ jobs:
   # 만들지 않지만 증명 기록은 저장소의 attestations에 남는다 (공개 저장소면 Sigstore 공개 로그에도).
   # id-token·attestations 쓰기는 이 잡에만 둔다 — 빌드나 코드 실행 없이, 내려받은 아티팩트가
   # Defender 보고서와 같은 바이트인지 다시 보고 증명한 뒤, 릴리스 본문이 안내하는 명령으로 확인한다.
-  # 실패하면 publish가 돌지 않는다
+  # 실패하면 publish가 돌지 않는다. gates(회귀 검사)는 build와 나란히 돌고 여기서 기다린다 — publish와
+  # publish-test는 attest 성공을 요구하므로 검사를 통과하지 않은 빌드는 증명도 게시도 되지 않는다
   attest:
-    needs: [preflight, verify-artifact]
-    if: ${{ !cancelled() && needs.verify-artifact.result == 'success' }}
+    needs: [preflight, gates, verify-artifact]
+    if: ${{ !cancelled() && needs.gates.result == 'success' && needs.verify-artifact.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

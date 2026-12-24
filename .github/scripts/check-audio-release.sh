@@ -18,12 +18,12 @@
 #   - 망가진 상태 — 기술자가 가리키는 audio-<pack> 릴리스가 안 보임(없음 또는 초안: preflight의
 #     읽기 토큰엔 초안이 안 보인다 — 기술자 push 뒤 공개에서 멈춘 팩이면 공개만 하면 된다),
 #     공개된 팩의 자산 크기·sha256이 기술자와 다름, 공개 주소에서 못 받음, 확인 실패
-#     → 실패 (새로 렌더해도 고쳐지지 않거나, 약 2시간 렌더가 헛돈다)
+#     → 실패 (새로 렌더해도 고쳐지지 않거나, 긴 렌더가 헛돈다)
 # 아니면(dry run) 문제는 전부 경고 후 need_pack=false — 렌더하지 않고 지금 기술자로
 # 빌드한다 (팩 릴리스가 아직 없어도 Windows 빌드 경로를 시험할 수 있게).
 #
 # env GITHUB_SHA BRANCH(기본 main): 새 팩이 필요한데 이 커밋 뒤 BRANCH의 기술자가 바뀌었으면
-# 실패 — publish-audio.sh가 어차피 기술자 커밋을 거부할 것을 렌더(약 2시간) 전에 알린다.
+# 실패 — publish-audio.sh가 어차피 기술자 커밋을 거부할 것을 렌더 전에 알린다.
 #
 # env VOICE (기본 en-george): 그 목소리의 멘트 집합으로 본다 (voices.py — ko-m1 · ko-f4 = 한국어).
 # env NO_RENDER=true: 확인만 — 팩이 낡았으면 새로 렌더하지 않고 경고만 (need_pack=false). 기술자에 아직
@@ -135,7 +135,7 @@ stale() {
     fi
     expected_names
     pick_new_pack
-    echo "::notice::$* → 이 실행이 새 음성 팩 $NEW_PACK 를 렌더·게시하고(약 2시간) 그 기술자로 빌드합니다"
+    echo "::notice::$* → 이 실행이 새 음성 팩 $NEW_PACK 를 렌더·게시하고 그 기술자로 빌드합니다"
     echo "- 🔁 음성 팩: $* → 새 팩 \`$NEW_PACK\` 렌더·게시 후 빌드 (audio-pack 호출)" >> "$SUMMARY"
     emit true "$NEW_PACK"
     exit 0

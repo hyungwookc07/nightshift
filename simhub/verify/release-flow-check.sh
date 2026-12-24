@@ -1611,6 +1611,11 @@ elif check == "audioscan":
             fail(f"scan 잡의 검사 단계가 {bad}를 쓴다")
     if "if" in st[up[0]] or (st[up[0]].get("with") or {}).get("path") != "dist/audio-scan/":
         fail("scan 보고서 업로드는 dist/audio-scan/, 조건 없이")
+    # 렌더와 나란히 도는 게이트 — 팩을 만들기 전에 통과해야 한다
+    if not {"prepare", "gate", "render"} <= set(as_list(jobs["pack"].get("needs"))) or "if" in jobs["pack"]:
+        fail(f"pack 잡이 prepare·gate·render 성공을 기다리지 않는다: {jobs['pack'].get('needs')}")
+    if "replay-check.sh" not in str(jobs["gate"].get("steps")) or "if" in jobs["gate"]:
+        fail("gate 잡이 replay-check를 조건 없이 돌리지 않는다")
     p = jobs["publish"]
     if "scan" not in as_list(p.get("needs")):
         fail(f"publish가 scan을 기다리지 않는다: {p.get('needs')}")
@@ -1631,9 +1636,17 @@ elif check == "attest":
         fail(f"attest 잡 권한이 contents: read · id-token: write · attestations: write가 아니다: {a.get('permissions')}")
     if "verify-artifact" not in as_list(a.get("needs")):
         fail("attest 잡이 verify-artifact를 기다리지 않는다")
+    # gates는 build와 나란히 돈다 — 회귀 검사를 통과하지 않은 빌드가 게시되지 않게 막는 곳은 여기뿐
+    if "gates" not in as_list(a.get("needs")):
+        fail("attest 잡이 gates를 기다리지 않는다")
     cond = str(a.get("if", ""))
-    if "needs.verify-artifact.result == 'success'" not in cond:
-        fail("attest 잡 조건에 verify-artifact 성공이 없다")
+    for need in ["verify-artifact", "gates"]:
+        if f"needs.{need}.result == 'success'" not in cond:
+            fail(f"attest 잡 조건에 {need} 성공이 없다")
+    gst = "\n".join(str(x.get("run", "")) for x in jobs["gates"].get("steps", []))
+    if "build-check.sh" not in gst or "replay-check.sh" not in gst or "if" in jobs["gates"] \
+            or jobs["gates"].get("continue-on-error"):
+        fail("gates 잡이 build-check·replay-check를 조건 없이 돌리지 않는다")
     if "publish" in cond:
         fail("attest 잡이 게시 여부에 묶였다 — dry run에서도 돌아야 한다")
     st = a.get("steps", [])
@@ -1789,6 +1802,7 @@ amutant() {        # audio-pack.yml 변형 <설명> <바꿀 문자열> <새 문�
     expect "정적 검사가 문다 (audio-pack): $1"
 }
 amutant "publish가 scan을 기다리지 않음" 'needs: [pack, scan]' 'needs: pack'
+amutant "pack이 gate를 기다리지 않음" 'needs: [prepare, gate, render]' 'needs: [prepare, render]'
 amutant "scan 잡을 게시 실행에만" '  scan:
     needs: pack
     runs-on: windows-2025' '  scan:
@@ -1818,8 +1832,10 @@ mutant attest "attest 잡에 권한 하나 더" '      id-token: write
       attestations: write' '      id-token: write
       attestations: write
       packages: write'
-mutant attest "attest 잡을 게시 실행에만" "if: \${{ !cancelled() && needs.verify-artifact.result == 'success' }}" \
-    "if: \${{ !cancelled() && needs.verify-artifact.result == 'success' && needs.preflight.outputs.publish == 'true' }}"
+mutant attest "attest 잡을 게시 실행에만" "needs.gates.result == 'success' && needs.verify-artifact.result == 'success' }}" \
+    "needs.gates.result == 'success' && needs.verify-artifact.result == 'success' && needs.preflight.outputs.publish == 'true' }}"
+mutant attest "attest가 gates를 기다리지 않음" 'needs: [preflight, gates, verify-artifact]' 'needs: [preflight, verify-artifact]'
+mutant attest "attest 조건에서 gates 성공 빠짐" "needs.gates.result == 'success' && " ''
 mutant attest "증명 대상에서 매니페스트 빠짐" '            dist/ci/assets/teamradio56-release.txt
 ' ''
 mutant perms "build 잡에 id-token 권한" '    timeout-minutes: 90

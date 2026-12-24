@@ -320,7 +320,8 @@ git push origin v0.17.1
    업데이터 확인 주소(`UpdateService.DefaultReleasesUrl` — simrut 사이트의 `/nightshift/releases`)에서
    GitHub의 `releases/latest` 매니페스트가 그대로 나오는지 본다. 사이트 워커가 배포되지 않았으면 게시
    실행은 실패, dry run은 경고 (GitHub latest에 매니페스트가 없으면 비교할 것이 없어 건너뜀)
-2. **gates** — `build-check.sh` + `replay-check.sh` (`TEAMRADIO56_STRICT=1`)
+2. **gates** — `build-check.sh` + `replay-check.sh` (`TEAMRADIO56_STRICT=1`). build와 나란히 돌고, attest가
+   성공을 기다린다 — 실패하면 증명도 게시도 없다
 3. **audio** (새 팩이 필요할 때만) — `audio-pack.yml`을 불러 렌더 → **Microsoft Defender 검사**
    (scan 잡, Windows — 팩을 공개하기 **전**, 위협·검사기 이상이면 여기서 멈춰 팩 릴리스도 기술자
    커밋도 없다) → `audio-<pack>` 게시 → 새 `audio_pack.txt`를 **main에 커밋** (아래 음성 팩 절)
@@ -379,8 +380,8 @@ git push origin v0.17.1
 190 MB)을 받아 zip과 푼 wav까지 검사한다 (팩 릴리스를 확인하지 못한 dry run만 팩 없이 검사하고
 경고, 게시 실행이면 거부). dry run도 빌드 출처 증명은 남긴다 (릴리스·태그·자산은 없음). 새 팩을
 렌더하지 않으므로 audio-pack의 scan 잡은 돌지 않는다 — 같은 스크립트의 음성 팩 경로(`-AudioDir`)는
-여기서 지금 팩으로 시험되고, scan 잡 자체는 Actions → audio-pack을 `dry_run`으로 돌려 시험한다(렌더
-약 2시간). Actions → release → Run workflow(`dry_run` 켠 채, 기본)도 같다. 다른 SimHub 버전은
+여기서 지금 팩으로 시험되고, scan 잡 자체는 Actions → audio-pack을 `dry_run`으로 돌려 시험한다(이전
+팩에 없는 문장만 렌더하고, 렌더 설정이 바뀌었거나 `full_render`를 켜면 전부 — 약 30분 이상). Actions → release → Run workflow(`dry_run` 켠 채, 기본)도 같다. 다른 SimHub 버전은
 Run workflow의 `simhub_version`으로 (새 버전은 zip sha256을 경고로 찍는다 — 확인 후
 `install-simhub.ps1` 표에 더한다). `dry_run`을 끄면 main에서 태그 push 없이 게시한다 (태그는
 GitHub이 그 커밋에 만든다, `notes`가 변경 사항, 같은 태그가 있으면 거부).
@@ -436,11 +437,17 @@ zip을 공개 주소에서 받아 기술자와 대조하고(`pack_audio.py verif
 팩 표식이 `audio_delta_from`과 같을 때만 변경분을 받고(미완료 표식이면 전체), 그 길이 실패하면(없음·
 검증·풀기) 전체 팩으로 다시 한다 — 취소는 그대로 취소. 설정 화면의 크기도 변경분 크기로 보인다.
 
+**이전 팩의 클립 다시 쓰기** — 같은 이유로 렌더도 새 문장만 한다. `tools/pack_reuse.py seed`가 이전 팩
+zip에서 지금 멘트 집합에도 있는 클립을 캐시에 풀고, `pregen_audio.py`는 있는 클립을 건너뛴다. 이름에
+드러나지 않는 렌더 설정(말 속도, 읽기 변환, 무전 효과, 모델, 라이브러리 버전)은 `pack_reuse.py
+fingerprint`가 이전 팩을 만든 커밋(`audio-<pack>` 태그)과 지금을 비교해, 다르면 전부 새로 렌더한다.
+귀로 듣고 전부 다시 만들고 싶으면 audio-pack을 `full_render`로 실행한다.
+
 - **멘트 집합이 바뀔 때만** 새 팩. 보통은 릴리스 실행이 알아서 만든다(위 3단계 — 기술자는
   main에 커밋). 따로 만들려면 Actions → **audio-pack** → Run workflow, `pack`에 **새 ID**
-  (예: `kokoro-v020`) — 기술자는 **실행한 브랜치에 커밋**. 어느 쪽이든 렌더 전 게이트(샤드 분할
-  검사 포함) → 코코로 모델(sha256 고정) → 통문장·세그먼트를 샤드 6개로 병렬 렌더(약 1.5~2시간)
-  → 샤드 캐시 합치기 → `tools/pack_audio.py`로 24 MiB 이하 zip 분할 → 렌더 후 게이트(실캐시
+  (예: `kokoro-v020`) — 기술자는 **실행한 브랜치에 커밋**. 어느 쪽이든 코코로 모델(sha256 고정)과 이전 팩
+  받기 → 이전 팩에 없는 통문장·세그먼트를 샤드 6개로 병렬 렌더(그동안 게이트가 나란히 돌고, 통과해야
+  다음으로 간다) → 샤드 캐시와 이전 팩 클립 합치기 → `tools/pack_audio.py`로 24 MiB 이하 zip 분할 → 렌더 후 게이트(실캐시
   100% + 팩 설치 흐름) → **Microsoft Defender 검사** (scan 잡, windows-2025 — zip 각각과 푼 wav,
   `simhub/ci/scan-defender.ps1 -AudioDir`) → `audio-<pack>` 초안 → 새 `audio_pack.txt` 커밋 →
   프리릴리스로 공개. publish 잡은 scan 잡이 성공해야 돌고, `publish-audio.sh`가 올리기 전에 scan
