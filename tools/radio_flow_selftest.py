@@ -164,6 +164,8 @@ for stype in (1, 5, 9, 10):
                 for s in split_sentences(text):
                     check(s in pack, f"음성 팩 문장 목록에 없음: {s!r} ({k})")
 for k in variant_keys():
+    if k.startswith("eng_"):
+        continue                 # 랩마다 한마디 (C# LapBrief) — 브리핑이 쓰지 않는다, iRacing 셀프테스트가 본다
     n_var = len(variants(k))
     check(len(used.get(k, ())) == n_var,
           f"변형 미사용 {k}: {len(used.get(k, ()))}/{n_var}")

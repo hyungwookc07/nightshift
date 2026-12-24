@@ -41,6 +41,7 @@ namespace TeamRadio56.Replay
                 Section("Stop — 끊긴 재생은 무음 기록이 아님", Stops);
                 Section("재생 게이트 — 두 발화기도 한 줄로", Gate);
                 Section("보이스 워커 — 최근 무전에 무음 표시", Worker);
+                Section("좌우 콜이 말을 끊음 · 조용히 · 다시 말해", Cutting);
                 Section("한국어 목소리 팩 — 목소리마다 클립 키·확인 문장이 따로", KoreanVoices);
             }
             finally
@@ -204,26 +205,32 @@ namespace TeamRadio56.Replay
         {
             public readonly List<string> Files = new List<string>();
             public int WavCalls;
+            public double LastWavSec;
             public bool Succeed = true;
             public RadioVoice StopDuringPlay;
             public int SleepMs;
             public static int Active;
             public static int MaxActive;
 
-            public bool PlayFile(string path)
+            public bool PlayFile(string path, Func<bool> cut)
             {
                 lock (Files)
                     Files.Add(path);
-                return Play();
+                return Play(cut);
             }
 
-            public bool PlayWav(byte[] wav)
+            public bool PlayWav(byte[] wav, Func<bool> cut)
             {
                 Interlocked.Increment(ref WavCalls);
-                return Play();
+                LastWavSec = WavLength.Seconds(wav);
+                return Play(cut);
             }
 
-            private bool Play()
+            /// <summary>0이 아니면 이만큼 재생하며 cut을 본다 (실제 재생처럼).</summary>
+            public int WatchMs;
+            public int Cuts;
+
+            private bool Play(Func<bool> cut)
             {
                 int now = Interlocked.Increment(ref Active);
                 int seen;
@@ -233,6 +240,15 @@ namespace TeamRadio56.Replay
                 }
                 if (SleepMs > 0)
                     Thread.Sleep(SleepMs);
+                for (int ms = 0; ms < WatchMs; ms += 5)
+                {
+                    if (cut != null && cut())
+                    {
+                        Interlocked.Increment(ref Cuts);
+                        break;
+                    }
+                    Thread.Sleep(5);
+                }
                 if (StopDuringPlay != null)
                     StopDuringPlay.Stop();
                 Interlocked.Decrement(ref Active);
@@ -274,6 +290,22 @@ namespace TeamRadio56.Replay
             Check(radio.Speak(TextA, "casual", false) == SpeakResult.Played
                   && radio.LastSource == "KokoroFx", "A → KokoroFx 재생");
             Check(player.Files.Count == 1 && player.Files[0].EndsWith("_rfx3.wav"), "A는 _rfx3 파일");
+            {
+                var cp = new FakePlayer();
+                RadioVoice cr = Radio(dir, cp);
+                cr.Speak(TextB, "casual", false);
+                double plain = cp.LastWavSec;
+                cr.Speak(TextB, "casual", false, null, true);
+                Check(plain > 0 && Math.Abs(cp.LastWavSec - plain - RadioChirp.Seconds) < 0.001 && RadioChirp.Seconds < 0.5,
+                      "신호음은 조립 음성 앞에 붙는다 (" + plain.ToString("F2") + " → " + cp.LastWavSec.ToString("F2") + "초)");
+                Func<string, Priority, double, bool> on = (t, p, gap) =>
+                    VoiceWorker.ChirpFor(new RadioEvent { Type = t, Priority = p }, gap);
+                Check(on(EventTypes.SessionBriefing, Priority.Normal, 60) && on(EventTypes.GapComment, Priority.Normal, 60)
+                      && on(EventTypes.PositionChange, Priority.High, 60) && !on(EventTypes.GapComment, Priority.Normal, 2)
+                      && !on(EventTypes.SideSpotter, Priority.Critical, 60) && !on(EventTypes.IncidentAhead, Priority.High, 60)
+                      && !on(EventTypes.LocalYellow, Priority.High, 60) && !on(EventTypes.PitCall, Priority.High, 60),
+                      "신호음: 새로 거는 말에만, 급한 콜·박스·바로 이어지는 말에는 없음");
+            }
             Check(radio.Speak(TextB, "casual", false) == SpeakResult.Played
                   && radio.LastSource == "KokoroSeg" && player.WavCalls == 1, "B → 세그먼트 조립 (PlayWav 1회)");
             Check(radio.Speak(TextC, "casual", false) == SpeakResult.Played
@@ -463,6 +495,71 @@ namespace TeamRadio56.Replay
             {
                 radio.Stop();
                 worker.Dispose();
+            }
+        }
+
+        private static bool Until(Func<bool> done)
+        {
+            for (int i = 0; i < 300 && !done(); i++)
+                Thread.Sleep(10);
+            return done();
+        }
+
+        /// <summary>좌우 콜이 재생 중인 말을 끊는다 · 중요한 말은 한 번 더 · 조용히 · 다시 말해.</summary>
+        private static void Cutting()
+        {
+            var a = new RadioEvent { Type = "x", Priority = Priority.Normal };
+            var c = new RadioEvent { Type = "x", Priority = Priority.Critical };
+            var s = new RadioEvent { Type = EventTypes.SideSpotter, Priority = Priority.Critical };
+            Check(VoiceWorker.ShouldCut(a, false, true) && !VoiceWorker.ShouldCut(c, false, true)
+                  && VoiceWorker.ShouldCut(c, true, true) && !VoiceWorker.ShouldCut(s, true, true)
+                  && !VoiceWorker.ShouldCut(a, false, false), "끊는 규칙: 좌우 콜 > 급한 콜 > 나머지");
+
+            string dir = NewFixture();
+            var player = new FakePlayer { WatchMs = 1500 };
+            RadioVoice radio = Radio(dir, player);
+            var bus = new EventBus(new Dictionary<string, double> { { "default", 0.0 } });
+            var worker = new VoiceWorker(bus, radio);
+            worker.Start();
+            try
+            {
+                bus.Push(new RadioEvent { Type = "session_briefing", Priority = Priority.High, Message = TextA });
+                Check(Until(() => player.Calls == 1), "재생 시작");
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                bus.Push(new RadioEvent { Type = EventTypes.SideSpotter, Priority = Priority.Critical, Message = TextC });
+                Check(Until(() => player.Calls >= 2) && clock.ElapsedMilliseconds < 700 && player.Cuts == 1,
+                      "좌우 콜이 재생 중인 말을 끊고 바로 나간다 (" + clock.ElapsedMilliseconds + "ms)");
+                Check(Until(() => player.Calls >= 3), "끊긴 중요한 말은 한 번 더");
+                worker.ToggleHush();
+                Check(Until(() => player.Cuts == 2), "조용히 → 지금 말을 끊는다");
+                bus.Push(new RadioEvent { Type = "session_briefing", DedupKey = "q", Priority = Priority.Normal, Message = TextA });
+                Thread.Sleep(250);
+                Check(player.Calls == 3, "조용히 중엔 급하지 않은 말 없음, 끊긴 말도 다시 안 한다 (재생 " + player.Calls + ", 끊김 " + player.Cuts + ")");
+                worker.RepeatLast();
+                Check(Until(() => player.Calls == 4), "물은 답은 조용히 중에도");
+                worker.ToggleHush();
+            }
+            finally
+            {
+                radio.Stop();
+                worker.Dispose();
+            }
+
+            var bus2 = new EventBus(new Dictionary<string, double> { { "default", 0.0 } });
+            var p2 = new FakePlayer();
+            RadioVoice r2 = Radio(dir, p2);
+            var w2 = new VoiceWorker(bus2, r2);
+            w2.Start();
+            try
+            {
+                bus2.Push(new RadioEvent { Type = "session_briefing", Message = TextE, Fallback = TextA });
+                Check(Until(() => p2.Calls == 1) && !w2.RecentCallItems().Any(x => x.Dropped),
+                      "팩에 없는 문장은 대신할 문장으로");
+            }
+            finally
+            {
+                r2.Stop();
+                w2.Dispose();
             }
         }
 

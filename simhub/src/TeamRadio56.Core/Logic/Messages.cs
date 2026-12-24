@@ -304,6 +304,27 @@ namespace TeamRadio56.Core.Logic
             return v == "1" ? "1 second" : v + " seconds";
         }
 
+        private static readonly string[] TenthsEn =
+        {
+            "", "a tenth", "two tenths", "three tenths", "four tenths", "half a second",
+            "six tenths", "seven tenths", "eight tenths", "nine tenths",
+        };
+
+        /// <summary>messages.py tenths_text — "three tenths"/"half a second"/"1.2 seconds"/"0.3초".</summary>
+        public static string TenthsText(double sec)
+        {
+            int n = (int)Math.Round(SpeechDomain.Fixed(sec, 1) * 10);
+            return !IsKo && n >= 1 && n <= 9 ? TenthsEn[n] : SecondsText(n / 10.0);
+        }
+
+        /// <summary>messages.py gap_call_text — 무전 식 갭 "1.6"/"0.6"/"2.0"/"12 seconds".</summary>
+        public static string GapCallText(double sec)
+        {
+            if (IsKo || sec >= 9.95)
+                return SecondsText(sec);
+            return PyFixed(sec, 1);
+        }
+
         /// <summary>
         /// messages.py fmt_laptime — "2 oh 1.8" / "2분 1.8초". 0.1초로 먼저 반올림한 뒤
         /// 분/초로 나눈다 (59.96초가 "1 60.0"이 되지 않게).
@@ -694,6 +715,201 @@ namespace TeamRadio56.Core.Logic
                 "Keep doing what you're doing.",
                 "Head down, carry on.",
             }),
+            // 랩마다 한마디 (LapBrief)
+            new KeyValuePair<string, string[]>("eng_ahead", new[]
+            {
+                "Gap ahead, {eg}.",
+                "Car ahead at {eg}.",
+                "Okay, gap ahead {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_behind", new[]
+            {
+                "Gap behind, {eg}.",
+                "Car behind at {eg}.",
+                "Okay, gap behind {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_ahead", new[]
+            {
+                "So, gap ahead {eg}.",
+                "Gap ahead, now {eg}.",
+                "Car ahead at {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_behind", new[]
+            {
+                "So, gap behind {eg}.",
+                "Gap behind, now {eg}.",
+                "Car behind at {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_ahead", new[]
+            {
+                "Gap ahead, still {eg}. Pace is good.",
+                "Gap ahead, still {eg}. You're matching his pace.",
+                "Gap ahead, still {eg}. Keep it there.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_behind", new[]
+            {
+                "Gap behind, still {eg}. Pace is good, keep it there.",
+                "Gap behind, still {eg}. You're matching his pace.",
+                "Gap behind, still {eg}. Good job.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
+            {
+                "You were {et} quicker.",
+                "We're catching him, {et} that lap.",
+                "Good lap, {et} quicker than him.",
+                "That's {et} out of him.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_ahead", new[]
+            {
+                "He was {et} quicker.",
+                "Let's not let that grow.",
+                "Lost {et} to him that lap.",
+                "He's pulling away, {et} that lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_behind", new[]
+            {
+                "He was {et} quicker.",
+                "He's catching, {et} that lap.",
+                "He took {et} out of us.",
+                "Car behind is quicker, {et} that lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_behind", new[]
+            {
+                "You're pulling away. Pace is good.",
+                "You were {et} quicker.",
+                "You're pulling away, {et} that lap.",
+                "Good job, that's {et} more.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_ahead", new[]
+            {
+                "Okay, we've stopped catching him. Let's try and close that gap.",
+                "Okay, he's matching our pace now.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_behind", new[]
+            {
+                "Okay, he's stopped catching. Good job.",
+                "Okay, we're matching him now. Keep it there.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
+            {
+                "We catch him in {el}.",
+                "That's {el} to catch him.",
+                "On this pace, we're with him in {el}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_behind", new[]
+            {
+                "He's with us in {el}. Keep your head down.",
+                "That's {el} until he's with us.",
+                "On this pace, he's with us in {el}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_good_lap", new[]
+            {
+                "Good lap there, good job.",
+                "Pace is really good.",
+                "That was a good lap. Keep pushing like this.",
+                "Doing a good job. Keep it there.",
+            }),
+            new KeyValuePair<string, string[]>("eng_slow_lap", new[]
+            {
+                "That lap was {et} off.",
+                "Lost {et} on that one. Pick the pace back up.",
+            }),
+            new KeyValuePair<string, string[]>("eng_to_go", new[]
+            {
+                "Okay, {er} to go.",
+                "So, {er} to go.",
+                "That's {er} to go. Doing a good job.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_ahead", new[]
+            {
+                "Okay, car ahead has just pitted.",
+                "Car ahead is in the pits.",
+                "So, car ahead pitted this lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_behind", new[]
+            {
+                "Okay, car behind has just pitted.",
+                "Car behind is in the pits.",
+                "So, car behind pitted this lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_place", new[]
+            {
+                "That was P{cp}.",
+                "He was P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_race", new[]
+            {
+                "Okay, radio check. Let's run through the race.",
+                "Radio check. Okay, quick run through before we go.",
+                "Okay, radio check. Here's what we've got for the race.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_race_mid", new[]
+            {
+                "Okay, radio check. I'm with you.",
+                "Radio check. Okay, picking you up from here.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_practice", new[]
+            {
+                "Okay, radio check. This is practice.",
+                "Radio check. Okay, let's get some laps in.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_quali", new[]
+            {
+                "Okay, radio check. This is qualifying.",
+                "Radio check. Okay, let's go through qualifying.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_warmup", new[]
+            {
+                "Okay, radio check. This is warm-up.",
+                "Radio check. Okay, short warm-up before the race.",
+            }),
+            new KeyValuePair<string, string[]>("eng_grid", new[]
+            {
+                "So, you're starting P{cp}.",
+                "You're P{cp} on the grid.",
+                "We start this one from P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_race_len", new[]
+            {
+                "Race is {length}.",
+                "We've got {length} of racing.",
+            }),
+            new KeyValuePair<string, string[]>("eng_sof", new[]
+            {
+                "Strength of field is {sf}.",
+                "Field strength is {sf}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rated", new[]
+            {
+                "On ratings, you're P{cp} in this field.",
+                "Ratings put you P{cp} here.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_good", new[]
+            {
+                "Fuel is good to the end.",
+                "We're good on fuel to the end.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_stop", new[]
+            {
+                "Fuel won't get us to the end, so there's a stop to make.",
+                "We can't make the end on this fuel, so plan on a stop.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rolling", new[]
+            {
+                "On the pace lap, get some heat in the tyres and brakes. Hold your position, I'll call the green.",
+                "Use the pace lap to warm the tyres and brakes. Keep your place, I'll call the green.",
+            }),
+            new KeyValuePair<string, string[]>("eng_standing", new[]
+            {
+                "It's a standing start, so watch the lights.",
+                "Standing start today. Eyes on the lights.",
+            }),
+            new KeyValuePair<string, string[]>("eng_close_race", new[]
+            {
+                "Okay, clean first lap. Have a good one.",
+                "Keep it clean on lap one. Have a good race.",
+                "Okay, that's everything. Clean first lap, then we go racing.",
+            }),
         };
 
         // -- 문장 테이블 (messages.py _T 미러) --------------------------------
@@ -775,6 +991,16 @@ namespace TeamRadio56.Core.Logic
             { "status_fuel", "Fuel {n}." },
             { "status_tyres", "Tyres {n}." },
             { "status_tyres_good", "Tyres good." },
+            // iRacing 사고 포인트·베스트 랩, 버튼으로 묻는 답
+            { "inc_point", "1 incident point." },
+            { "inc_points", "{n} incident points." },
+            { "inc_total", " {n} total." },
+            { "inc_left", " {n} left before the limit." },
+            { "fastest_class", " Fastest in class so far." },
+            { "pb_plain", "Personal best." },
+            { "ask_no_data", "Not enough laps yet." },
+            { "fuel_to_end", " Good to the end." },
+            { "fuel_add", " Add {n} litres to finish." },
             // 세션 브리핑 (SessionBriefer) — 문장 슬롯마다 변형은 VariantTable, 여기는 변형 없는 조각만
             { "brief_hours", "{h} hour" },
             { "brief_hours_plural", "{h} hours" },

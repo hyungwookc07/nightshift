@@ -293,7 +293,7 @@ if init_b is None or cache_b is None or fp_b is None:
     bad.append("Nightshift.cs: InitBuiltin / ResolveCacheDir / EngineInputs를 못 찾음")
 else:
     reads = set(re.findall(r"\bSettings\.(\w+)", init_b)) | set(re.findall(r"\b[Ss]ettings\.(\w+)", cache_b))
-    lost = sorted(reads - {"VoiceEnabled"} - set(re.findall(r"\bs\.(\w+)", fp_b)))
+    lost = sorted(reads - {"VoiceEnabled", "RadioChirp"} - set(re.findall(r"\bs\.(\w+)", fp_b)))
     if lost:
         bad.append("Nightshift.EngineInputs(): 엔진이 시작할 때 읽는 설정이 빠짐 — " + ", ".join(lost)
                    + " (바꿔도 [엔진 재시작] 안내가 안 뜬다)")

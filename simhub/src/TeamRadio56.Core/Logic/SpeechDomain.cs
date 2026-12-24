@@ -71,6 +71,8 @@ namespace TeamRadio56.Core.Logic
         public const int LaptimeT10Min = 600, LaptimeT10Max = 2699;   // 1:00.0 ~ 4:29.9
         public const int StatusFuelMax = 99;
         public const int StatusTyreMax = 20;
+        public const int IncDeltaMax = 20, IncTotalMax = 99, IncLeftMax = 10;   // 사고 포인트 (iRacing)
+        public const int FuelAddMax = 200;          // "완주하려면 N리터 더"
         public const double CoachMin = 0.1, CoachMax = 2.9;
         public const int MultiMaxCars = 3;
         public const int DentMaxZones = 3;
@@ -99,6 +101,18 @@ namespace TeamRadio56.Core.Logic
         public const int SegFinishGainedMin = 2, SegFinishGainedMax = ClassPosMax - 4;
         public static readonly double[] SegCoach = Tenths(1, 29);
         public static readonly int[] CoachSectors = { 1, 2, 3 };
+
+        // 랩마다 한마디 (LapBrief) — 갭 0.1~9.9초·10~60초, 변화 0.1~2.0초, 남은 랩
+        public const int EngGapMax = 60;
+        public static readonly double[] SegEngTenths = Tenths(1, 20);
+        public static readonly int[] SegEngToGo = { 2, 3, 5, 10 };
+        public const int EngSofMin = 500, EngSofMax = 10000, EngSofStep = 100;   // 참가자 수준 (iRacing)
+
+        public static bool EngTenthsOk(double d)
+        {
+            double t = Fixed(d, 1);
+            return t >= 0.1 && t <= 2.0;
+        }
 
         // -- 술어 -----------------------------------------------------------
 

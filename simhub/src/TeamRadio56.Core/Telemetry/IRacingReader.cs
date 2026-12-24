@@ -62,13 +62,21 @@ namespace TeamRadio56.Core.Telemetry
             public int Pitstops;
             public int? FinishAt;
             public bool Finished;
+            public double CrossEt = -1.0;       // 라인을 넘은 시각 (내 차만)
+            public double TimedLap = -1.0;      // 직접 잰 랩 — 공식 기록이 올 때까지만
+            public double StaleLastLap = -1.0;  // 라인을 넘을 때 보이던 (지난 랩) 기록
         }
+
+        /// <summary>라인을 넘은 뒤 공식 랩타임을 기다리는 시간.</summary>
+        private const double LastLapWaitSec = 6.0;
 
         private readonly Dictionary<int, CarTrack> _cars = new Dictionary<int, CarTrack>();
         private int _trackedSessionNum = int.MinValue;
         private int _trackedUniqueId = int.MinValue;
         private double _lastSessionTime = -1;
         private bool _chequeredSeen;
+        private double? _endEt;
+        private readonly IRacingLiveOrder _live = new IRacingLiveOrder();
 
         public IRacingReader(ILmuMemory mem, Func<double> clock = null, Action<string> info = null)
         {
@@ -129,6 +137,36 @@ namespace TeamRadio56.Core.Telemetry
                 return _lastSnap;
             }
         }
+
+        /// <summary>
+        /// 좌우 신호(CarLeftRight)만 읽는다 — 스냅샷을 만들지 않아 20Hz로 불러도 가볍다. 마지막 Poll이
+        /// 연결 상태가 아니었거나, 변수가 없거나, 복사 중에 버퍼가 바뀌었으면 false (다음 차례에).
+        /// </summary>
+        public bool ReadSides(out int left, out int right)
+        {
+            left = right = 0;
+            IRVar v;
+            if (!Connected || _vars == null || !_vars.TryGetValue("CarLeftRight", out v))
+                return false;
+            if (!_mem.Read(0, _sideHead, 0, _sideHead.Length))
+                return false;
+            IRHeader h = IRHeader.Parse(_sideHead);
+            if (!h.Connected || h.Invalid(_mem.Capacity) != null
+                || _varKey != h.NumVars + "/" + h.VarHeaderOffset + "/" + h.BufLen)
+                return false;
+            int buf = h.Latest();
+            if (!_mem.Read(h.BufOffset[buf] + v.Offset, _sideVal, 0, 4))
+                return false;
+            int lr = BitConverter.ToInt32(_sideVal, 0);
+            if (!_mem.Read(IRacingLayout.OffVarBuf + buf * IRacingLayout.VarBufSize, _sideVal, 0, 4)
+                || BitConverter.ToInt32(_sideVal, 0) != h.TickCount[buf])
+                return false;
+            IRacingEnums.Sides(lr, out left, out right);
+            return true;
+        }
+
+        private readonly byte[] _sideHead = new byte[IRacingLayout.HeaderSize];
+        private readonly byte[] _sideVal = new byte[4];
 
         private Snapshot _lastSnap;
         private bool _buildFailLogged;
@@ -286,7 +324,7 @@ namespace TeamRadio56.Core.Telemetry
             "CarIdxSessionFlags", "CarLeftRight", "Speed", "RPM", "Gear", "FuelLevel", "WaterTemp",
             "OilTemp", "EngineWarnings", "OnPitRoad", "PitsOpen", "SteeringWheelAngle",
             "SteeringWheelAngleMax", "YawRate", "VelocityY", "AirTemp", "TrackTempCrew", "Precipitation",
-            "TrackWetness", "PlayerCarMyIncidentCount",
+            "TrackWetness", "PlayerCarMyIncidentCount", "Throttle",
         };
 
         private void LoadSessionInfo(IRHeader h)
@@ -379,7 +417,9 @@ namespace TeamRadio56.Core.Telemetry
                 || sessionTime < _lastSessionTime - 30)
             {
                 _cars.Clear();
+                _live.Reset();
                 _chequeredSeen = false;
+                _endEt = null;
                 _trackedSessionNum = sessionNum;
                 _trackedUniqueId = uniqueId;
             }
@@ -394,9 +434,10 @@ namespace TeamRadio56.Core.Telemetry
             double? remain = f.Double("SessionTimeRemain");
             if (ses != null && ses.TimeSec.HasValue)
             {
-                endEt = remain.HasValue && remain.Value >= 0 && remain.Value < IRacingSessionInfo.UnlimitedSec
-                    ? sessionTime + remain.Value
-                    : ses.TimeSec.Value;
+                // 시계가 끝나면 남은 시간은 0이나 음수 — 끝난 시각은 그 전에 본 값 그대로다
+                if (remain.HasValue && remain.Value > 0 && remain.Value < IRacingSessionInfo.UnlimitedSec)
+                    _endEt = sessionTime + remain.Value;
+                endEt = _endEt ?? ses.TimeSec.Value;
             }
 
             var snap = new Snapshot
@@ -425,6 +466,7 @@ namespace TeamRadio56.Core.Telemetry
                     HistoryMessage = "",
                     LocalYellow = !caution
                         && (flags & (IRacingEnums.FlagYellow | IRacingEnums.FlagYellowWaving)) != 0,
+                    WhiteFlag = isRace && (flags & IRacingEnums.FlagWhite) != 0,
                     OneLapToGreen = (flags & IRacingEnums.FlagOneLapToGreen) != 0,
                 },
             };
@@ -468,6 +510,14 @@ namespace TeamRadio56.Core.Telemetry
                     if (lapCompleted > t.LapCompleted)
                     {
                         crossed = true;
+                        // 게임은 라인을 넘고 몇 초 뒤에야 LastLapTime을 바꾼다 — 그때까지는 직접 잰 값
+                        double speed = i == playerIdx ? f.Double("Speed") ?? 0.0 : 0.0;
+                        double cross = speed > 5 && trackLen > 0 && pct >= 0 && pct < 0.1
+                            ? sessionTime - pct * trackLen / speed : -1.0;
+                        t.TimedLap = cross > 0 && t.CrossEt > 0 && lapCompleted == t.LapCompleted + 1
+                            ? cross - t.CrossEt : -1.0;
+                        t.StaleLastLap = lastLap;
+                        t.CrossEt = cross;
                         double since = pct >= 0 && pct < 0.5 && lastLap > 0 ? pct * lastLap : 0.0;
                         t.LapStartEt = sessionTime - since;
                     }
@@ -475,6 +525,13 @@ namespace TeamRadio56.Core.Telemetry
                         t.Pitstops++;
                     t.LapCompleted = lapCompleted;
                     t.OnPitRoad = onPitRoad;
+                }
+                if (t.TimedLap > 0)
+                {
+                    if (lastLap != t.StaleLastLap || sessionTime - t.CrossEt > LastLapWaitSec)
+                        t.TimedLap = -1.0;             // 공식 기록이 왔다 (또는 안 온다)
+                    else
+                        lastLap = t.TimedLap;
                 }
                 if (firstChequered)
                 {
@@ -519,14 +576,35 @@ namespace TeamRadio56.Core.Telemetry
                     TimeIntoLap = estTime,
                     LapStartEt = t.LapStartEt,
                     InGarage = !inWorld,
+                    OffTrack = surface == IRacingEnums.TrkOffTrack,
                     Pos = new double[0],
                 };
                 double? gap = f.Double("CarIdxF2Time", i);
                 if (gap.HasValue && gap.Value >= 0)
                     f2[i] = gap.Value;
                 snap.Vehicles.Add(v);
+                if (isRace)
+                    _live.Observe(i, sessionTime, f.Int("CarIdxLap", i) ?? lapCompleted + 1, inWorld ? pct : -1.0,
+                                  t.Finished, trackLen);
             }
             FillGaps(snap.Vehicles, f2);
+            // 출발 전과 첫 랩은 게임이 준 순위, 그 뒤는 트랙 위 순서
+            if (isRace && phase >= 5 && _live.Apply(snap.Vehicles, playerIdx, sessionTime, trackLen))
+                _live.ClassGaps(snap.Vehicles, snap.PlayerScoring(), sessionTime, trackLen, snap.Session);
+            VehicleInfo mine = snap.PlayerScoring();
+            if (mine != null)
+            {
+                info.Strength(playerIdx, out snap.Session.FieldStrength, out snap.Session.RatingRank);
+                snap.Session.StandingStart = info.StandingStart;
+                snap.Session.LengthSec = ses != null ? ses.TimeSec ?? 0.0 : 0.0;
+                // 출발 전엔 게임 순위가 비어 있을 수 있다 — 퀄리 결과가 먼저, 둘 다 없으면 모른다(0)
+                if (isRace && phase < 5)
+                {
+                    int grid = info.GridClassPlace(ses, playerIdx);
+                    snap.Session.GridClassPlace = grid > 0 ? grid
+                        : mine.Place > 0 ? Logic.RaceState.ClassPlaceOf(snap, mine) : 0;
+                }
+            }
             snap.Session.NumVehicles = snap.Vehicles.Count;
             snap.InSession = snap.Vehicles.Count > 0;
             snap.Player = BuildPlayer(f, info, playerIdx, lr, flags, snap.Vehicles);
@@ -586,6 +664,8 @@ namespace TeamRadio56.Core.Telemetry
                 InPitLane = f.Bool("OnPitRoad") ?? false,
                 SpeedLimiter = (warnings & IRacingEnums.EngPitSpeedLimiter) != 0,
                 // 조향·요·횡속도는 진단용으로만 — 충격 데이터가 없어 얼라인·불안정 판정은 쉰다
+                Throttle = f.Double("Throttle"),
+                SteerRad = steer,
                 Steering = steerMax > 0 ? steer / steerMax : 0.0,
                 YawRate = f.Double("YawRate") ?? 0.0,
                 LatVel = f.Double("VelocityY") ?? 0.0,

@@ -71,6 +71,15 @@ namespace TeamRadio56.Core.Logic
             { "status_fuel", "연료 {n}." },
             { "status_tyres", "타이어 {n}." },
             { "status_tyres_good", "타이어 아직 좋아." },
+            { "inc_point", "사고 포인트 1점." },
+            { "inc_points", "사고 포인트 {n}점." },
+            { "inc_total", " 합계 {n}점." },
+            { "inc_left", " 한도까지 {n}점." },
+            { "fastest_class", " 클래스에서 제일 빨라." },
+            { "pb_plain", "개인 베스트." },
+            { "ask_no_data", "아직 데이터가 부족해." },
+            { "fuel_to_end", " 끝까지 가." },
+            { "fuel_add", " 완주하려면 {n}리터 더." },
             { "brief_hours", "{h}시간" },
             { "brief_hours_plural", "{h}시간" },
             { "brief_hours_half", "{h}시간 반" },
@@ -214,6 +223,147 @@ namespace TeamRadio56.Core.Logic
             new KeyValuePair<string, string[]>("brief_close_mid", new[]
             {
                 "이대로 간다.",
+            }),
+            new KeyValuePair<string, string[]>("eng_ahead", new[]
+            {
+                "앞차 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_behind", new[]
+            {
+                "뒤차 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_ahead", new[]
+            {
+                "앞차 이제 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_now_behind", new[]
+            {
+                "뒤차 이제 {eg}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_ahead", new[]
+            {
+                "앞차 그대로 {eg}. 페이스 좋아.",
+            }),
+            new KeyValuePair<string, string[]>("eng_still_behind", new[]
+            {
+                "뒤차 그대로 {eg}. 페이스 좋아, 유지.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
+            {
+                "네가 {et} 빨랐어.",
+                "따라잡고 있어, 방금 랩 {et}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_ahead", new[]
+            {
+                "앞차가 {et} 빨랐어.",
+                "더 벌어지지 않게 하자.",
+            }),
+            new KeyValuePair<string, string[]>("eng_closer_behind", new[]
+            {
+                "뒤차가 {et} 빨랐어.",
+                "따라오고 있어, 방금 랩 {et}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_further_behind", new[]
+            {
+                "벌어지고 있어. 페이스 좋아.",
+                "네가 {et} 빨랐어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_ahead", new[]
+            {
+                "오케이, 더 안 줄어. 다시 좁혀 보자.",
+            }),
+            new KeyValuePair<string, string[]>("eng_stopped_behind", new[]
+            {
+                "오케이, 뒤차 더 못 따라와. 잘했어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
+            {
+                "{el}이면 따라잡아.",
+            }),
+            new KeyValuePair<string, string[]>("eng_catch_behind", new[]
+            {
+                "{el}이면 붙어. 집중하자.",
+            }),
+            new KeyValuePair<string, string[]>("eng_good_lap", new[]
+            {
+                "방금 랩 좋았어.",
+                "페이스 정말 좋아.",
+            }),
+            new KeyValuePair<string, string[]>("eng_slow_lap", new[]
+            {
+                "방금 랩 {et} 느렸어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_to_go", new[]
+            {
+                "오케이, {er} 남았어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_ahead", new[]
+            {
+                "앞차 방금 피트 들어갔어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_behind", new[]
+            {
+                "뒤차 방금 피트 들어갔어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_place", new[]
+            {
+                "순위는 P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_race", new[]
+            {
+                "무전 체크. 레이스 얘기 좀 할게.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_race_mid", new[]
+            {
+                "무전 체크. 지금부터 같이 간다.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_practice", new[]
+            {
+                "무전 체크. 연습이야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_quali", new[]
+            {
+                "무전 체크. 퀄리야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_warmup", new[]
+            {
+                "무전 체크. 웜업이야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_grid", new[]
+            {
+                "그리드는 P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_race_len", new[]
+            {
+                "레이스는 {length}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_sof", new[]
+            {
+                "필드 수준은 {sf}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rated", new[]
+            {
+                "레이팅으로는 P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_good", new[]
+            {
+                "연료는 끝까지 충분해.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_stop", new[]
+            {
+                "이 연료로는 끝까지 못 가. 한 번 들어와야 해.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rolling", new[]
+            {
+                "페이스 랩에서 타이어랑 브레이크 데워. 자리 지키고, 그린은 내가 부른다.",
+            }),
+            new KeyValuePair<string, string[]>("eng_standing", new[]
+            {
+                "스탠딩 스타트야. 신호등 봐.",
+            }),
+            new KeyValuePair<string, string[]>("eng_close_race", new[]
+            {
+                "첫 랩 깔끔하게. 잘 달려.",
             }),
         };
 

@@ -577,6 +577,7 @@ CASUAL_ONLY_POOLS = frozenset((
     "race_end_plain", "cooldown_lap", "cooldown_lap_traffic", "cooldown_lap_faster",
     "race_summary_fastest", "race_summary_fastest_class", "race_summary_pace",
     "race_summary_pace_class", "race_summary_debrief", "post_race_pit",
+    "spot_still_left", "spot_still_right", "spot_still_both", "spot_clear_all",
 ))
 
 
@@ -624,6 +625,16 @@ def iter_pregen_texts(pool: PhrasePool):
         "local_yellow": [{}],
         "repair_flag": [{}],
         "one_to_green": [{}],
+        "spot_left": [{}],
+        "spot_right": [{}],
+        "spot_two_left": [{}],
+        "spot_two_right": [{}],
+        "spot_still_left": [{}],
+        "spot_still_right": [{}],
+        "spot_still_both": [{}],
+        "spot_clear_all": [{}],
+        "incident_ahead": [{}],
+        "incident_ahead_multi": [{}],
         # 마지막 랩 · 체커 · 체커 뒤 — 숫자 없는(또는 몇 개뿐인) 풀은 통문장.
         # 순위·계단 수가 들어가는 등급(race_end_gained 등)과 순위 변동은 문장 조립
         # (_segment_pool_slots — 통문장으로 만들면 순위 57 × 계단 55로 폭발한다)
@@ -711,7 +722,8 @@ from speech_domain import (SEG_GAPS, SEG_RATES, SEG_PACE,  # noqa: E402,F401
                            SEG_BRIEF_POS, SEG_BRIEF_TEMP, SEG_BRIEF_FUEL,
                            SEG_PIT_WINDOW, SEG_RIVAL_PIT, SEG_COACH,
                            SEG_LAPTIME_T10, SEG_STATUS_POS, SEG_STATUS_FUEL,
-                           SEG_STATUS_TYRES, COACH_SECTORS)
+                           SEG_STATUS_TYRES, COACH_SECTORS,
+                           INC_DELTA_MAX, INC_TOTAL_MAX, INC_LEFT_MAX, FUEL_ADD_MAX)
 
 # 음성 팩에 들어가는 문장 단계 (pregen/pack/CountMissing 기본값). C# PregenSentences.PackMaxTier
 PACK_TIERS = (1, 2, 3)
@@ -845,6 +857,18 @@ def _brief_slot_domain(name: str):
     if name == "length":
         return sorted({brief_length_text(m) for m in SEG_BRIEF_MINUTES},
                       key=lambda x: x)
+    from messages import gap_call_text, tenths_text
+    from speech_domain import SEG_ENG_GAPS, SEG_ENG_SOF, SEG_ENG_TENTHS, SEG_ENG_TO_GO
+    if name == "eg":
+        return [gap_call_text(g) for g in SEG_ENG_GAPS]
+    if name == "et":
+        return [tenths_text(d) for d in SEG_ENG_TENTHS]
+    if name == "el":
+        return [laps_text(n) for n in SEG_RIVAL_LAPS]
+    if name == "sf":
+        return SEG_ENG_SOF
+    if name == "er":
+        return [laps_text(n) for n in SEG_ENG_TO_GO]
     return {"cp": SEG_BRIEF_POS, "t": SEG_BRIEF_TEMP, "f": SEG_BRIEF_FUEL}[name]
 
 
@@ -897,3 +921,14 @@ def _tier3_messages():
     for n in SEG_STATUS_TYRES:
         yield "casual", msg("status_tyres", n=laps_text(n))
     yield "casual", msg("status_tyres_good")
+    # iRacing 사고 포인트·베스트 랩, 버튼으로 묻는 답 (C# IRacingAnalyzer · RadioAnswers)
+    for key in ("inc_point", "fastest_class", "pb_plain", "ask_no_data", "fuel_to_end"):
+        yield "casual", msg(key)
+    for n in range(2, INC_DELTA_MAX + 1):
+        yield "casual", msg("inc_points", n=n)
+    for n in range(1, INC_TOTAL_MAX + 1):
+        yield "casual", msg("inc_total", n=n)
+    for n in range(1, INC_LEFT_MAX + 1):
+        yield "casual", msg("inc_left", n=n)
+    for n in range(1, FUEL_ADD_MAX + 1):
+        yield "casual", msg("fuel_add", n=n)

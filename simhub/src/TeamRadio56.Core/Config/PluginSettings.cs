@@ -37,6 +37,7 @@ namespace TeamRadio56.Core.Config
         // -- 음성 --------------------------------------------------------
         /// <summary>끄면 무전을 소리 없이 자막·최근 무전에만 낸다.</summary>
         public bool VoiceEnabled { get; set; } = true;
+        public bool RadioChirp { get; set; } = true;          // 새로 말을 걸 때 앞에 신호음
         /// <summary>
         /// 무전 목소리 (RadioVoices ID) — en-george 영어(kokoro), ko-m1 한국어 남성 · ko-f4 한국어 여성
         /// (Supertonic 3, AI 합성 음성). 무전 언어도 이것으로 정해지고, 목소리마다 음성 팩을 따로 받는다.

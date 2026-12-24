@@ -22,14 +22,25 @@ namespace TeamRadio56.Core.Logic
         public const double LateStartSec = 120.0;
 
         private bool _briefed;
+        private readonly IRacingBrief _iracing = new IRacingBrief();
 
         public void Reset()
         {
             _briefed = false;
         }
 
+        /// <summary>완료 랩마다 — 연습·퀄리에서 잰 소모량을 레이스 브리핑까지 들고 간다 (iRacing).</summary>
+        public void OnLap(RaceState state, Snapshot snap)
+        {
+            if (Sims.IsIRacing(snap))
+                _iracing.Learn(state, snap);
+        }
+
         public void MaybeBrief(RaceState state, Snapshot snap, EventBus bus)
         {
+            // iRacing은 연습 → 퀄리 → 레이스가 연결이 끊기지 않고 이어진다 — 세션이 바뀌면 다시 브리핑
+            if (Sims.IsIRacing(snap) && _iracing.NewSession(snap))
+                _briefed = false;
             if (_briefed)
                 return;
             if (snap.PlayerScoring() == null)
@@ -38,15 +49,25 @@ namespace TeamRadio56.Core.Logic
             string text = Compose(state, snap, StartSpotterSec);
             if (text == null)
                 return;
-            bus.Push(new RadioEvent
+            string old = null;
+            if (Sims.IsIRacing(snap))
+            {
+                old = _iracing.OldText(Inputs(snap, StartSpotterSec), snap);
+                text = _iracing.Compose(Inputs(snap, StartSpotterSec), snap);
+            }
+            bool taken = bus.Push(new RadioEvent
             {
                 Type = EventTypes.SessionBriefing,
                 Priority = Priority.Normal,
                 Message = text,
-                DedupKey = "session_brief",
+                Fallback = old,
+                DedupKey = old == null ? "session_brief" : "session_brief_" + snap.Session.SessionType,
                 Ttl = 60.0,
                 Tone = "casual",
             });
+            // 앞 세션 브리핑의 쿨다운에 걸렸으면 풀린 뒤 다시 (연습 막판에 붙었다가 바로 레이스)
+            if (old != null)
+                _briefed = taken;
         }
 
         /// <summary>브리핑 문장의 재료 — 스냅샷에서 뽑은 값만 (briefing.BriefingInputs 미러).</summary>
@@ -70,6 +91,13 @@ namespace TeamRadio56.Core.Logic
         /// 플레이어 차량이 아직 없으면 null. 리플레이 러너도 이걸 쓴다.
         /// </summary>
         public static string Compose(RaceState state, Snapshot snap, double startSpotterSec)
+        {
+            BriefingInputs b = Inputs(snap, startSpotterSec);
+            return b == null ? null : ComposeText(b);
+        }
+
+        /// <summary>스냅샷에서 브리핑 재료를 뽑는다. 플레이어 차량이 없으면 null.</summary>
+        private static BriefingInputs Inputs(Snapshot snap, double startSpotterSec)
         {
             VehicleInfo me = snap.PlayerScoring();
             if (me == null)
@@ -99,7 +127,7 @@ namespace TeamRadio56.Core.Logic
                 }
                 cp = RaceState.ClassPlaceOf(snap, me);
             }
-            return ComposeText(new BriefingInputs
+            return new BriefingInputs
             {
                 SessionType = stype,
                 EndEt = ses.EndEt,
@@ -112,7 +140,7 @@ namespace TeamRadio56.Core.Logic
                 Raining = ses.Raining,
                 Fuel = snap.Player != null ? snap.Player.Fuel : 0.0,
                 StartSpotterSec = startSpotterSec,
-            });
+            };
         }
 
         /// <summary>rF2 mSession → practice(0~4) | quali(5~8) | warmup(9) | race(10~) (briefing.session_kind).</summary>

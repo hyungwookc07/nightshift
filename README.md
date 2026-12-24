@@ -173,8 +173,22 @@ fixed.
 
 **What it calls**
 
-- **Spotter**: straight from iRacing's own left/right signal. *"Car left!"*,
-  and for three wide *"Three wide, you're the meat!"*
+- **Spotter**: iRacing's own left/right signal, read 20 times a second.
+  *"Car left!"* cuts into anything else being said. It also calls two cars,
+  three wide, still there and clear, in practice and qualifying too. Calls that
+  can wait are held while a car is alongside.
+- **Position and gaps**: iRacing's own positions only change when a car crosses
+  the line, so these are measured from where the cars are on track. A pass is
+  called once it has held for 3 seconds, and a gap is the value at the moment
+  it is spoken. When a gap closes steadily for three laps, it works out how
+  many laps until contact. It does not guess at undercuts.
+- **Timing**: calls that can wait hold for up to 6 seconds until you are out of
+  the braking zone or corner.
+- **Trouble ahead**: a car nearly stopped, or slow off the track, within about
+  six seconds in front of you.
+- **Incident points and best laps**: points taken in a race with your total
+  (and what is left when the limit is close), personal bests and the fastest
+  lap in class.
 - **Traffic**: faster classes coming through, backmarkers ahead. LMP2 and GT3
   are called by name; classes the radio voice has no name for, such as GTP,
   GT4 or TCR, are called without one (*"Traffic behind, 3 seconds."*). Which
@@ -190,11 +204,24 @@ fixed.
 wing damage, tyre temperature and wear, brake temperature. iRacing doesn't
 share these while you drive.
 
-**With iRacing's own spotter**: if you hear left/right twice, untick **Side
-calls** in the settings. Faster-traffic and backmarker calls stay on.
+**With iRacing's own spotter**: you will hear left/right twice. Turn iRacing's
+spotter off, or untick **Side calls** in the settings. Faster-traffic and
+backmarker calls stay on.
+
+**Ask from a wheel button** (LMU too): map these in SimHub under **Controls and
+events**.
+
+| Action | What it does |
+| --- | --- |
+| `RadioStatus` | Position, gaps, fuel left |
+| `RadioFuel` | Laps of fuel left, and litres to add to finish |
+| `RadioGaps` | Gaps ahead and behind |
+| `RadioRepeat` | Say the last call again |
+| `RadioHush` | Quiet for 30 seconds (side calls and urgent calls still come). Press again to end it |
 
 **New radio lines**: the lines written for iRacing (some of the caution
-lines, local yellow, meatball, one lap to green) get sound with the voice pack
+lines, local yellow, meatball, one lap to green, still there, trouble ahead,
+incident points, fuel to finish) get sound with the voice pack
 of the next release. Until then they show as subtitles and in recent radio
 only.
 
@@ -288,7 +315,7 @@ explanation.
 | | Start spotter mode | 45 s | After the start, left and right calls only for this long. |
 | | Swap left/right | off | Tick it if "left" and "right" sound reversed. |
 | | Race only | on | Traffic and spotter calls in races only. In LMU online practice and qualifying you drive in your own private session, but the game still reports other players' cars, so without this you'd get calls about cars that aren't on your track. Untick it if you share the track in practice. |
-| | Side calls | on | Car left/right, three wide, clear. Untick it if you use the game's own spotter, such as iRacing's. Faster-traffic and backmarker calls stay on. |
+| | Side calls | on | Car left/right, three wide, clear. In iRacing they also run in practice and qualifying. If you keep iRacing's own spotter on, turn one of the two off. Faster-traffic and backmarker calls stay on. |
 | **HUD-replacement reports** | Lap time every lap | off | *"Last lap 2 01.8. Best lap."* |
 | | Status report | 0 (off) | Position, gaps, fuel and tyres every N laps. |
 | **Behaviour** | Speak only while driving | on | Silent in the monitor and menus. |

@@ -7,8 +7,9 @@ using TeamRadio56.Core.Update;
 
 namespace TeamRadio56.Core.Logic
 {
-    /// <summary>발화 결과 — Dropped는 음성 팩에 없어(또는 팩이 없어) 자막만 남긴 콜.</summary>
-    public enum SpeakResult { Played, Dropped, Stopped }
+    /// <summary>발화 결과 — Dropped는 음성 팩에 없어(또는 팩이 없어) 자막만 남긴 콜.
+    /// Cut은 더 급한 콜이 들어와 중간에 끊긴 콜.</summary>
+    public enum SpeakResult { Played, Dropped, Stopped, Cut }
 
     /// <summary>
     /// 한 목소리 정책 — 플러그인의 무전 목소리는 kokoro 음성 팩 하나뿐이다. 모든 콜은
