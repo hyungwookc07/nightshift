@@ -152,6 +152,27 @@ def seconds_text(sec: float) -> str:
     return "1 second" if v == "1" else f"{v} seconds"
 
 
+_TENTHS_EN = ("", "a tenth", "two tenths", "three tenths", "four tenths", "half a second",
+              "six tenths", "seven tenths", "eight tenths", "nine tenths")
+
+
+def tenths_text(sec: float) -> str:
+    """갭 변화를 말하는 식으로 ("three tenths"/"half a second"/"1.2 seconds"/"0.3초") —
+    C# Messages.TenthsText."""
+    n = int(f"{sec:.1f}".replace(".", ""))
+    if LANG != "ko" and 1 <= n <= 9:
+        return _TENTHS_EN[n]
+    return seconds_text(n / 10)
+
+
+def gap_call_text(sec: float) -> str:
+    """무전 식 갭 ("1.6"/"0.6"/"2.0"/"12 seconds"/"1.6초") — 실제 무전처럼 단위 없이.
+    C# Messages.GapCallText."""
+    if LANG == "ko" or sec >= 9.95:
+        return seconds_text(sec)
+    return f"{sec:.1f}"
+
+
 def fmt_laptime(sec: float) -> str:
     """랩타임 표기 — 0.1초로 먼저 반올림한 뒤 분/초로 나눈다 (59.96초가
     "1 60.0"이 되지 않게). C# Messages.FmtLaptime 미러."""
@@ -325,6 +346,16 @@ _T = {
         "status_fuel": "Fuel {n}.",
         "status_tyres": "Tyres {n}.",
         "status_tyres_good": "Tyres good.",
+        # iRacing 사고 포인트·베스트 랩, 버튼으로 묻는 답 (C# 플러그인만 낸다)
+        "inc_point": "1 incident point.",
+        "inc_points": "{n} incident points.",
+        "inc_total": " {n} total.",
+        "inc_left": " {n} left before the limit.",
+        "fastest_class": " Fastest in class so far.",
+        "pb_plain": "Personal best.",
+        "ask_no_data": "Not enough laps yet.",
+        "fuel_to_end": " Good to the end.",
+        "fuel_add": " Add {n} litres to finish.",
         # 세션 브리핑 (briefing.py) — 문장 슬롯마다 변형은 _V 표, 여기는 변형 없는 조각만
         "brief_hours": "{h} hour",
         "brief_hours_plural": "{h} hours",
@@ -428,6 +459,16 @@ _T = {
         "status_fuel": "연료 {n}.",
         "status_tyres": "타이어 {n}.",
         "status_tyres_good": "타이어 아직 좋아.",
+        # iRacing 사고 포인트·베스트 랩, 버튼으로 묻는 답 (C# 플러그인만 낸다)
+        "inc_point": "사고 포인트 1점.",
+        "inc_points": "사고 포인트 {n}점.",
+        "inc_total": " 합계 {n}점.",
+        "inc_left": " 한도까지 {n}점.",
+        "fastest_class": " 클래스에서 제일 빨라.",
+        "pb_plain": "개인 베스트.",
+        "ask_no_data": "아직 데이터가 부족해.",
+        "fuel_to_end": " 끝까지 가.",
+        "fuel_add": " 완주하려면 {n}리터 더.",
         "brief_hours": "{h}시간",
         "brief_hours_plural": "{h}시간",
         "brief_hours_half": "{h}시간 반",
@@ -605,6 +646,168 @@ _V = {
             "Keep doing what you're doing.",
             "Head down, carry on.",
         ),
+        # 랩마다 한마디 — iRacing 레이스 (C# LapBrief). {eg} 갭, {et} 0.1초 단위 변화, {el}·{er} 랩 수
+        "eng_ahead": (
+            "Gap ahead, {eg}.",
+            "Car ahead at {eg}.",
+            "Okay, gap ahead {eg}.",
+        ),
+        "eng_behind": (
+            "Gap behind, {eg}.",
+            "Car behind at {eg}.",
+            "Okay, gap behind {eg}.",
+        ),
+        "eng_now_ahead": (
+            "So, gap ahead {eg}.",
+            "Gap ahead, now {eg}.",
+            "Car ahead at {eg}.",
+        ),
+        "eng_now_behind": (
+            "So, gap behind {eg}.",
+            "Gap behind, now {eg}.",
+            "Car behind at {eg}.",
+        ),
+        "eng_still_ahead": (
+            "Gap ahead, still {eg}. Pace is good.",
+            "Gap ahead, still {eg}. You're matching his pace.",
+            "Gap ahead, still {eg}. Keep it there.",
+        ),
+        "eng_still_behind": (
+            "Gap behind, still {eg}. Pace is good, keep it there.",
+            "Gap behind, still {eg}. You're matching his pace.",
+            "Gap behind, still {eg}. Good job.",
+        ),
+        "eng_closer_ahead": (
+            "You were {et} quicker.",
+            "We're catching him, {et} that lap.",
+            "Good lap, {et} quicker than him.",
+            "That's {et} out of him.",
+        ),
+        "eng_further_ahead": (
+            "He was {et} quicker.",
+            "Let's not let that grow.",
+            "Lost {et} to him that lap.",
+            "He's pulling away, {et} that lap.",
+        ),
+        "eng_closer_behind": (
+            "He was {et} quicker.",
+            "He's catching, {et} that lap.",
+            "He took {et} out of us.",
+            "Car behind is quicker, {et} that lap.",
+        ),
+        "eng_further_behind": (
+            "You're pulling away. Pace is good.",
+            "You were {et} quicker.",
+            "You're pulling away, {et} that lap.",
+            "Good job, that's {et} more.",
+        ),
+        "eng_stopped_ahead": (
+            "Okay, we've stopped catching him. Let's try and close that gap.",
+            "Okay, he's matching our pace now.",
+        ),
+        "eng_stopped_behind": (
+            "Okay, he's stopped catching. Good job.",
+            "Okay, we're matching him now. Keep it there.",
+        ),
+        "eng_catch_ahead": (
+            "We catch him in {el}.",
+            "That's {el} to catch him.",
+            "On this pace, we're with him in {el}.",
+        ),
+        "eng_catch_behind": (
+            "He's with us in {el}. Keep your head down.",
+            "That's {el} until he's with us.",
+            "On this pace, he's with us in {el}.",
+        ),
+        "eng_good_lap": (
+            "Good lap there, good job.",
+            "Pace is really good.",
+            "That was a good lap. Keep pushing like this.",
+            "Doing a good job. Keep it there.",
+        ),
+        "eng_slow_lap": (
+            "That lap was {et} off.",
+            "Lost {et} on that one. Pick the pace back up.",
+        ),
+        "eng_to_go": (
+            "Okay, {er} to go.",
+            "So, {er} to go.",
+            "That's {er} to go. Doing a good job.",
+        ),
+        "eng_pit_ahead": (
+            "Okay, car ahead has just pitted.",
+            "Car ahead is in the pits.",
+            "So, car ahead pitted this lap.",
+        ),
+        "eng_pit_behind": (
+            "Okay, car behind has just pitted.",
+            "Car behind is in the pits.",
+            "So, car behind pitted this lap.",
+        ),
+        "eng_pit_place": (
+            "That was P{cp}.",
+            "He was P{cp}.",
+        ),
+        # 첫 브리핑 — iRacing (C# IRacingBrief). {sf} 참가자 수준(SoF)
+        "eng_open_race": (
+            "Okay, radio check. Let's run through the race.",
+            "Radio check. Okay, quick run through before we go.",
+            "Okay, radio check. Here's what we've got for the race.",
+        ),
+        "eng_open_race_mid": (
+            "Okay, radio check. I'm with you.",
+            "Radio check. Okay, picking you up from here.",
+        ),
+        "eng_open_practice": (
+            "Okay, radio check. This is practice.",
+            "Radio check. Okay, let's get some laps in.",
+        ),
+        "eng_open_quali": (
+            "Okay, radio check. This is qualifying.",
+            "Radio check. Okay, let's go through qualifying.",
+        ),
+        "eng_open_warmup": (
+            "Okay, radio check. This is warm-up.",
+            "Radio check. Okay, short warm-up before the race.",
+        ),
+        "eng_grid": (
+            "So, you're starting P{cp}.",
+            "You're P{cp} on the grid.",
+            "We start this one from P{cp}.",
+        ),
+        "eng_race_len": (
+            "Race is {length}.",
+            "We've got {length} of racing.",
+        ),
+        "eng_sof": (
+            "Strength of field is {sf}.",
+            "Field strength is {sf}.",
+        ),
+        "eng_rated": (
+            "On ratings, you're P{cp} in this field.",
+            "Ratings put you P{cp} here.",
+        ),
+        "eng_fuel_good": (
+            "Fuel is good to the end.",
+            "We're good on fuel to the end.",
+        ),
+        "eng_fuel_stop": (
+            "Fuel won't get us to the end, so there's a stop to make.",
+            "We can't make the end on this fuel, so plan on a stop.",
+        ),
+        "eng_rolling": (
+            "On the pace lap, get some heat in the tyres and brakes. Hold your position, I'll call the green.",
+            "Use the pace lap to warm the tyres and brakes. Keep your place, I'll call the green.",
+        ),
+        "eng_standing": (
+            "It's a standing start, so watch the lights.",
+            "Standing start today. Eyes on the lights.",
+        ),
+        "eng_close_race": (
+            "Okay, clean first lap. Have a good one.",
+            "Keep it clean on lap one. Have a good race.",
+            "Okay, that's everything. Clean first lap, then we go racing.",
+        ),
     },
     "ko": {
         "brief_open_practice": ("무전 체크. 연습 세션이야.", "무전 체크. 연습이야, 랩 쌓아 보자."),
@@ -632,6 +835,40 @@ _V = {
         "brief_start_spotter": ("스타트 구간은 좌우 콜 위주로 간다.",),
         "brief_close_race": ("첫 랩 침착하게.", "1코너 사고만 피하자."),
         "brief_close_mid": ("이대로 간다.",),
+        "eng_ahead": ("앞차 {eg}.",),
+        "eng_behind": ("뒤차 {eg}.",),
+        "eng_now_ahead": ("앞차 이제 {eg}.",),
+        "eng_now_behind": ("뒤차 이제 {eg}.",),
+        "eng_still_ahead": ("앞차 그대로 {eg}. 페이스 좋아.",),
+        "eng_still_behind": ("뒤차 그대로 {eg}. 페이스 좋아, 유지.",),
+        "eng_closer_ahead": ("네가 {et} 빨랐어.", "따라잡고 있어, 방금 랩 {et}.",),
+        "eng_further_ahead": ("앞차가 {et} 빨랐어.", "더 벌어지지 않게 하자.",),
+        "eng_closer_behind": ("뒤차가 {et} 빨랐어.", "따라오고 있어, 방금 랩 {et}.",),
+        "eng_further_behind": ("벌어지고 있어. 페이스 좋아.", "네가 {et} 빨랐어.",),
+        "eng_stopped_ahead": ("오케이, 더 안 줄어. 다시 좁혀 보자.",),
+        "eng_stopped_behind": ("오케이, 뒤차 더 못 따라와. 잘했어.",),
+        "eng_catch_ahead": ("{el}이면 따라잡아.",),
+        "eng_catch_behind": ("{el}이면 붙어. 집중하자.",),
+        "eng_good_lap": ("방금 랩 좋았어.", "페이스 정말 좋아.",),
+        "eng_slow_lap": ("방금 랩 {et} 느렸어.",),
+        "eng_to_go": ("오케이, {er} 남았어.",),
+        "eng_pit_ahead": ("앞차 방금 피트 들어갔어.",),
+        "eng_pit_behind": ("뒤차 방금 피트 들어갔어.",),
+        "eng_pit_place": ("순위는 P{cp}.",),
+        "eng_open_race": ("무전 체크. 레이스 얘기 좀 할게.",),
+        "eng_open_race_mid": ("무전 체크. 지금부터 같이 간다.",),
+        "eng_open_practice": ("무전 체크. 연습이야.",),
+        "eng_open_quali": ("무전 체크. 퀄리야.",),
+        "eng_open_warmup": ("무전 체크. 웜업이야.",),
+        "eng_grid": ("그리드는 P{cp}.",),
+        "eng_race_len": ("레이스는 {length}.",),
+        "eng_sof": ("필드 수준은 {sf}.",),
+        "eng_rated": ("레이팅으로는 P{cp}.",),
+        "eng_fuel_good": ("연료는 끝까지 충분해.",),
+        "eng_fuel_stop": ("이 연료로는 끝까지 못 가. 한 번 들어와야 해.",),
+        "eng_rolling": ("페이스 랩에서 타이어랑 브레이크 데워. 자리 지키고, 그린은 내가 부른다.",),
+        "eng_standing": ("스탠딩 스타트야. 신호등 봐.",),
+        "eng_close_race": ("첫 랩 깔끔하게. 잘 달려.",),
     },
 }
 

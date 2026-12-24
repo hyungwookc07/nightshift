@@ -331,7 +331,7 @@ post_race_pit:               # 체커 뒤 피트인
 
 position_up:                 # 클래스 순위 상승
   casual:
-    - "포지션 업. P{place}."
+    - "P{place}. 잘했어."
     - "P{place}. 좋아."
     - "P{place}. 흐름 유지."
 
@@ -382,3 +382,51 @@ one_to_green:                # 코션 뒤 리스타트 한 랩 전
     - "원 투 그린. 타이어 데워."
     - "그린까지 한 랩. 붙어서, 선두 봐."
     - "다음 바퀴 리스타트. 타이어랑 브레이크 데워."
+
+spot_left:                   # iRacing 좌우 스포터 — 방향만 짧게, 재생 중인 말을 끊고 나간다
+  urgent:
+    - "왼쪽 차!"
+    - "왼쪽!"
+
+spot_right:
+  urgent:
+    - "오른쪽 차!"
+    - "오른쪽!"
+
+spot_two_left:
+  urgent:
+    - "왼쪽 두 대!"
+
+spot_two_right:
+  urgent:
+    - "오른쪽 두 대!"
+
+spot_still_left:
+  casual:
+    - "아직 왼쪽."
+    - "왼쪽 아직 있어."
+
+spot_still_right:
+  casual:
+    - "아직 오른쪽."
+    - "오른쪽 아직 있어."
+
+spot_still_both:
+  casual:
+    - "아직 양쪽."
+
+spot_clear_all:
+  casual:
+    - "양쪽 다 비었어."
+    - "다 비었어."
+
+incident_ahead:              # 앞차가 코스를 벗어났거나 기어가는 중 (iRacing)
+  urgent:
+    - "앞에 사고, 앞에 사고. 조심."
+    - "앞차 문제 생겼어. 감속 준비."
+    - "앞에 느린 차! 라인 조심."
+
+incident_ahead_multi:
+  urgent:
+    - "큰 사고, 큰 사고! 감속해."
+    - "앞에 큰 사고! 속도 줄이고 빈 곳 찾아."

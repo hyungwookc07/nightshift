@@ -1842,6 +1842,14 @@ namespace TeamRadio56.SimHub
             _testSpeak.TextWrapping = TextWrapping.Wrap;
             _testSpeak.Margin = new Thickness(0, 4, 0, 0);
             box.Children.Add(_testSpeak);
+
+            var where = new TextBlock
+            {
+                Text = L("radio_buttons_where"),
+                Foreground = Dim,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Row(box, L("row_radio_buttons"), where, L("radio_buttons_hint"));
         }
 
         private void BuildEngine(StackPanel root)
@@ -1931,6 +1939,11 @@ namespace TeamRadio56.SimHub
             {
                 S.VoiceEnabled = v;
             }), L("hint_voice_on"));
+
+            Row(box, L("row_chirp"), MakeCheck(S.RadioChirp, v =>
+            {
+                S.RadioChirp = v;
+            }), L("hint_chirp"));
         }
 
         private void BuildChatter(StackPanel root)

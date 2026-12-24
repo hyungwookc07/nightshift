@@ -38,6 +38,8 @@ namespace TeamRadio56.Core.Telemetry
         public bool InPitLane;
         public bool SpeedLimiter;
         public double Steering;         // -1..1, 얼라인 감지용
+        public double? Throttle;        // 0..1 (iRacing), 모르면 null
+        public double SteerRad;         // 핸들 각 (iRacing)
         public double YawRate;          // rad/s
         public double LatVel;           // m/s 횡속도 — 슬라이드 판정용
         // 조향·요레이트·횡속도가 실제 값인가 — 게임에서는 항상 true, 그 필드가 없는 옛 녹화
@@ -99,7 +101,16 @@ namespace TeamRadio56.Core.Telemetry
         public double TimeIntoLap;
         public double LapStartEt;
         public bool InGarage;
+        public bool OffTrack;           // 코스를 벗어남 (iRacing CarIdxTrackSurface)
         public double[] Pos = new double[0];   // 월드 좌표 (x,y,z) — 실존 필터용
+    }
+
+    /// <summary>한 틱의 같은 클래스 앞뒤 차와 갭(초, 못 재면 -1)·클래스 순위. 만든 뒤 바꾸지 않는다.</summary>
+    public sealed class LiveGaps
+    {
+        public int AheadId, BehindId;   // 없으면 -1
+        public double Ahead, Behind;
+        public int ClassPlace;
     }
 
     /// <summary>세션 전역 상태.</summary>
@@ -128,7 +139,15 @@ namespace TeamRadio56.Core.Telemetry
         /// <summary>스냅샷을 낸 게임 — "" = rF2/LMU, Sims.IRacing. 분석기가 게임별 규칙을 고른다.</summary>
         public string Sim = "";
         public bool LocalYellow;          // 내 구간 로컬 옐로, 섹터 번호 없음 (iRacing)
+        public bool WhiteFlag;            // 마지막 랩 (iRacing)
+        /// <summary>트랙 위치로 직접 잰 같은 클래스 앞뒤 갭 (iRacing) — 없으면 null.</summary>
+        public LiveGaps LiveGaps;
         public bool OneLapToGreen;        // 코션 뒤 리스타트 한 랩 전 (iRacing)
+        public int GridClassPlace;        // 출발 전 클래스 그리드 순위 (iRacing), 0 = 모름
+        public int FieldStrength;         // 내 클래스 참가자 수준 SoF, 100 단위 (iRacing), 0 = 모름
+        public int RatingRank;            // 그 안에서 내 iRating 순위 (iRacing), 0 = 모름
+        public double LengthSec;          // 세션 전체 길이 (iRacing), 0 = 시간 제한 없음
+        public bool StandingStart;        // iRacing
     }
 
     /// <summary>한 틱의 정규화된 상태. 분석기는 이것만 본다.</summary>

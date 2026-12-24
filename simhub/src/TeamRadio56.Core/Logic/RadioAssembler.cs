@@ -113,18 +113,35 @@ namespace TeamRadio56.Core.Logic
             return wav;
         }
 
+        /// <summary>샘플을 차례로 이은 PCM16 WAV.</summary>
+        internal static byte[] Wav(params short[][] parts)
+        {
+            int n = 0;
+            foreach (short[] p in parts)
+                n += p.Length;
+            byte[] wav = new byte[44 + 2 * n];
+            WriteHeader(wav, n);
+            int pos = 44;
+            foreach (short[] p in parts)
+                pos = Put(wav, pos, p);
+            return wav;
+        }
+
         /// <summary>WAV → int16 샘플. 규약 밖이거나 깨진 파일이면 null.</summary>
         internal static short[] ReadSamples(string path)
         {
-            byte[] b;
             try
             {
-                b = File.ReadAllBytes(path);
+                return ReadSamples(File.ReadAllBytes(path));
             }
             catch (Exception)
             {
                 return null;
             }
+        }
+
+        internal static short[] ReadSamples(byte[] b)
+        {
             if (b.Length < 12 || !Tag(b, 0, "RIFF") || !Tag(b, 8, "WAVE"))
                 return null;
             int fmtAt = -1, fmtLen = 0, dataAt = -1, dataLen = 0;

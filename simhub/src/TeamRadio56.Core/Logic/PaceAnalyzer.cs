@@ -20,6 +20,13 @@ namespace TeamRadio56.Core.Logic
         private readonly Dictionary<string, double> _lastReport =
             new Dictionary<string, double>();
 
+        private readonly LapBrief _brief = new LapBrief();   // iRacing 레이스 — 한마디로 묶어 말한다
+
+        public void OnTick(Snapshot snap)
+        {
+            _brief.OnTick(snap);
+        }
+
         public PaceAnalyzer(double paceDeltaSec = 0.7, double gapChangeSecPerLap = 0.4)
         {
             _paceDelta = paceDeltaSec;
@@ -29,6 +36,7 @@ namespace TeamRadio56.Core.Logic
         public void Reset()
         {
             _lastReport.Clear();
+            _brief.Reset();
         }
 
         /// <summary>pace.comment_direction — 랩타임 편차 콜 방향 ("slower"/"faster").
@@ -63,11 +71,15 @@ namespace TeamRadio56.Core.Logic
                 if (l.Valid)
                     valid.Add(l);
             }
-            if (valid.Count < MinLapsForBaseline)
+            bool baselineReady = valid.Count >= MinLapsForBaseline;
+            // iRacing 스프린트는 열 랩 남짓이라 갭은 두 번째 랩부터 — 평소 페이스 비교만 기다린다
+            if (!baselineReady && !(state.IsRace && Sims.IsIRacing(snap)))
                 return;
 
             // 방금 랩을 제외한 최근 유효 랩들의 중앙값 = 평소 페이스
             var prior = new List<double>();
+            if (!baselineReady)
+                prior.Add(lap.LapTime);
             int start = Math.Max(valid.Count - 1 - 5, 0);
             for (int i = start; i < valid.Count - 1; i++)
                 prior.Add(valid[i].LapTime);
@@ -75,7 +87,12 @@ namespace TeamRadio56.Core.Logic
             double baseline = prior[prior.Count / 2];
             double delta = lap.LapTime - baseline;
 
-            string direction = CommentDirection(delta, _paceDelta);
+            string direction = baselineReady ? CommentDirection(delta, _paceDelta) : null;
+            if (state.IsRace && Sims.IsIRacing(snap))
+            {
+                _brief.OnLap(state, snap, bus, lap, direction, Math.Abs(delta));
+                return;
+            }
             if (direction != null)
             {
                 var ev = new RadioEvent
@@ -122,6 +139,9 @@ namespace TeamRadio56.Core.Logic
                 double g1 = who == "ahead"
                     ? valid[valid.Count - 2].GapAhead : valid[valid.Count - 2].GapBehind;
                 double g2 = who == "ahead" ? c.GapAhead : c.GapBehind;
+                bool isAhead = who == "ahead";
+                if (!GapTrends.Same(a, c, isAhead) || !GapTrends.Same(valid[valid.Count - 2], c, isAhead))
+                    continue;                       // 상대가 바뀌었다
                 if (g0 < 0 || g1 < 0 || g2 < 0)     // 갭 정보 없음
                     continue;
                 double rate = (g2 - g0) / 2.0;
@@ -156,7 +176,8 @@ namespace TeamRadio56.Core.Logic
             {
                 double g = who == "ahead" ? cur.GapAhead : cur.GapBehind;
                 double p = who == "ahead" ? prev.GapAhead : prev.GapBehind;
-                if (!(0 <= g && g <= BattleReportGapSec) || p < 0)
+                if (!(0 <= g && g <= BattleReportGapSec) || p < 0
+                    || !GapTrends.Same(prev, cur, who == "ahead"))
                     continue;
                 double last;
                 if (_lastReport.TryGetValue(who, out last)

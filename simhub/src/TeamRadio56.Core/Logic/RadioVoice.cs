@@ -1,13 +1,16 @@
+using System;
+
 namespace TeamRadio56.Core.Logic
 {
     /// <summary>재생 장치 — 플러그인 AudioSink가 구현. 모두 소리가 끝날 때까지 돌아오지 않는다.</summary>
     public interface IRadioPlayer
     {
-        /// <summary>wav 파일을 끝까지 재생. 끝났거나 Stop()으로 끊겼으면 true.</summary>
-        bool PlayFile(string path);
+        /// <summary>wav 파일을 끝까지 재생. 끝났거나 Stop()·cut으로 끊겼으면 true.</summary>
+        /// <param name="cut">재생하는 동안 자주 묻는다 — 참이면 즉시 끊는다 (null이면 끝까지).</param>
+        bool PlayFile(string path, Func<bool> cut);
 
         /// <summary>조립된 wav 바이트를 끝까지 재생.</summary>
-        bool PlayWav(byte[] wav);
+        bool PlayWav(byte[] wav, Func<bool> cut);
 
         void Stop();
     }
@@ -46,24 +49,37 @@ namespace TeamRadio56.Core.Logic
         /// <summary>마지막으로 말하지 못한 사유 (no-pack / kokoro-miss / play-failed).</summary>
         public string LastReason { get; private set; }
 
-        public SpeakResult Speak(string text, string tone, bool urgent)
+        public SpeakResult Speak(string text, string tone, bool urgent, Func<bool> cut = null, bool chirp = false)
         {
             if (_stopped || string.IsNullOrEmpty(text))
                 return SpeakResult.Stopped;
             // 파일 확인·조립은 게이트 밖에서 — 앞 콜 재생 중에 준비해 둔다
             string reason;
             VoiceClip clip = _route.Resolve(text, tone, out reason);
+            if (chirp && clip != null)
+            {
+                byte[] wav = RadioChirp.Prepend(clip.Wav != null ? RadioAssembler.ReadSamples(clip.Wav)
+                                                                 : RadioAssembler.ReadSamples(clip.Path));
+                if (wav != null)
+                    clip.Wav = wav;
+            }
             lock (PlaybackGate)
             {
                 if (_stopped)
                     return SpeakResult.Stopped;   // 엔진 재시작 중 — 이전 싱크는 더 말하지 않는다
                 if (clip != null)
                 {
-                    bool ok = clip.Wav != null ? _player.PlayWav(clip.Wav) : _player.PlayFile(clip.Path);
+                    bool wasCut = false;
+                    Func<bool> watch = cut == null ? (Func<bool>)null : () => wasCut = wasCut || cut();
+                    if (watch != null && watch())
+                        return SpeakResult.Cut;       // 앞 콜을 기다리는 사이 더 급한 콜이 왔다
+                    bool ok = clip.Wav != null ? _player.PlayWav(clip.Wav, watch) : _player.PlayFile(clip.Path, watch);
                     if (ok)
                     {
                         if (_stopped)
                             return SpeakResult.Stopped;
+                        if (wasCut)
+                            return SpeakResult.Cut;
                         LastSource = clip.Source.ToString();
                         return SpeakResult.Played;
                     }

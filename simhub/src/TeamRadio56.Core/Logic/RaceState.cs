@@ -18,6 +18,7 @@ namespace TeamRadio56.Core.Logic
         public double FuelUsed;        // 이 랩에서 쓴 연료 (모르면/급유 랩은 -1)
         public double GapAhead;        // 랩 완료 시점 동클래스 앞차 갭 (없으면 -1)
         public double GapBehind;
+        public int AheadId, BehindId;  // 그 갭의 상대 (iRacing, 모르면 0) — 상대가 바뀐 갭끼리는 비교하지 않는다
         public double[] TyreWear = new double[0];     // FL FR RL RR 남은 수명 비율
         public double[] TyreTemps = new double[0];    // 카커스 온도 C
         public double[] BrakeTemps = new double[0];
@@ -25,6 +26,37 @@ namespace TeamRadio56.Core.Logic
         public double TrackTemp;
         public double Raining;
         public bool Valid;             // 분석(평균 등)에 쓸 수 있는 랩인가
+    }
+
+    /// <summary>
+    /// 잰 갭의 추세 — 최근 세 랩 (iRacing).
+    /// </summary>
+    public static class GapTrends
+    {
+        /// <summary>
+        /// 랩당 좁혀지는 초 (+면 좁혀짐). 세 랩 모두 같은 상대이고 두 랩 연속 같은 방향일 때만 —
+        /// 한 랩 실수로 "몇 랩 뒤 잡는다"고 하지 않는다. 아니면 null.
+        /// </summary>
+        public static double? Closing(IList<LapRecord> laps, bool ahead)
+        {
+            int n = laps.Count;
+            if (n < 3)
+                return null;
+            LapRecord a = laps[n - 3], b = laps[n - 2], c = laps[n - 1];
+            if (c.LapNumber - a.LapNumber != 2 || !a.Valid || !b.Valid || !c.Valid
+                || !Same(a, c, ahead) || !Same(b, c, ahead))
+                return null;
+            double g0 = ahead ? a.GapAhead : a.GapBehind, g1 = ahead ? b.GapAhead : b.GapBehind,
+                   g2 = ahead ? c.GapAhead : c.GapBehind;
+            if (g0 < 0 || g1 < 0 || g2 < 0 || (g0 - g1) * (g1 - g2) <= 0)
+                return null;
+            return (g0 - g2) / 2.0;
+        }
+
+        public static bool Same(LapRecord a, LapRecord b, bool ahead)
+        {
+            return ahead ? a.AheadId == b.AheadId : a.BehindId == b.BehindId;
+        }
     }
 
     /// <summary>
@@ -53,6 +85,7 @@ namespace TeamRadio56.Core.Logic
         private int? _lastTotalLaps;
         private bool _pitSeenThisLap;
         private double? _lastFuel;
+        private bool _slowLap;              // 이 랩에 풀코스 코션이 있었다 (iRacing)
         private double _lastSessionEt = -1.0;
 
         public bool IsRace
@@ -90,6 +123,7 @@ namespace TeamRadio56.Core.Logic
             StintStartLap = 0;
             _lastTotalLaps = null;
             _pitSeenThisLap = false;
+            _slowLap = false;
             _lastFuel = null;
             _lastSessionEt = -1.0;
             RaceEnd.Reset();
@@ -187,6 +221,10 @@ namespace TeamRadio56.Core.Logic
             if (me.InPits || (snap.Player != null && snap.Player.InPitLane))
                 _pitSeenThisLap = true;
 
+            // 코션 랩의 소모량·랩타임·갭은 평소가 아니다 — 평균에 넣으면 남은 연료 랩 수가 부푼다
+            if (Sims.IsIRacing(snap) && IsRace && ses.GamePhase == 6)
+                _slowLap = true;
+
             LapRecord completed = null;
             if (_lastTotalLaps.HasValue && me.TotalLaps > _lastTotalLaps.Value)
                 completed = OnLapComplete(snap, me);
@@ -216,6 +254,8 @@ namespace TeamRadio56.Core.Logic
                 ? snap.Player.Wheels : new WheelInfo[0];
             bool pitLap = _pitSeenThisLap;
             _pitSeenThisLap = false;
+            bool slowLap = _slowLap;
+            _slowLap = false;
             if (pitLap)
                 StintStartLap = me.TotalLaps + 1;
 
@@ -242,13 +282,15 @@ namespace TeamRadio56.Core.Logic
                 FuelUsed = fuelUsed,
                 GapAhead = gapAhead,
                 GapBehind = gapBehind,
+                AheadId = snap.Session.LiveGaps != null ? snap.Session.LiveGaps.AheadId : 0,
+                BehindId = snap.Session.LiveGaps != null ? snap.Session.LiveGaps.BehindId : 0,
                 TyreWear = wear,
                 TyreTemps = temps,
                 BrakeTemps = brakes,
                 InPits = pitLap,
                 TrackTemp = snap.Session.TrackTemp,
                 Raining = snap.Session.Raining,
-                Valid = lapTime > 0 && !pitLap,
+                Valid = lapTime > 0 && !pitLap && !slowLap,
             };
             Laps.Add(rec);
             return rec;
@@ -273,6 +315,13 @@ namespace TeamRadio56.Core.Logic
         public static void SameClassGaps(Snapshot snap, VehicleInfo me,
                                          out double ahead, out double behind)
         {
+            LiveGaps live = snap.Session.LiveGaps;
+            if (live != null && me.IsPlayer)
+            {
+                ahead = live.Ahead >= 0 ? Math.Round(live.Ahead, 3) : -1.0;
+                behind = live.Behind >= 0 ? Math.Round(live.Behind, 3) : -1.0;
+                return;
+            }
             var byPlace = new Dictionary<int, VehicleInfo>();
             foreach (VehicleInfo v in snap.Vehicles)
             {

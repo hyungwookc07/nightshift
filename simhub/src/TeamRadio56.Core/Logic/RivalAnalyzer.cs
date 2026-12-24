@@ -203,6 +203,13 @@ namespace TeamRadio56.Core.Logic
                 string rel = (string)data["rel"];
                 bus.Push(new RadioEvent
                 {
+                    // iRacing — 들어갔다는 사실만. 언더컷인지, 나올 때 갭이 얼마일지는 말하지 않는다
+                    Message = Sims.IsIRacing(snap) ? PitFact(v, rel == "앞", (int)data["their_class_place"]) : null,
+                    // 새 문장이 아직 팩에 없으면 예전 문장으로 (앞차만 — 뒤차의 옛 문장은 언더컷을 말한다)
+                    Fallback = Sims.IsIRacing(snap) && rel == "앞"
+                        ? Messages.Get("rival_pit_base", "rel", Messages.Get("rival_rel_ahead"),
+                            "p", (int)data["their_class_place"]) + Messages.Get("rival_pit_gap")
+                        : null,
                     Type = EventTypes.RivalPit,
                     Priority = Priority.Normal,
                     Data = data,
@@ -213,6 +220,14 @@ namespace TeamRadio56.Core.Logic
                                    + v.Driver + " 피트 인");
             }
             _hist.Add(rec);
+        }
+
+        /// <summary>"Okay, car ahead has just pitted. That was P4." — 차와 피트 횟수로 변형을 고른다.</summary>
+        private static string PitFact(VehicleInfo v, bool ahead, int place)
+        {
+            string seed = v.Id + "|" + v.NumPitstops;
+            return Messages.Variant(ahead ? "eng_pit_ahead" : "eng_pit_behind", seed) + " "
+                   + Messages.Variant("eng_pit_place", seed, "cp", place);
         }
 
         /// <summary>rivals._judge_pit — 피트 진입 한 건 판정. 콜 데이터(침묵이면 null과 사유),
@@ -317,6 +332,8 @@ namespace TeamRadio56.Core.Logic
             VehicleInfo me = snap.PlayerScoring();
             if (me == null)
                 return;
+            if (Sims.IsIRacing(snap))
+                return;                      // 따라잡기 예상은 잰 갭으로 LapBrief가 말한다
             RecordRivalLaps(snap, me);
 
             var myTimes = new List<double>();

@@ -72,6 +72,17 @@ namespace TeamRadio56.Core.Logic
             return state.IsRace ? state.RaceEnd.LapsLeft : null;
         }
 
+        private static int BurnLaps(RaceState state)
+        {
+            int n = 0;
+            foreach (LapRecord l in state.RecentLaps(3))
+            {
+                if (l.FuelUsed >= 0.05)
+                    n++;
+            }
+            return n;
+        }
+
         public Dictionary<string, object> OnLap(RaceState state, Snapshot snap,
                                                 EventBus bus)
         {
@@ -83,7 +94,9 @@ namespace TeamRadio56.Core.Logic
                 return st;                   // 체커(또는 DNF) 뒤 연료 콜 무의미
 
             double fuelLaps = (double)st["fuel_laps"];
-            if (fuelLaps <= _criticalLaps)
+            // 남은 랩을 덮는 연료면 적어도 경고가 아니다 (마지막 랩에 1.4랩치 남은 것은 정상)
+            bool covered = Sims.IsIRacing(snap) && left != null && fuelLaps >= (int)left * 1.03;
+            if (!covered && fuelLaps <= _criticalLaps)
             {
                 bus.Push(new RadioEvent
                 {
@@ -92,7 +105,7 @@ namespace TeamRadio56.Core.Logic
                     Data = st,
                 });
             }
-            else if (fuelLaps <= _warnLaps)
+            else if (!covered && fuelLaps <= _warnLaps)
             {
                 bus.Push(new RadioEvent
                 {
@@ -112,7 +125,9 @@ namespace TeamRadio56.Core.Logic
                     Data = st,
                 });
             }
-            SaveCoaching(st, bus);
+            // iRacing — 소모량을 세 랩은 재고 나서야 절약 목표를 계산한다 (한두 랩 평균은 들쭉날쭉하다)
+            if (!Sims.IsIRacing(snap) || BurnLaps(state) >= 3)
+                SaveCoaching(st, bus);
             return st;
         }
 

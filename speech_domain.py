@@ -59,6 +59,8 @@ BRIEF_FUEL_MIN, BRIEF_FUEL_MAX = 1, 130
 LAPTIME_T10_MIN, LAPTIME_T10_MAX = 600, 2699    # 1:00.0 ~ 4:29.9
 STATUS_FUEL_MAX = 99
 STATUS_TYRE_MAX = 20
+INC_DELTA_MAX, INC_TOTAL_MAX, INC_LEFT_MAX = 20, 99, 10   # 사고 포인트 (iRacing)
+FUEL_ADD_MAX = 200         # "완주하려면 N리터 더"
 COACH_MIN, COACH_MAX = 0.1, 2.9
 COACH_SECTORS = (1, 2, 3)
 MULTI_MAX_CARS = 3
@@ -96,6 +98,12 @@ SEG_BRIEF_MINUTES = range(1, BRIEF_MINUTES_MAX + 1)   # brief_length_text가 126
 SEG_BRIEF_LAPS = range(1, BRIEF_LAPS_MAX + 1)
 SEG_BRIEF_CARS = range(BRIEF_CARS_MIN, BRIEF_CARS_MAX + 1)
 SEG_BRIEF_POS = range(1, BRIEF_POS_MAX + 1)
+# 랩마다 한마디 (iRacing, C# LapBrief) — 갭 0.1~9.9초·10~60초, 변화 0.1~2.0초, 따라잡기·남은 랩
+ENG_GAP_MAX = 60
+SEG_ENG_GAPS = [i / 10 for i in range(1, 100)] + [float(i) for i in range(10, ENG_GAP_MAX + 1)]
+SEG_ENG_TENTHS = [i / 10 for i in range(1, 21)]
+SEG_ENG_TO_GO = (2, 3, 5, 10)
+SEG_ENG_SOF = range(500, 10001, 100)     # 참가자 수준 (iRacing, 100 단위)
 SEG_BRIEF_TEMP = range(BRIEF_TEMP_MIN, BRIEF_TEMP_MAX + 1)
 SEG_BRIEF_FUEL = range(BRIEF_FUEL_MIN, BRIEF_FUEL_MAX + 1)
 # 1단계 — 체커 콜 등급 (race_end.finish_call): 4위~60위, 올라온 계단 2~56 (스타트 60위 → 4위)

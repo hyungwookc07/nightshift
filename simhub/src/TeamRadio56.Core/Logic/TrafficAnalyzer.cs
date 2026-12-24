@@ -136,7 +136,8 @@ namespace TeamRadio56.Core.Logic
             new Dictionary<string, double?> { { "left", null }, { "right", null } };
         private readonly HashSet<string> _classLogged = new HashSet<string>();   // 진단 로그를 남긴 클래스
         private string _myClassLogged;
-        private bool _gameBoth;                    // 직전 틱 게임 신호가 양쪽 점유였나 (iRacing 쓰리 와이드)
+        private bool _gameSpot;                    // 게임이 좌우를 직접 준다 (iRacing) — 좌우 콜은 SideSpotter 몫
+        private bool _gameBusy;                    // 그 신호로 지금 옆에 차가 있다
 
         public TrafficAnalyzer(TrafficSettings cfg)
         {
@@ -154,7 +155,6 @@ namespace TeamRadio56.Core.Logic
             _spotClearSince["right"] = null;
             _classLogged.Clear();
             _myClassLogged = null;
-            _gameBoth = false;
         }
 
         // -- 외부 조회 (브리지 유효성 검사 등에 사용) -------------------------
@@ -225,6 +225,8 @@ namespace TeamRadio56.Core.Logic
             PlayerInfo pl = snap.Player;
             bool gameSpot = pl != null && pl.HasSpotter;
             var live = new List<CarTrack>();
+            _gameSpot = gameSpot;
+            _gameBusy = gameSpot && pl.CarsLeft + pl.CarsRight > 0;
 
             foreach (VehicleInfo v in snap.Vehicles)
             {
@@ -240,7 +242,8 @@ namespace TeamRadio56.Core.Logic
                 {
                     // 정지 차량 위험 안내는 레이스에서만 (연습/퀄리는 게임이
                     // 고스트 처리하므로 소음)
-                    if (state.IsRace)
+                    // iRacing은 IRacingAnalyzer가 코스 이탈까지 보고 더 빨리 부른다
+                    if (state.IsRace && !Sims.IsIRacing(snap))
                         CheckStoppedHazard(t, now, bus);
                     if (t.State != Far)
                         t.State = Far;    // 조용히 리셋 (후속 멘트 없이)
@@ -281,19 +284,18 @@ namespace TeamRadio56.Core.Logic
 
             if (spotterMode)
             {
-                SpotterTick(now, bus, gameSpot ? pl : null);
+                // 게임이 좌우를 주면 SideSpotter가 스타트 구간까지 맡는다
+                if (!gameSpot)
+                    SpotterTick(now, bus);
             }
             else
             {
-                if (gameSpot)
-                    GameThreeWide(pl, transitions, now, bus);
                 if (transitions.Count > 0)
                 {
                     _spot = null;    // 스포터 모드 종료 → 기준 리셋
                     Emit(transitions, now, bus, over);
                 }
             }
-            _gameBoth = gameSpot && pl.CarsLeft > 0 && pl.CarsRight > 0;
 
             // 동클래스 배틀 여부 (LLM 문맥 연속성용) — 피니시 뒤엔 배틀이 없다
             CarTrack battler = null;
@@ -338,7 +340,7 @@ namespace TeamRadio56.Core.Logic
         /// <summary>
         /// 게임 좌우 신호(iRacing CarLeftRight) → 나란한 차와 그 쪽. 신호의 대수(왼쪽+오른쪽)만큼 트랙 거리
         /// 12m 안의 가장 가까운 차를 나란히로 본다. 한쪽만 점유면 그 차들의 측면이 그쪽이고, 양쪽이면
-        /// 차마다 어느 쪽인지 알 수 없어 측면을 비운다 (콜은 GameThreeWide가 "양쪽"으로 낸다).
+        /// 차마다 어느 쪽인지 알 수 없어 측면을 비운다 (좌우 콜은 SideSpotter가 신호를 직접 보고 낸다).
         /// 신호가 비었다고 하면 아무 차도 나란히가 아니다 — 겹쳐 보여도 앞뒤다.
         /// </summary>
         private void AssignGameSpotter(List<CarTrack> live, PlayerInfo p)
@@ -372,57 +374,15 @@ namespace TeamRadio56.Core.Logic
             }
         }
 
-        /// <summary>
-        /// 레이스 중(스타트 구간 밖) 게임 신호가 양쪽 점유로 바뀌면 "양쪽" 콜 하나 — 차마다 측면을 모르니
-        /// 다중 종합 대신. 그 틱의 나란히 전이는 이 콜이 대신한다 (같은 차를 두 번 부르지 않게).
-        /// </summary>
-        private void GameThreeWide(PlayerInfo p, List<KeyValuePair<CarTrack, string>> transitions,
-                                   double now, EventBus bus)
-        {
-            bool both = p.CarsLeft > 0 && p.CarsRight > 0;
-            if (!both || _gameBoth || !_cfg.SpotterEnabled)
-                return;
-            var ev = new RadioEvent
-            {
-                Type = EventTypes.Spotter,
-                Priority = Priority.Critical,
-                DedupKey = "spot_both",
-                Tone = "urgent",
-                Ttl = 2.5,
-            };
-            ev.Data["pool"] = "alongside_both";
-            if (!bus.Push(ev))
-                return;
-            for (int i = transitions.Count - 1; i >= 0; i--)
-            {
-                CarTrack t = transitions[i].Key;
-                if (t.State == Alongside)
-                {
-                    Mark(t, now);
-                    transitions.RemoveAt(i);
-                }
-            }
-        }
-
-        /// <param name="game">게임 좌우 신호를 주는 플레이어 (iRacing) — 있으면 점유를 그대로 쓴다.</param>
-        private void SpotterTick(double now, EventBus bus, PlayerInfo game)
+        private void SpotterTick(double now, EventBus bus)
         {
             if (!_cfg.SpotterEnabled)
                 return;
             var occ = new Dictionary<string, bool> { { "left", false }, { "right", false } };
-            if (game != null)
+            foreach (CarTrack t in OrderedTracks())
             {
-                bool l = game.CarsLeft > 0, r = game.CarsRight > 0;
-                occ[_cfg.SideInvert ? "right" : "left"] = l;
-                occ[_cfg.SideInvert ? "left" : "right"] = r;
-            }
-            else
-            {
-                foreach (CarTrack t in OrderedTracks())
-                {
-                    if (t.State == Alongside && t.Side != null && occ.ContainsKey(t.Side))
-                        occ[t.Side] = true;
-                }
+                if (t.State == Alongside && t.Side != null && occ.ContainsKey(t.Side))
+                    occ[t.Side] = true;
             }
 
             if (_spot == null)
@@ -660,6 +620,12 @@ namespace TeamRadio56.Core.Logic
 
         // -- 발화 -------------------------------------------------------------
 
+        /// <summary>나란히 콜을 이 분석기가 낸다 — 껐거나 게임 신호로 SideSpotter가 내면 false.</summary>
+        private bool OwnSides
+        {
+            get { return _cfg.SpotterEnabled && !_gameSpot; }
+        }
+
         private void Emit(List<KeyValuePair<CarTrack, string>> transitions,
                           double now, EventBus bus, bool over)
         {
@@ -670,11 +636,17 @@ namespace TeamRadio56.Core.Logic
                 if (over && pair.Key.State != Alongside && pair.Key.State != Approaching)
                     continue;
                 // 좌우 콜을 끈 경우 (게임 스포터를 쓴다) — 나란히는 말하지 않는다
-                if (!_cfg.SpotterEnabled && pair.Key.State == Alongside)
+                if (!OwnSides && pair.Key.State == Alongside)
                 {
                     Mark(pair.Key, now);
                     continue;
                 }
+                // 좌우 콜을 SideSpotter가 하는 중 — "비었어"가 추월 완료를 대신하고, 옆에 차가 있는데
+                // 뒤차 이야기를 얹지 않는다
+                if (_gameSpot && _cfg.SpotterEnabled
+                    && ((pair.Key.State == NearbyAhead && pair.Value == Alongside)
+                        || (_gameBusy && pair.Key.State == NearbyBehind)))
+                    continue;
                 if (WorthAnnouncing(pair.Key, pair.Value, now))
                     speak.Add(pair);
             }
@@ -684,7 +656,7 @@ namespace TeamRadio56.Core.Logic
             var active = new List<CarTrack>();
             foreach (CarTrack t in OrderedTracks())
             {
-                if (ThreatRank(t.State) >= 1 && (_cfg.SpotterEnabled || t.State != Alongside))
+                if (ThreatRank(t.State) >= 1 && (OwnSides || t.State != Alongside))
                     active.Add(t);
             }
 
@@ -790,7 +762,7 @@ namespace TeamRadio56.Core.Logic
                 var ev = new RadioEvent
                 {
                     Type = EventTypes.TrafficClose,
-                    Priority = Priority.Critical,
+                    Priority = _gameSpot ? Priority.High : Priority.Critical,
                     DedupKey = "near_" + cid,
                     Ttl = 4.0,
                     Tone = tone,

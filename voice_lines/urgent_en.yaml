@@ -1,7 +1,8 @@
 # Pre-generated urgent call pools (English) — event type × tone.
 #
 # Structure: <pool>: { casual: [...], urgent: [...] }
-# Style: real team radio — short, word-first, minimal grammar.
+# Style: real team radio — short, word-first, minimal grammar. Repeat a word only when the driver
+# must act right now (box, yellow, crash ahead) — never for positions, gaps or lap news.
 # Slots (discrete only, for audio caching): {cls}=class name (Hypercar/LMP2/LMP3/GTE/GT3 —
 # an unknown class only uses the lines without {cls}, and traffic_approach_any), {gap}=1-6 sec,
 # {fuel_laps}=1-4 laps, {side}=left/right, {place}=real class place (1-60),
@@ -92,35 +93,35 @@ side_clear:
 nearby_behind:
   casual:
     - "Car behind."
-    - "One behind. Stay calm."
+    - "Car behind now. Keep it tidy."
     - "Car closing behind. Hold your line."
-    - "He's there. Keep it consistent."
+    - "He's close behind. Just focus on your own pace."
     - "{cls} right behind."
-    - "Car behind. Braking points consistent."
+    - "{cls} behind. Hold your line."
   urgent:
-    - "He's on you!"
+    - "He's right on you."
     - "Car right behind. Defend once, no more."
-    - "Right behind you! Your line."
+    - "He's right behind. Cover the inside."
     - "He's there. Keep it clean."
     - "{cls} right behind!"
-    - "Pressure behind. Track position first."
+    - "He's very close. Be ready."
 
 pass_complete:
   casual:
     - "He's through. Back to your line."
     - "Clear. Back on line."
-    - "He's by. Pace back up."
-    - "Through. Find your rhythm."
+    - "Okay, he's by. Back to your pace."
+    - "He's past. Let's get back into a rhythm."
     - "Clear now. Normal line."
-    - "Gone. Back to your race."
+    - "That's him through. Ahead is clear."
     - "He's past, ahead is clear."
 
 dropped:
   casual:
-    - "He's dropped. Keep pace."
-    - "Gap's opening. Well held."
-    - "He's gone backwards. Manage from here."
-    - "Shaken him off."
+    - "Okay, he's dropped back. Pace is good."
+    - "You're pulling away. Good job."
+    - "He's dropped back. Let's get into a rhythm."
+    - "You're clear of him now. Keep it there."
     - "Clear behind. Your pace now."
 
 backmarker_ahead:
@@ -151,15 +152,13 @@ blue_flag:
 fuel_warning:
   casual:
     - "Fuel, {fuel_laps}."
-    - "Fuel check. {fuel_laps}."
+    - "Okay, fuel is {fuel_laps}."
     - "Fuel {fuel_laps}. Let's plan the stop."
+    - "So, {fuel_laps} of fuel left."
+    - "Fuel {fuel_laps}. Lift and coast, please."
+    - "Fuel for {fuel_laps}. We need to save some."
     - "{fuel_laps} in the tank."
-    - "Fuel {fuel_laps}. Window's open."
-    - "Fuel {fuel_laps}. Standing by."
-    - "{fuel_laps} of fuel. Think about saving."
-    - "Fuel {fuel_laps}. Lift and coast."
-    - "Fuel stop in {fuel_laps}. Keep it in mind."
-    - "Fuel {fuel_laps}. We'll call it with tyres."
+    - "Fuel {fuel_laps}. We'll need to stop."
   urgent:
     - "Fuel {fuel_laps}! Start saving."
     - "Fuel is tight. {fuel_laps}."
@@ -169,15 +168,15 @@ fuel_critical:
   urgent:
     - "Fuel critical. {fuel_laps}."
     - "Fuel critical. Box within {fuel_laps}."
-    - "Fuel {fuel_laps}. Full save now."
-    - "Running dry. {fuel_laps} max."
-    - "On fumes. Box within {fuel_laps}."
-    - "Critical. Fuel {fuel_laps}."
-    - "{fuel_laps}, that's all we have. Save fuel."
+    - "Fuel {fuel_laps}. Save everything you can."
+    - "We're running out. {fuel_laps} max."
+    - "Box within {fuel_laps}, or we run dry."
+    - "Only {fuel_laps} of fuel. We need to box."
 
 pit_call:
   casual:
     - "Box box, box box."
+    - "Box box. Box this lap."
     - "Box box. This lap."
     - "Box call. Pit this lap."
     - "Box this lap."
@@ -206,14 +205,13 @@ damage:
 
 penalty:
   casual:
-    - "Penalty. Checking the details."
+    - "We've got a penalty. Checking the details."
     - "Penalty. I'll time the stop for it."
     - "Penalty from race control."
-    - "We have a penalty. Stay calm."
+    - "Okay, we have a penalty. Keep your head down."
     - "Penalty. We'll serve it with the next stop."
-    - "One penalty. Recoverable."
     - "Penalty confirmed. Keep your pace."
-    - "One penalty. Recalculating strategy."
+    - "So, that's a penalty. We'll work around it."
 
 race_start:
   urgent:
@@ -221,8 +219,7 @@ race_start:
     - "Green flag!"
     - "We're racing. Careful into turn one."
     - "Green! Clean start."
-    - "Lights out. Stay calm."
-    - "Green. Survive lap one."
+    - "Green, green. Go, go."
 
 fcy_start:
   urgent:
@@ -245,24 +242,25 @@ green_flag:
   urgent:
     - "Green green! Restart."
     - "Restart! Focus."
-    - "Green. Racing again."
-    - "Restart green. Mind the tyre temps."
-    - "Green! Use the restart."
+    - "Green. We're racing again."
+    - "Green, green. Mind the tyre temps."
+    - "Green! Go, go."
 
 final_lap:
   casual:
     - "Last lap. Bring it home."
-    - "Final lap. Keep it clean to the flag."
-    - "Last lap now. Nice and tidy to the line."
+    - "Okay, last lap. Just bring it to the flag."
+    - "Last lap now. Keep it tidy."
     - "This is the last one. Stay focused."
-    - "Final lap. Head down, all the way to the flag."
+    - "Final lap. Keep it clean to the flag."
+    - "So, final lap. Doing a good job."
 
 final_lap_lead:
   casual:
     - "Last lap, and we're leading. Bring it home."
-    - "Final lap, P1. Nothing silly now."
+    - "Final lap, P1. Just bring it to the flag."
     - "Last lap. Leading, no risks now."
-    - "Final lap, still leading. Smooth to the flag."
+    - "Okay, last lap. You're in the lead, keep it smooth."
 
 race_end_win:
   casual:
@@ -391,17 +389,22 @@ post_race_pit:
 
 position_up:
   casual:
-    - "Position gained. P{place}."
+    - "Good job, that's P{place}."
     - "P{place}. Nice."
-    - "P{place}. Keep the rhythm."
-    - "Up the order. P{place}."
+    - "Okay, you're P{place}. Good job."
+    - "Good work. P{place}."
+    - "Nice work. P{place}."
+    - "That's P{place} now. Keep pushing."
+    - "Up to P{place}. Let's get into a rhythm."
 
 position_down:
   casual:
-    - "Dropped back. P{place}."
-    - "P{place}. One lap at a time."
-    - "P{place}. The pace is there, chances will come."
+    - "Okay, you're P{place}. Head down."
     - "P{place}. We'll take it back."
+    - "Lost one there. P{place}."
+    - "So, P{place} now. Stay with him."
+    - "That's P{place}. Let's get back into a rhythm."
+    - "Okay, P{place}. The pace is there."
 
 pit_limiter:
   urgent:
@@ -433,9 +436,10 @@ caution_pits_open:
 # Local yellow where you are — iRacing gives no sector number.
 local_yellow:
   urgent:
-    - "Yellow flag ahead. No passing."
+    - "Yellow, yellow. No passing."
+    - "Yellow ahead. No overtaking."
     - "Yellow ahead! Be ready to lift."
-    - "Local yellow. No overtaking, watch for the car."
+    - "Yellow flag, yellow flag. Watch for the car."
 
 # Meatball (black with orange disc): the car must be repaired in the pits.
 repair_flag:
@@ -450,3 +454,64 @@ one_to_green:
     - "One to green. Get heat in the tyres."
     - "One lap to green. Stay tight, watch the leader."
     - "Restart next time by. Tyres and brakes warm."
+
+# Side spotter (iRacing) — driven by the game's own left/right signal, 20 times a second.
+# Direction word first, nothing else: these cut into whatever is being said. Lines identical
+# to alongside_left/right reuse the same clips.
+spot_left:
+  urgent:
+    - "Car left!"
+    - "Left side!"
+    - "Left left!"
+
+spot_right:
+  urgent:
+    - "Car right!"
+    - "Right side!"
+    - "Right right!"
+
+spot_two_left:
+  urgent:
+    - "Two cars left!"
+    - "Two left!"
+
+spot_two_right:
+  urgent:
+    - "Two cars right!"
+    - "Two right!"
+
+spot_still_left:
+  casual:
+    - "Still left."
+    - "Still there, left."
+
+spot_still_right:
+  casual:
+    - "Still right."
+    - "Still there, right."
+
+spot_still_both:
+  casual:
+    - "Still both sides."
+    - "Still three wide."
+
+spot_clear_all:
+  casual:
+    - "All clear."
+    - "Clear both sides."
+
+# A car ahead is off the track or crawling (iRacing).
+incident_ahead:
+  urgent:
+    - "Trouble ahead, trouble ahead. Careful."
+    - "Car in trouble ahead. Be ready to lift."
+    - "Slow car ahead! Watch the line."
+    - "Careful, incident ahead."
+    - "Watch out, car in trouble ahead."
+
+incident_ahead_multi:
+  urgent:
+    - "Crash ahead, crash ahead! Slow down."
+    - "Big one ahead! Lift, find a gap."
+    - "Several cars in trouble ahead. Slow down."
+    - "Incident ahead, multiple cars. Be careful."

@@ -210,6 +210,8 @@ namespace TeamRadio56.Core.Telemetry
         public bool IsPaceCar;
         public bool IsSpectator;
         public double ClassEstLapTime;
+        public int IRating;              // 0 = 모름
+        public bool IsAI;
 
         /// <summary>
         /// 엔진이 쓰는 클래스 문자열 — CarClassShortName이 있으면 그것 ("GT3 Class", "LMP2", "GTP"),
@@ -235,6 +237,8 @@ namespace TeamRadio56.Core.Telemetry
         public string Name = "";
         public int? Laps;                // null = unlimited
         public double? TimeSec;          // null = unlimited
+        /// <summary>이 세션의 출발 순서 (CarIdx, 앞에서부터) — 히트 레이스만, 없으면 빈 목록.</summary>
+        public List<int> Grid = new List<int>();
     }
 
     /// <summary>엔진이 쓰는 세션 정보만 뽑은 것.</summary>
@@ -254,6 +258,9 @@ namespace TeamRadio56.Core.Telemetry
         public int? IncidentLimit;
         public readonly Dictionary<int, IRDriver> Drivers = new Dictionary<int, IRDriver>();
         public readonly List<IRSession> Sessions = new List<IRSession>();
+        /// <summary>퀄리 결과 (CarIdx, 앞에서부터) — 기록이 있는 차만.</summary>
+        public List<int> QualifyOrder = new List<int>();
+        public bool StandingStart;
 
         public IRSession SessionByNum(int num)
         {
@@ -263,6 +270,73 @@ namespace TeamRadio56.Core.Telemetry
                     return s;
             }
             return null;
+        }
+
+        /// <summary>
+        /// 결과 목록을 순위대로 — Position이 0부터인지 1부터인지는 자리마다 달라서 값이 아니라 순서만 쓴다.
+        /// 기록이 없는 차(FastestTime 0 이하)는 뺀다: 그 차의 그리드는 이 목록으로 알 수 없다.
+        /// </summary>
+        private static List<int> Order(List<object> results)
+        {
+            var rows = new List<KeyValuePair<int, int>>();
+            foreach (object o in results ?? new List<object>())
+            {
+                var r = o as Dictionary<string, object>;
+                int? idx = IRYaml.Int(r, "CarIdx"), pos = IRYaml.Int(r, "Position");
+                double? best = IRYaml.Number(IRYaml.Str(r, "FastestTime"));
+                if (idx.HasValue && pos.HasValue && !(best <= 0))
+                    rows.Add(new KeyValuePair<int, int>(pos.Value, idx.Value));
+            }
+            rows.Sort((a, b) => a.Key.CompareTo(b.Key));
+            return rows.ConvertAll(r => r.Value);
+        }
+
+        /// <summary>출발 전 클래스 그리드 순위 (1부터). 퀄리 결과에 없으면 0.</summary>
+        public int GridClassPlace(IRSession ses, int carIdx)
+        {
+            List<int> order = ses != null && ses.Grid.Count > 0 ? ses.Grid : QualifyOrder;
+            IRDriver me;
+            if (!Drivers.TryGetValue(carIdx, out me) || !order.Contains(carIdx))
+                return 0;
+            int place = 1;
+            foreach (int idx in order)
+            {
+                IRDriver d;
+                if (idx == carIdx)
+                    break;
+                if (Drivers.TryGetValue(idx, out d) && d.ClassKey == me.ClassKey)
+                    place++;
+            }
+            return place;
+        }
+
+        /// <summary>
+        /// 내 클래스의 참가자 수준(SoF, 100 단위)과 그 안에서 내 iRating 순위 — 커뮤니티 계산기들이 쓰는 식
+        /// (1600/ln2 지수 평균의 로그). AI·iRating 없는 차는 빼고, 세 대가 안 되거나 내 값이 없으면 0.
+        /// </summary>
+        public void Strength(int carIdx, out int sof, out int rank)
+        {
+            sof = 0;
+            rank = 0;
+            IRDriver me;
+            if (!Drivers.TryGetValue(carIdx, out me) || me.IRating <= 0)
+                return;
+            const double k = 1600.0 / 0.69314718055994531;
+            double sum = 0;
+            int n = 0, above = 0;
+            foreach (IRDriver d in Drivers.Values)
+            {
+                if (d.IsPaceCar || d.IsSpectator || d.IsAI || d.IRating <= 0 || d.ClassKey != me.ClassKey)
+                    continue;
+                n++;
+                sum += Math.Exp(-d.IRating / k);
+                if (d.IRating > me.IRating)
+                    above++;
+            }
+            if (n < 3)
+                return;
+            sof = (int)Math.Round(k * Math.Log(n / sum) / 100.0) * 100;
+            rank = above + 1;
         }
 
         public static IRacingSessionInfo FromYaml(string yaml)
@@ -282,8 +356,12 @@ namespace TeamRadio56.Core.Telemetry
                 info.PitSpeedLimitKmh = Speed(IRYaml.Str(weekend, "TrackPitSpeedLimit"));
                 var options = IRYaml.Path(weekend, "WeekendOptions") as Dictionary<string, object>;
                 if (options != null)
+                {
                     info.IncidentLimit = ParseIncidentLimit(IRYaml.Str(options, "IncidentLimit"));
+                    info.StandingStart = (IRYaml.Int(options, "StandingStart") ?? 0) != 0;
+                }
             }
+            info.QualifyOrder = Order(IRYaml.Path(root, "QualifyResultsInfo", "Results") as List<object>);
 
             var driverInfo = IRYaml.Path(root, "DriverInfo") as Dictionary<string, object>;
             if (driverInfo != null)
@@ -316,6 +394,8 @@ namespace TeamRadio56.Core.Telemetry
                             IsPaceCar = (IRYaml.Int(d, "CarIsPaceCar") ?? 0) != 0,
                             IsSpectator = (IRYaml.Int(d, "IsSpectator") ?? 0) != 0,
                             ClassEstLapTime = IRYaml.Number(IRYaml.Str(d, "CarClassEstLapTime")) ?? 0.0,
+                            IRating = IRYaml.Int(d, "IRating") ?? 0,
+                            IsAI = (IRYaml.Int(d, "CarIsAI") ?? 0) != 0,
                         };
                     }
                 }
@@ -341,6 +421,7 @@ namespace TeamRadio56.Core.Telemetry
                             ? (int)laps.Value : (int?)null,
                         TimeSec = time.HasValue && time.Value > 0 && time.Value < UnlimitedSec
                             ? time : null,
+                        Grid = Order(IRYaml.Path(s, "QualifyPositions") as List<object>),
                     });
                 }
             }
