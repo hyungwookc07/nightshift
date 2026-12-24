@@ -15,6 +15,9 @@ namespace TeamRadio56.Core.Dashboards
         public string ZipSha256 { get; set; }
         /// <summary>설치 직후 &lt;folder&gt;.djson 의 sha256 — 지금 것과 다르면 사용자가 고쳤다.</summary>
         public string DjsonSha256 { get; set; }
+        /// <summary>설치 직후 .djson 의 그림 내용 지문(<see cref="DashFingerprint"/>) — SimHub 이 다시 저장만 한 것은
+        /// 고친 것으로 보지 않게. 예전 기록에는 없다(null) — 그때는 목록을 받을 때 같은 판을 다시 받아 채운다.</summary>
+        public string LayoutSha256 { get; set; }
     }
 
     public enum DashStatus
@@ -34,7 +37,7 @@ namespace TeamRadio56.Core.Dashboards
     {
         public const string FileName = "nightshift_dashboards.txt";
         private const string Header =
-            "# Nightshift 대시보드 설치 기록 — 플러그인이 쓴다. 폴더\tslug\tzip sha256\tdjson sha256";
+            "# Nightshift 대시보드 설치 기록 — 플러그인이 쓴다. 폴더\tslug\tzip sha256\tdjson sha256\t그림 지문";
 
         public static Dictionary<string, DashRecord> Load(string path)
         {
@@ -64,6 +67,7 @@ namespace TeamRadio56.Core.Dashboards
                     Slug = f[1],
                     ZipSha256 = f[2].ToLowerInvariant(),
                     DjsonSha256 = f[3].ToLowerInvariant(),
+                    LayoutSha256 = f.Length >= 5 && Sha256Util.IsHex64(f[4]) ? f[4].ToLowerInvariant() : null,
                 };
             }
             return map;
@@ -77,8 +81,13 @@ namespace TeamRadio56.Core.Dashboards
             var sorted = new List<DashRecord>(records);
             sorted.Sort((a, b) => string.Compare(a.Folder, b.Folder, StringComparison.OrdinalIgnoreCase));
             foreach (DashRecord r in sorted)
+            {
                 sb.Append(r.Folder).Append('\t').Append(r.Slug).Append('\t')
-                  .Append(r.ZipSha256).Append('\t').Append(r.DjsonSha256).Append('\n');
+                  .Append(r.ZipSha256).Append('\t').Append(r.DjsonSha256);
+                if (r.LayoutSha256 != null)
+                    sb.Append('\t').Append(r.LayoutSha256);
+                sb.Append('\n');
+            }
             string tmp = path + ".tmp";
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
             if (File.Exists(path))
@@ -103,7 +112,9 @@ namespace TeamRadio56.Core.Dashboards
             }
             if (record == null)
                 return DashStatus.Foreign;
-            if (!string.Equals(sha, record.DjsonSha256, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(sha, record.DjsonSha256, StringComparison.OrdinalIgnoreCase)
+                && (record.LayoutSha256 == null
+                    || !string.Equals(DashFingerprint.OfFile(djson), record.LayoutSha256, StringComparison.OrdinalIgnoreCase)))
                 return DashStatus.Modified;
             if (!string.Equals(record.ZipSha256, entry.Sha256, StringComparison.OrdinalIgnoreCase))
                 return DashStatus.UpdateAvailable;

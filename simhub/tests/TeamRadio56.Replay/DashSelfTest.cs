@@ -674,6 +674,31 @@ namespace TeamRadio56.Replay
             ctl.Refresh();
             Check(ctl.State.Status["night"] == DashStatus.Modified, "고친 대시는 Modified");
 
+            // SimHub 이 다시 저장만 했다 (Metadata·$id·공백·숫자 쓰는 법·칸 순서·null) → 고친 것 아님
+            string night = Path.Combine(templates, "Night", "Night.djson");
+            File.WriteAllText(night, "\uFEFF{\r\n  \"$id\": \"7\",\r\n  \"v\": 2.0, \"z\": null,\r\n  \"Metadata\": {\"LastUsed\": 5}\r\n}");
+            ctl.Refresh();
+            Check(ctl.State.Status["night"] == DashStatus.UpdateAvailable, "SimHub 이 다시 저장만 한 대시는 Modified 아님 ("
+                  + ctl.State.Status["night"] + ")");
+            Check(DashFingerprint.OfBytes(Encoding.UTF8.GetBytes("{\"a\":[1,{\"b\":2}],\"c\":\"x\"}"))
+                  == DashFingerprint.OfBytes(Encoding.UTF8.GetBytes("{\"c\":\"x\",\"$id\":\"1\",\"a\":[1.0,{\"$id\":\"2\",\"b\":2}]}"))
+                  && DashFingerprint.OfBytes(Encoding.UTF8.GetBytes("{\"a\":[1,2]}")) != DashFingerprint.OfBytes(Encoding.UTF8.GetBytes("{\"a\":[2,1]}"))
+                  && DashFingerprint.OfBytes(Encoding.UTF8.GetBytes("not json")) == null, "그림 지문: 꼴만 다른 건 같게, 순서 바뀐 배열은 다르게");
+
+            // 예전 기록(지문 없음): 목록 받을 때 같은 판을 다시 받아 지문을 채운다
+            Publish(v1b);
+            dl.Files[fileUrl] = v1b;
+            DashRecords.Save(recordPath, new[] { new DashRecord { Folder = "Night", Slug = "night", ZipSha256 = Sha256Util.OfBytes(v1b),
+                DjsonSha256 = Sha256Util.OfBytes(Encoding.UTF8.GetBytes("{\"v\":1}")) } });
+            File.WriteAllText(night, "{ \"v\": 1, \"Metadata\": {} }");
+            ctl.Refresh();
+            Check(ctl.State.Status["night"] == DashStatus.Installed
+                  && DashRecords.Load(recordPath)["Night"].LayoutSha256 != null, "예전 기록도 다시 저장만 한 것이면 Installed (지문 채움)");
+            File.WriteAllText(night, "{\"v\":3}");
+            ctl.Refresh();
+            Check(ctl.State.Status["night"] == DashStatus.Modified, "지문 채운 뒤에도 정말 고치면 Modified");
+            File.WriteAllText(night, "{\"v\":2,\"mine\":1}");
+
             // 오프라인이면 목록 받기 실패 — 받아 둔 목록은 그대로
             dl.FailAll = true;
             ctl.Refresh();

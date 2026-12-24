@@ -28,6 +28,8 @@ namespace TeamRadio56.Core.Dashboards
             public int Total { get; internal set; }
             /// <summary>설치한 &lt;folder&gt;.djson 의 sha256 — 나중에 사용자가 고쳤는지 볼 때 기준.</summary>
             public string DjsonSha256 { get; internal set; }
+            /// <summary>그 .djson 의 그림 내용 지문 (<see cref="DashFingerprint"/>, 못 읽으면 null).</summary>
+            public string LayoutSha256 { get; internal set; }
         }
 
         public static string DjsonPath(string templatesDir, string folder) =>
@@ -43,7 +45,7 @@ namespace TeamRadio56.Core.Dashboards
             string live = Path.Combine(templatesDir, folder);
             bool created = !Directory.Exists(live);
             var staged = new List<KeyValuePair<string, string>>();   // (.nsnew, 제 이름)
-            string djsonSha = null;
+            string djsonSha = null, layoutSha = null;
             int total = 0;
 
             try
@@ -76,7 +78,10 @@ namespace TeamRadio56.Core.Dashboards
                     {
                         byte[] data = ReadAll(f.Key);
                         if (string.Equals(Path.GetFileName(f.Value), folder + ".djson", StringComparison.OrdinalIgnoreCase))
+                        {
                             djsonSha = Sha256Util.OfBytes(data);
+                            layoutSha = DashFingerprint.OfBytes(data);
+                        }
                         if (SameContent(f.Value, data))
                             continue;
                         Directory.CreateDirectory(Path.GetDirectoryName(f.Value));
@@ -123,7 +128,18 @@ namespace TeamRadio56.Core.Dashboards
             foreach (var d in done)
                 if (d.Value != null)
                     TryDelete(d.Value, ops);
-            return new Result { Changed = staged.Count, Total = total, DjsonSha256 = djsonSha };
+            return new Result { Changed = staged.Count, Total = total, DjsonSha256 = djsonSha, LayoutSha256 = layoutSha };
+        }
+
+        /// <summary>받은 .simhubdash 안의 &lt;folder&gt;/&lt;folder&gt;.djson 내용. 없으면 null.</summary>
+        public static byte[] ReadDjson(string zipPath, string folder)
+        {
+            using (var fs = File.OpenRead(zipPath))
+            using (var zip = OpenZip(fs))
+                foreach (ZipArchiveEntry e in zip.Entries)
+                    if (string.Equals(SafeZip.FolderFileName(e.FullName, folder), folder + ".djson", StringComparison.OrdinalIgnoreCase))
+                        return ReadAll(e);
+            return null;
         }
 
         /// <summary>
