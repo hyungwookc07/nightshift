@@ -116,6 +116,7 @@ namespace TeamRadio56.Replay
             byte[] page = TouchServer.LoadPage();
             check(page != null && Encoding.UTF8.GetString(page).Contains("ws://\" + location.host + \"/__ns/ws"),
                   "임베디드 touchpad.html");
+            check(page != null && Encoding.UTF8.GetString(page).Contains("\"|nocontrols\""), "SimHub 대시는 #이름|nocontrols 로 (위 메뉴 끔)");
 
             // -- 실제 서버 (루프백)
             var rec = new Recorder();
