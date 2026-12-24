@@ -150,6 +150,8 @@ namespace TeamRadio56.Core.Dashboards
                 if (removed > 0)
                     FileLog.Info("지난 대시보드 설치의 임시 파일 " + removed + "개 정리");
                 status = Measure(catalog, records);
+                if (FillFingerprints(catalog, records, status))
+                    status = Measure(catalog, records);
             }
             catch (Exception ex)
             {
@@ -307,6 +309,7 @@ namespace TeamRadio56.Core.Dashboards
                     Slug = entry.Slug,
                     ZipSha256 = entry.Sha256,
                     DjsonSha256 = r.DjsonSha256,
+                    LayoutSha256 = r.LayoutSha256,
                 };
                 DashRecords.Save(_recordPath, records.Values);
                 FileLog.Info("대시보드 설치: " + entry.Name + " → " + Path.Combine(_templatesDir, entry.Folder)
@@ -410,6 +413,57 @@ namespace TeamRadio56.Core.Dashboards
                     File.Delete(path);
             }
             catch (Exception) { }
+        }
+
+        /// <summary>
+        /// 예전 기록(그림 지문 없음)인데 "고친 흔적"으로 보이는 대시 — SimHub 이 다시 저장만 했을 수 있다. 설치한 판이
+        /// 목록의 판과 같으면 다시 받아 그 지문을 기록에 채운다(한 번만). 지금 파일과 지문이 다르면 처음 다른 곳을 로그에 남긴다.
+        /// 기록을 바꿨으면 true. 실패는 로그만.
+        /// </summary>
+        private bool FillFingerprints(DashCatalog catalog, Dictionary<string, DashRecord> records,
+                                      IReadOnlyDictionary<string, DashStatus> status)
+        {
+            bool changed = false;
+            foreach (DashEntry e in catalog.AllEntries)
+            {
+                if (!status.TryGetValue(e.Slug, out DashStatus st) || st != DashStatus.Modified)
+                    continue;
+                if (!records.TryGetValue(e.Folder, out DashRecord rec) || rec.Slug != e.Slug || rec.LayoutSha256 != null
+                    || !string.Equals(rec.ZipSha256, e.Sha256, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string file = null;
+                try
+                {
+                    Directory.CreateDirectory(_workDir);
+                    file = Path.Combine(_workDir, e.Folder + ".check.simhubdash");
+                    _downloader.DownloadFile(e.Url.AbsoluteUri, file, null, CancellationToken.None);
+                    Sha256Util.Verify(file, e.Sha256);
+                    byte[] data = DashInstaller.ReadDjson(file, e.Folder);
+                    if (data == null || !string.Equals(Sha256Util.OfBytes(data), rec.DjsonSha256, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    string layout = DashFingerprint.OfBytes(data);
+                    if (layout == null)
+                        continue;
+                    rec.LayoutSha256 = layout;
+                    changed = true;
+                    string live = DashInstaller.DjsonPath(_templatesDir, e.Folder);
+                    string now = DashFingerprint.Canonical(File.ReadAllBytes(live));
+                    string diff = DashFingerprint.FirstDifference(DashFingerprint.Canonical(data), now);
+                    FileLog.Info("대시 " + e.Folder + ": 설치 판 그림 지문 채움 — "
+                                 + (diff == null ? "SimHub 이 다시 저장만 함 (고친 흔적 아님)" : "그림 내용이 다름 " + diff));
+                }
+                catch (Exception ex)
+                {
+                    FileLog.Warn("대시 " + e.Folder + " 지문 확인 실패: " + UpdateException.From(ex, "대시 지문").Message);
+                }
+                finally
+                {
+                    DeleteQuietly(file);
+                }
+            }
+            if (changed)
+                DashRecords.Save(_recordPath, records.Values);
+            return changed;
         }
 
         private IReadOnlyDictionary<string, DashStatus> Measure(DashCatalog catalog, Dictionary<string, DashRecord> records)

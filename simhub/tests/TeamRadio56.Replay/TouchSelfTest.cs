@@ -114,7 +114,7 @@ namespace TeamRadio56.Replay
 
             // -- 페이지 리소스
             byte[] page = TouchServer.LoadPage();
-            check(page != null && Encoding.UTF8.GetString(page).Contains("ws://\" + location.host + \"/ws"),
+            check(page != null && Encoding.UTF8.GetString(page).Contains("ws://\" + location.host + \"/__ns/ws"),
                   "임베디드 touchpad.html");
 
             // -- 실제 서버 (루프백)
@@ -134,7 +134,7 @@ namespace TeamRadio56.Replay
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
                     byte[] req = Encoding.ASCII.GetBytes(
-                        "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "GET /__ns/ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     string head = ReadHead(s);
@@ -170,7 +170,7 @@ namespace TeamRadio56.Replay
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
                     byte[] req = Encoding.ASCII.GetBytes(
-                        "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "GET /__ns/ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     ReadHead(s); ReadText(s); ReadText(s); ReadText(s);
@@ -186,7 +186,7 @@ namespace TeamRadio56.Replay
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
                     byte[] req = Encoding.ASCII.GetBytes(
-                        "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "GET /__ns/ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     ReadHead(s);
@@ -219,7 +219,7 @@ namespace TeamRadio56.Replay
                 {
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
-                    byte[] req = Encoding.ASCII.GetBytes("GET /ws HTTP/1.1\r\nHost: localhost:" + port + "\r\nOrigin: https://evil.example\r\n"
+                    byte[] req = Encoding.ASCII.GetBytes("GET /__ns/ws HTTP/1.1\r\nHost: localhost:" + port + "\r\nOrigin: https://evil.example\r\n"
                         + "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     check(ReadHead(s).StartsWith("HTTP/1.1 403"), "다른 사이트 페이지의 연결 403");
@@ -232,7 +232,7 @@ namespace TeamRadio56.Replay
                 string token;
                 using (var tcp = new TcpClient("127.0.0.1", port))
                 {
-                    NetworkStream s = WsOpen(tcp, "192.168.0.5:" + port, "/ws");
+                    NetworkStream s = WsOpen(tcp, "192.168.0.5:" + port, "/__ns/ws");
                     check(ReadText(s) == "{\"pair\":\"need\"}", "다른 기기는 등록부터");
                     SendMasked(s, "m 3 4\ncfg {\"box\":1}");
                     string wrong = pin == "0000" ? "1111" : "0000";
@@ -249,7 +249,7 @@ namespace TeamRadio56.Replay
                 }
                 using (var tcp = new TcpClient("127.0.0.1", port))
                 {
-                    NetworkStream s = WsOpen(tcp, "192.168.0.5:" + port, "/ws?t=" + token);
+                    NetworkStream s = WsOpen(tcp, "192.168.0.5:" + port, "/__ns/ws?t=" + token);
                     check(ReadText(s).StartsWith("{\"cfg\":"), "등록 기기는 바로 붙음");
                     SendMasked(s, "m 1 2");
                     WaitFor(() => rec.Joined().Contains("move 1 2"));
@@ -283,8 +283,8 @@ namespace TeamRadio56.Replay
 
 
                 // -- 대시 중계: 자기 경로 말고는 SimHub 웹(가짜)으로 넘긴다
-                check(TouchServer.IsOwnPath("/") && TouchServer.IsOwnPath("/?setup") && TouchServer.IsOwnPath("/ws")
-                      && !TouchServer.IsOwnPath("/Dash?v=1") && !TouchServer.IsOwnPath("/signalr/x"), "중계 대상 경로");
+                check(TouchServer.IsOwnPath("/") && TouchServer.IsOwnPath("/?setup") && TouchServer.IsOwnPath("/__ns/ws") && TouchServer.IsOwnPath("/__ns/ws?t=1")
+                      && !TouchServer.IsOwnPath("/ws") && !TouchServer.IsOwnPath("/ws?x=1") && !TouchServer.IsOwnPath("/Dash?v=1") && !TouchServer.IsOwnPath("/signalr/x"), "중계 대상 경로 (SimHub 의 /ws 도 중계)");
                 string ph = TouchServer.ProxyHead("GET /Dash HTTP/1.1\r\nHost: x\r\nConnection: keep-alive\r\nKeep-Alive: 5\r\n\r\n", false);
                 check(ph == "GET /Dash HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", "보통 요청은 Connection: close");
                 string pu = TouchServer.ProxyHead("GET /h HTTP/1.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n", true);
@@ -349,14 +349,14 @@ namespace TeamRadio56.Replay
                 {
                     NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 3000;
-                    byte[] req = Encoding.ASCII.GetBytes("GET /hub HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
+                    byte[] req = Encoding.ASCII.GetBytes("GET /ws?v=1 HTTP/1.1\r\nHost: x\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
                     s.Write(req, 0, req.Length);
                     string h101 = ReadHead(s);
                     s.Write(new byte[] { 1, 2, 3, 4 }, 0, 4);
                     var e = new byte[4];
                     int got = 0;
                     while (got < 4) { int r2 = s.Read(e, got, 4 - got); if (r2 <= 0) break; got += r2; }
-                    check(h101.StartsWith("HTTP/1.1 101") && got == 4 && e[3] == 4, "WebSocket 업그레이드 중계(양쪽 이음)");
+                    check(h101.StartsWith("HTTP/1.1 101") && got == 4 && e[3] == 4, "SimHub 의 /ws 업그레이드는 중계(양쪽 이음)");
                 }
                 sw.Restart();
                 string ck = HttpGet(port, "/chunk");

@@ -17,7 +17,7 @@ namespace TeamRadio56.Core.Touchpad
     /// 아이패드 터치패드 — 같은 네트워크의 태블릿이 브라우저로 여는 작은 웹 서버.
     /// <list type="bullet">
     /// <item>GET / → 페이지(버튼박스 + 터치패드/SimHub 대시, 임베디드 touchpad.html)</item>
-    /// <item>GET /ws → WebSocket. 페이지가 입력 명령(<see cref="TouchCommands"/>)을 보내고,
+    /// <item>GET /__ns/ws → WebSocket. 페이지가 입력 명령(<see cref="TouchCommands"/>)을 보내고,
     /// 서버는 상태 JSON <c>{"race":true,…}</c> 을 바뀔 때마다 보낸다 (레이스 중이면 대시, 아니면 패드).</item>
     /// </list>
     /// HttpListener 는 관리자 권한 없이 LAN 주소로 열 수 없어(URL ACL) TcpListener 로 직접 받는다.
@@ -86,7 +86,7 @@ namespace TeamRadio56.Core.Touchpad
         public ITouchVolume Volume { get; set; }
 
         /// <summary>
-        /// SimHub 웹 대시 포트(보통 8888). 0 이면 끔. 켜면 이 서버가 자기 것(/, /ws) 말고의 요청을 그 포트로
+        /// SimHub 웹 대시 포트(보통 8888). 0 이면 끔. 켜면 이 서버가 자기 것(/, /__ns/ws) 말고의 요청을 그 포트로
         /// 그대로 넘긴다 — 페이지가 대시를 같은 출처(/Dash?…)로 띄워 SimHub 위 메뉴를 숨길 수 있게.
         /// </summary>
         public int DashProxyPort { get; set; }
@@ -348,7 +348,7 @@ namespace TeamRadio56.Core.Touchpad
                     return;
                 }
                 string wsPath = path.Split('?')[0];
-                if (wsPath == "/ws" && headers.TryGetValue("upgrade", out upgrade)
+                if (wsPath == WsPath && headers.TryGetValue("upgrade", out upgrade)
                     && upgrade.Equals("websocket", StringComparison.OrdinalIgnoreCase))
                 {
                     string key;
@@ -697,10 +697,13 @@ namespace TeamRadio56.Core.Touchpad
                 c.Close();
         }
 
+        /// <summary>이 서버의 WebSocket 경로. SimHub 대시가 자기 실시간 연결에 /ws 를 쓸 수 있어 겹치지 않는 이름으로 둔다(겹치면 대시가 "Reconnecting" 에서 멈춤).</summary>
+        public const string WsPath = "/__ns/ws";
+
         public static bool IsOwnPath(string path)
         {
-            return path == "/" || path == "/ws" || path == "/index.html"
-                || path.StartsWith("/?", StringComparison.Ordinal) || path.StartsWith("/ws?", StringComparison.Ordinal);
+            return path == "/" || path == WsPath || path == "/index.html"
+                || path.StartsWith("/?", StringComparison.Ordinal) || path.StartsWith(WsPath + "?", StringComparison.Ordinal);
         }
 
         /// <summary>
