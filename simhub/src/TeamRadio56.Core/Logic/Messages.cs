@@ -719,80 +719,106 @@ namespace TeamRadio56.Core.Logic
             new KeyValuePair<string, string[]>("eng_ahead", new[]
             {
                 "Gap ahead, {eg}.",
+                "Car ahead at {eg}.",
+                "Okay, gap ahead {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_behind", new[]
             {
                 "Gap behind, {eg}.",
                 "Car behind at {eg}.",
+                "Okay, gap behind {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_now_ahead", new[]
             {
                 "So, gap ahead {eg}.",
                 "Gap ahead, now {eg}.",
+                "Car ahead at {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_now_behind", new[]
             {
                 "So, gap behind {eg}.",
                 "Gap behind, now {eg}.",
+                "Car behind at {eg}.",
             }),
             new KeyValuePair<string, string[]>("eng_still_ahead", new[]
             {
                 "Gap ahead, still {eg}. Pace is good.",
+                "Gap ahead, still {eg}. You're matching his pace.",
+                "Gap ahead, still {eg}. Keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_still_behind", new[]
             {
                 "Gap behind, still {eg}. Pace is good, keep it there.",
+                "Gap behind, still {eg}. You're matching his pace.",
+                "Gap behind, still {eg}. Good job.",
             }),
             new KeyValuePair<string, string[]>("eng_closer_ahead", new[]
             {
                 "You were {et} quicker.",
                 "We're catching him, {et} that lap.",
+                "Good lap, {et} quicker than him.",
+                "That's {et} out of him.",
             }),
             new KeyValuePair<string, string[]>("eng_further_ahead", new[]
             {
                 "He was {et} quicker.",
                 "Let's not let that grow.",
+                "Lost {et} to him that lap.",
+                "He's pulling away, {et} that lap.",
             }),
             new KeyValuePair<string, string[]>("eng_closer_behind", new[]
             {
                 "He was {et} quicker.",
                 "He's catching, {et} that lap.",
+                "He took {et} out of us.",
+                "Car behind is quicker, {et} that lap.",
             }),
             new KeyValuePair<string, string[]>("eng_further_behind", new[]
             {
                 "You're pulling away. Pace is good.",
                 "You were {et} quicker.",
+                "You're pulling away, {et} that lap.",
+                "Good job, that's {et} more.",
             }),
             new KeyValuePair<string, string[]>("eng_stopped_ahead", new[]
             {
                 "Okay, we've stopped catching him. Let's try and close that gap.",
+                "Okay, he's matching our pace now.",
             }),
             new KeyValuePair<string, string[]>("eng_stopped_behind", new[]
             {
                 "Okay, he's stopped catching. Good job.",
+                "Okay, we're matching him now. Keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_catch_ahead", new[]
             {
                 "We catch him in {el}.",
                 "That's {el} to catch him.",
+                "On this pace, we're with him in {el}.",
             }),
             new KeyValuePair<string, string[]>("eng_catch_behind", new[]
             {
                 "He's with us in {el}. Keep your head down.",
                 "That's {el} until he's with us.",
+                "On this pace, he's with us in {el}.",
             }),
             new KeyValuePair<string, string[]>("eng_good_lap", new[]
             {
                 "Good lap there, good job.",
                 "Pace is really good.",
+                "That was a good lap. Keep pushing like this.",
+                "Doing a good job. Keep it there.",
             }),
             new KeyValuePair<string, string[]>("eng_slow_lap", new[]
             {
                 "That lap was {et} off.",
+                "Lost {et} on that one. Pick the pace back up.",
             }),
             new KeyValuePair<string, string[]>("eng_to_go", new[]
             {
                 "Okay, {er} to go.",
+                "So, {er} to go.",
+                "That's {er} to go. Doing a good job.",
             }),
         };
 

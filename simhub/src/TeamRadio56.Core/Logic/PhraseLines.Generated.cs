@@ -150,11 +150,11 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Car behind.",
-                    "One behind. Stay calm.",
+                    "Car behind now. Keep it tidy.",
                     "Car closing behind. Hold your line.",
-                    "He's there. Keep it consistent.",
+                    "He's close behind. Just focus on your own pace.",
                     "{cls} right behind.",
-                    "Car behind. Braking points consistent.",
+                    "{cls} behind. Hold your line.",
                 },
             },
             new PhraseSet
@@ -163,12 +163,12 @@ namespace TeamRadio56.Core.Logic
                 Tone = "urgent",
                 Lines = new[]
                 {
-                    "He's on you!",
+                    "He's right on you.",
                     "Car right behind. Defend once, no more.",
-                    "Right behind you! Your line.",
+                    "He's right behind. Cover the inside.",
                     "He's there. Keep it clean.",
                     "{cls} right behind!",
-                    "Pressure behind. Track position first.",
+                    "He's very close. Be ready.",
                 },
             },
             new PhraseSet
@@ -179,10 +179,10 @@ namespace TeamRadio56.Core.Logic
                 {
                     "He's through. Back to your line.",
                     "Clear. Back on line.",
-                    "He's by. Pace back up.",
-                    "Through. Find your rhythm.",
+                    "Okay, he's by. Back to your pace.",
+                    "He's past. Let's get back into a rhythm.",
                     "Clear now. Normal line.",
-                    "Gone. Back to your race.",
+                    "That's him through. Ahead is clear.",
                     "He's past, ahead is clear.",
                 },
             },
@@ -192,10 +192,10 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "He's dropped. Keep pace.",
-                    "Gap's opening. Well held.",
-                    "He's gone backwards. Manage from here.",
-                    "Shaken him off.",
+                    "Okay, he's dropped back. Pace is good.",
+                    "You're pulling away. Good job.",
+                    "He's dropped back. Let's get into a rhythm.",
+                    "You're clear of him now. Keep it there.",
                     "Clear behind. Your pace now.",
                 },
             },
@@ -255,15 +255,13 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Fuel, {fuel_laps}.",
-                    "Fuel check. {fuel_laps}.",
+                    "Okay, fuel is {fuel_laps}.",
                     "Fuel {fuel_laps}. Let's plan the stop.",
+                    "So, {fuel_laps} of fuel left.",
+                    "Fuel {fuel_laps}. Lift and coast, please.",
+                    "Fuel for {fuel_laps}. We need to save some.",
                     "{fuel_laps} in the tank.",
-                    "Fuel {fuel_laps}. Window's open.",
-                    "Fuel {fuel_laps}. Standing by.",
-                    "{fuel_laps} of fuel. Think about saving.",
-                    "Fuel {fuel_laps}. Lift and coast.",
-                    "Fuel stop in {fuel_laps}. Keep it in mind.",
-                    "Fuel {fuel_laps}. We'll call it with tyres.",
+                    "Fuel {fuel_laps}. We'll need to stop.",
                 },
             },
             new PhraseSet
@@ -285,11 +283,10 @@ namespace TeamRadio56.Core.Logic
                 {
                     "Fuel critical. {fuel_laps}.",
                     "Fuel critical. Box within {fuel_laps}.",
-                    "Fuel {fuel_laps}. Full save now.",
-                    "Running dry. {fuel_laps} max.",
-                    "On fumes. Box within {fuel_laps}.",
-                    "Critical. Fuel {fuel_laps}.",
-                    "{fuel_laps}, that's all we have. Save fuel.",
+                    "Fuel {fuel_laps}. Save everything you can.",
+                    "We're running out. {fuel_laps} max.",
+                    "Box within {fuel_laps}, or we run dry.",
+                    "Only {fuel_laps} of fuel. We need to box.",
                 },
             },
             new PhraseSet
@@ -343,14 +340,13 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "Penalty. Checking the details.",
+                    "We've got a penalty. Checking the details.",
                     "Penalty. I'll time the stop for it.",
                     "Penalty from race control.",
-                    "We have a penalty. Stay calm.",
+                    "Okay, we have a penalty. Keep your head down.",
                     "Penalty. We'll serve it with the next stop.",
-                    "One penalty. Recoverable.",
                     "Penalty confirmed. Keep your pace.",
-                    "One penalty. Recalculating strategy.",
+                    "So, that's a penalty. We'll work around it.",
                 },
             },
             new PhraseSet
@@ -363,8 +359,7 @@ namespace TeamRadio56.Core.Logic
                     "Green flag!",
                     "We're racing. Careful into turn one.",
                     "Green! Clean start.",
-                    "Lights out. Stay calm.",
-                    "Green. Survive lap one.",
+                    "Green, green. Go, go.",
                 },
             },
             new PhraseSet
@@ -402,9 +397,9 @@ namespace TeamRadio56.Core.Logic
                 {
                     "Green green! Restart.",
                     "Restart! Focus.",
-                    "Green. Racing again.",
-                    "Restart green. Mind the tyre temps.",
-                    "Green! Use the restart.",
+                    "Green. We're racing again.",
+                    "Green, green. Mind the tyre temps.",
+                    "Green! Go, go.",
                 },
             },
             new PhraseSet
@@ -414,10 +409,11 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Last lap. Bring it home.",
-                    "Final lap. Keep it clean to the flag.",
-                    "Last lap now. Nice and tidy to the line.",
+                    "Okay, last lap. Just bring it to the flag.",
+                    "Last lap now. Keep it tidy.",
                     "This is the last one. Stay focused.",
-                    "Final lap. Head down, all the way to the flag.",
+                    "Final lap. Keep it clean to the flag.",
+                    "So, final lap. Doing a good job.",
                 },
             },
             new PhraseSet
@@ -427,9 +423,9 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Last lap, and we're leading. Bring it home.",
-                    "Final lap, P1. Nothing silly now.",
+                    "Final lap, P1. Just bring it to the flag.",
                     "Last lap. Leading, no risks now.",
-                    "Final lap, still leading. Smooth to the flag.",
+                    "Okay, last lap. You're in the lead, keep it smooth.",
                 },
             },
             new PhraseSet
@@ -651,7 +647,10 @@ namespace TeamRadio56.Core.Logic
                     "Good job, that's P{place}.",
                     "P{place}. Nice.",
                     "Okay, you're P{place}. Good job.",
-                    "Up the order. P{place}.",
+                    "Good work. P{place}.",
+                    "Nice work. P{place}.",
+                    "That's P{place} now. Keep pushing.",
+                    "Up to P{place}. Let's get into a rhythm.",
                 },
             },
             new PhraseSet
@@ -660,10 +659,12 @@ namespace TeamRadio56.Core.Logic
                 Tone = "casual",
                 Lines = new[]
                 {
-                    "Dropped back. P{place}.",
                     "Okay, you're P{place}. Head down.",
-                    "P{place}. The pace is there, chances will come.",
                     "P{place}. We'll take it back.",
+                    "Lost one there. P{place}.",
+                    "So, P{place} now. Stay with him.",
+                    "That's P{place}. Let's get back into a rhythm.",
+                    "Okay, P{place}. The pace is there.",
                 },
             },
             new PhraseSet
@@ -711,9 +712,9 @@ namespace TeamRadio56.Core.Logic
                 Lines = new[]
                 {
                     "Yellow, yellow. No passing.",
-                    "Yellow flag ahead. No passing.",
+                    "Yellow ahead. No overtaking.",
                     "Yellow ahead! Be ready to lift.",
-                    "Local yellow. No overtaking, watch for the car.",
+                    "Yellow flag, yellow flag. Watch for the car.",
                 },
             },
             new PhraseSet
@@ -829,6 +830,8 @@ namespace TeamRadio56.Core.Logic
                     "Trouble ahead, trouble ahead. Careful.",
                     "Car in trouble ahead. Be ready to lift.",
                     "Slow car ahead! Watch the line.",
+                    "Careful, incident ahead.",
+                    "Watch out, car in trouble ahead.",
                 },
             },
             new PhraseSet
@@ -839,6 +842,8 @@ namespace TeamRadio56.Core.Logic
                 {
                     "Crash ahead, crash ahead! Slow down.",
                     "Big one ahead! Lift, find a gap.",
+                    "Several cars in trouble ahead. Slow down.",
+                    "Incident ahead, multiple cars. Be careful.",
                 },
             },
         };

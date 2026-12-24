@@ -1517,7 +1517,7 @@ namespace TeamRadio56.Replay
             var a = Brief(0, null, (20, 2.0), (20, 1.6), (20, 1.2), (20, 1.4), (20, 1.4));
             Check(a[0] == "Gap behind, 2.0." && a[1] == "So, gap behind 1.6. He was four tenths quicker."
                   && a[2] == "Gap behind, now 1.2. He's catching, four tenths that lap. He's with us in 3 laps. Keep your head down."
-                  && a[3] == "Okay, he's stopped catching. Good job. So, gap behind 1.4." && a[4] == "",
+                  && a[3] == "Okay, he's stopped catching. Good job. Car behind at 1.4." && a[4] == "",
                   "한마디: 뒤차가 줄여 오다 멈춘다 (" + string.Join(" / ", a) + ")");
             var b = Brief(0, null, (2.0, -1), (2.0, -1), (2.1, -1), (2.0, -1), (2.0, -1));
             Check(b[1] == "" && b[2] == "" && b[3] == "Gap ahead, still 2.0. Pace is good." && b[4] == "", "한마디: 그대로면 조용히, 세 랩마다 한 번 (" + string.Join(" / ", b) + ")");
