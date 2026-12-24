@@ -22,6 +22,9 @@
     <Reference Include="System.IO.Compression" />
     <!-- 대시보드 목록(catalog.json) 읽기 — DataContractJsonSerializer (net8 은 기본 포함) -->
     <Reference Include="System.Runtime.Serialization" />
+    <!-- 대시 그림 지문(DashFingerprint): JSON 을 XML 로 읽어 같은 꼴로 다시 쓴다 -->
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
   </ItemGroup>
 
   <ItemGroup>

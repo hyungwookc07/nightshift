@@ -746,7 +746,7 @@
   var outbox = [];
   function connect() {
     var tok = ""; try { tok = localStorage.getItem(STORE + ".tok") || ""; } catch (e) {}
-    try { ws = new WebSocket("ws://" + location.host + "/ws" + (tok ? "?t=" + encodeURIComponent(tok) : "")); } catch (e) { later(); return; }
+    try { ws = new WebSocket("ws://" + location.host + "/__ns/ws" + (tok ? "?t=" + encodeURIComponent(tok) : "")); } catch (e) { later(); return; }
     ws.onopen = function () { wsOk = true; retry = 500; status(); flushOut(); };
     ws.onmessage = function (e) {
       var s = null;
@@ -1070,7 +1070,8 @@
     } catch (e) {}
     box.textContent = "중계 " + (dashDiag.proxy ? "켜짐" : "꺼짐") + (proxyBroken ? " (실패 → 8888 직접: " + proxyWhy + ")" : "") + " · 같은 출처 " + (dashDiag.same ? "예" : "아니오")
       + " · 숨김 " + (dashDiag.marked || 0) + " · 안쪽 iframe " + (dashDiag.frames || 0) + (dashDiag.xframe ? " (막힘 " + dashDiag.xframe + ")" : "")
-      + " · " + (dashDiag.at || "") + "\n" + (dashDiag.href || dashDiag.src || "") + "\n" + fixed.join("\n");
+      + " · " + (dashDiag.at || "") + " · 화면 " + window.innerWidth + "×" + window.innerHeight + " 버튼박스 " + getComputedStyle(document.documentElement).getPropertyValue("--box").trim()
+      + " 대시 " + dashName(document.body.classList.contains("portrait")) + " " + ((server.sizes || {})[dashName(document.body.classList.contains("portrait"))] || "?") + "\n" + (dashDiag.href || dashDiag.src || "") + "\n" + fixed.join("\n");
   }
   function proxyLooksBroken(fr, late) {
     var d;
@@ -1798,12 +1799,24 @@
     if (!e.target.closest || !e.target.closest("#sheet")) e.preventDefault();
   }, { passive: false });
 
-  var wasPortrait = null;
-  window.addEventListener("resize", function () {
+  var wasPortrait = null, relayTimers = [];
+  function relayout() {
     layout();
     var p = document.body.classList.contains("portrait");
     if (p !== wasPortrait) { wasPortrait = p; renderKeys(); ensureDash(); }
-  });
+    paintDiag();
+  }
+  // 아이패드 Safari 는 돌리는 동안 resize 를 돌리기 전·중간 크기로 내고 끝 크기로는 안 낼 때가 있다
+  // (그러면 버튼박스가 30% 로 줄고 대시 칸이 넓게 남는다) → 돌린 뒤 잠깐씩 몇 번 더 맞춘다
+  function onResize() {
+    relayout();
+    relayTimers.forEach(clearTimeout);
+    relayTimers = [150, 400, 1000].map(function (ms) { return setTimeout(relayout, ms); });
+  }
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+  if (window.ResizeObserver) new ResizeObserver(function () { relayout(); }).observe(document.documentElement);
   if (!document.body.classList.contains("setup")) { cfg.page = Math.min(myPage(), cfg.pages.length - 1); cfg.keyList = cfg.pages[cfg.page].keys; }
   layout(); renderKeys(); status(); applyMode(); connect();
 })();
