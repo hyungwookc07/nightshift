@@ -1487,7 +1487,8 @@ namespace TeamRadio56.Replay
             h.W.Car(1).OnPitRoad = true;
             h.Run(2);
             var pit = h.Of(EventTypes.RivalPit, t0);
-            Check(pit.Count == 1 && pit[0].Ev.Message == "P1 in class, car ahead, just pitted.",
+            Check(pit.Count == 1 && pit[0].Ev.Message.ToLowerInvariant().Contains("car ahead") && pit[0].Ev.Message.EndsWith("P1.")
+                  && Messages.SplitSentences(pit[0].Ev.Message).All(known.Contains),
                   "라이벌 피트는 사실만 (실제 " + (pit.Count > 0 ? pit[0].Ev.Message : "없음") + ")");
         }
 

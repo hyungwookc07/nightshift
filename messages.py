@@ -734,6 +734,20 @@ _V = {
             "So, {er} to go.",
             "That's {er} to go. Doing a good job.",
         ),
+        "eng_pit_ahead": (
+            "Okay, car ahead has just pitted.",
+            "Car ahead is in the pits.",
+            "So, car ahead pitted this lap.",
+        ),
+        "eng_pit_behind": (
+            "Okay, car behind has just pitted.",
+            "Car behind is in the pits.",
+            "So, car behind pitted this lap.",
+        ),
+        "eng_pit_place": (
+            "That was P{cp}.",
+            "He was P{cp}.",
+        ),
     },
     "ko": {
         "brief_open_practice": ("무전 체크. 연습 세션이야.", "무전 체크. 연습이야, 랩 쌓아 보자."),
@@ -778,6 +792,9 @@ _V = {
         "eng_good_lap": ("방금 랩 좋았어.", "페이스 정말 좋아.",),
         "eng_slow_lap": ("방금 랩 {et} 느렸어.",),
         "eng_to_go": ("오케이, {er} 남았어.",),
+        "eng_pit_ahead": ("앞차 방금 피트 들어갔어.",),
+        "eng_pit_behind": ("뒤차 방금 피트 들어갔어.",),
+        "eng_pit_place": ("순위는 P{cp}.",),
     },
 }
 

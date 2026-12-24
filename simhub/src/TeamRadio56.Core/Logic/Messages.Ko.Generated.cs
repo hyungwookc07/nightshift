@@ -297,6 +297,18 @@ namespace TeamRadio56.Core.Logic
             {
                 "오케이, {er} 남았어.",
             }),
+            new KeyValuePair<string, string[]>("eng_pit_ahead", new[]
+            {
+                "앞차 방금 피트 들어갔어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_behind", new[]
+            {
+                "뒤차 방금 피트 들어갔어.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_place", new[]
+            {
+                "순위는 P{cp}.",
+            }),
         };
 
         /// <summary>messages._WHEELS["ko"] — 앞왼·앞오·뒤왼·뒤오.</summary>

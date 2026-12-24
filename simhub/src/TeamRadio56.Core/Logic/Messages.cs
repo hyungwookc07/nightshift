@@ -820,6 +820,23 @@ namespace TeamRadio56.Core.Logic
                 "So, {er} to go.",
                 "That's {er} to go. Doing a good job.",
             }),
+            new KeyValuePair<string, string[]>("eng_pit_ahead", new[]
+            {
+                "Okay, car ahead has just pitted.",
+                "Car ahead is in the pits.",
+                "So, car ahead pitted this lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_behind", new[]
+            {
+                "Okay, car behind has just pitted.",
+                "Car behind is in the pits.",
+                "So, car behind pitted this lap.",
+            }),
+            new KeyValuePair<string, string[]>("eng_pit_place", new[]
+            {
+                "That was P{cp}.",
+                "He was P{cp}.",
+            }),
         };
 
         // -- 문장 테이블 (messages.py _T 미러) --------------------------------
