@@ -53,7 +53,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import voices                                                 # noqa: E402
 from config import load_config                                # noqa: E402
 from tts import (KokoroEngine, RadioFXEngine, SupertonicEngine,  # noqa: E402
-                 build_pregen_engine)
+                 _cache_path, build_pregen_engine)
 from voice import (PhrasePool, iter_pregen_sentences,         # noqa: E402
                    iter_pregen_texts, lines_file)
 
@@ -86,6 +86,17 @@ def _supertonic(cfg, cache_dir: str):
     return engine
 
 
+def _final_clip(engine, tone: str, text: str):
+    """팩에 들어가는 통문장 클립 경로 (…_rfxN.wav). kokoro·supertonic + 무전 효과일 때만, 아니면 None."""
+    inner = getattr(engine, "inner", None)
+    if not isinstance(engine, RadioFXEngine) or not isinstance(inner, (KokoroEngine, SupertonicEngine)):
+        return None
+    import radiofx
+    key_voice = inner.key_voice if isinstance(inner, SupertonicEngine) else inner.voice
+    raw = _cache_path(inner.cache_dir, voices.clip_key(key_voice, tone, text), ext="wav")
+    return os.path.splitext(raw)[0] + f"_rfx{radiofx.VERSION}.wav"
+
+
 def _whole_pass(cfg, dry_run: bool, shard=None) -> int:
     # 멘트 언어에 맞는 슬롯/풀로 열거 (en/ko)
     from messages import set_language
@@ -112,6 +123,11 @@ def _whole_pass(cfg, dry_run: bool, shard=None) -> int:
     ok = skip = fail = 0
     t0 = time.time()
     for i, (tone, text) in enumerate(texts, 1):
+        # 이전 팩에서 가져온 클립(tools/pack_reuse.py)은 효과를 입힌 최종본뿐이라 원본 합성부터 건너뛴다
+        done = _final_clip(engine, tone, text)
+        if done is not None and os.path.exists(done):
+            skip += 1
+            continue
         # 엔진의 synth가 캐시를 확인하므로 여기선 존재 여부만 미리 보고용으로 체크
         path = engine.synth(text, tone)
         if path is None:

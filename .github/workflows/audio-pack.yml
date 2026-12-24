@@ -1,5 +1,5 @@
 name: audio-pack
-# 음성 팩 — CI에서 샤드 병렬 렌더 → 합치기 → zip 분할 → Microsoft Defender 검사(scan 잡, Windows)
+# 음성 팩 — CI에서 샤드 병렬 렌더(이전 팩에 있는 문장은 그 클립을 다시 쓰고 새 문장만) → 합치기 → zip 분할 → Microsoft Defender 검사(scan 잡, Windows)
 # → audio-<pack> 릴리스(프리릴리스, latest 아님) → 그 목소리의 기술자를 커밋. 목소리(voice)는 voices.py:
 # en-george = 영어 kokoro (voice_lines/audio_pack.txt), ko-m1 · ko-f4 = 한국어 Supertonic 3 남·여
 # (voice_lines/audio_pack_ko_m1.txt · _ko_f4.txt, 팩 ID supertonic3-ko-m1-v001 …). 팩 릴리스는 한 번
@@ -25,6 +25,10 @@ on:
         description: 렌더·zip·아티팩트만 (게시·커밋 안 함)
         type: boolean
         default: false
+      full_render:
+        description: 이전 팩의 클립을 다시 쓰지 않고 전부 새로 렌더 (렌더 설정이 바뀌면 켜지 않아도 전부 렌더한다)
+        type: boolean
+        default: false
   # 입력은 workflow_dispatch의 상위 집합으로 둔다 (inputs.*를 두 이벤트가 같이 쓴다)
   workflow_call:
     inputs:
@@ -38,6 +42,10 @@ on:
         default: en-george
       dry_run:
         description: 렌더·zip·아티팩트만 (게시·커밋 안 함)
+        type: boolean
+        default: false
+      full_render:
+        description: 이전 팩의 클립을 다시 쓰지 않고 전부 새로 렌더 (렌더 설정이 바뀌면 켜지 않아도 전부 렌더한다)
         type: boolean
         default: false
       branch:
@@ -57,12 +65,15 @@ defaults:
   run:
     shell: bash
 jobs:
-  # 입력·트리 검사와 모델 캐시는 한 번만 — 렌더 샤드는 캐시를 먼저 쓰고, 없으면 받아서 sha256 확인
+  # 입력 확인과 모델 캐시, 이전 팩은 한 번만 — 렌더 샤드는 캐시를 먼저 쓰고, 없으면 받아서 sha256 확인
   prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      prev: ${{ steps.prev.outputs.prev }}
+      reuse: ${{ steps.reuse.outputs.reuse }}
     steps:
       - name: 입력 확인 (기술자 브랜치, 팩 ID 규칙, 공개된 팩 릴리스 없음)
         env:
@@ -90,10 +101,6 @@ jobs:
       - uses: ./.github/actions/setup-gates
         with:
           requirements: ${{ env.REQ }}
-      - name: 렌더 전 게이트 (긴 렌더 전에 트리가 멀쩡한지 — 샤드 분할 검사 포함)
-        run: bash simhub/verify/build-check.sh && bash simhub/verify/replay-check.sh
-        env:
-          TEAMRADIO56_STRICT: '1'
       - id: models
         if: env.VOICE_ENGINE == 'kokoro'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -122,6 +129,87 @@ jobs:
         with:
           path: models/supertonic-3
           key: ${{ steps.st-models.outputs.cache-primary-key }}
+      # 지금 기술자가 가리키는 팩 zip을 공개 주소에서 받아 둔다. 쓰는 곳 둘: 이미 있는 문장의 클립을 다시
+      # 쓰기(아래), 이전 팩 사용자가 변경분만 받는 zip(pack 잡 — 클립 이름 = 문장 해시라 이름 집합만
+      # 비교한다). 못 받거나 기술자와 다르면 전부 렌더하고 전체 팩만 (경고)
+      - name: 이전 팩 받기 (실패하면 전부 렌더 · 전체 팩만)
+        id: prev
+        run: |
+          prev="$RUNNER_TEMP/prev-pack"
+          mkdir -p "$prev"
+          parsed=$(python3 -I tools/pack_audio.py descriptor --print "$DESC" --allow-empty)
+          old_pack=$(sed -n 's/^PACK=//p' <<< "$parsed")
+          old_tag=$(sed -n 's/^TAG=//p' <<< "$parsed")
+          read -r -a assets <<< "$(sed -n 's/^ASSETS=//p' <<< "$parsed")"
+          if [ -z "$old_pack" ]; then
+            echo "::notice::$DESC 에 이전 팩이 없습니다 (이 목소리의 첫 팩) — 전부 렌더, 변경분 zip 없음"
+            exit 0
+          fi
+          if [ "$old_pack" = "$PACK" ]; then
+            echo "::notice::기술자가 이미 $PACK 입니다 — 전부 렌더, 변경분 zip 없음"
+            exit 0
+          fi
+          for a in "${assets[@]}"; do
+            name=${a%%:*}
+            if ! curl -fsSL --retry 5 --retry-all-errors -o "$prev/$name" \
+              "https://github.com/$REPO/releases/download/$old_tag/$name"; then
+              echo "::warning::이전 팩 $old_pack 의 $name 을(를) 받지 못했습니다 — 전부 렌더하고 변경분 zip 없이 전체 팩만 냅니다"
+              exit 0
+            fi
+          done
+          if ! python3 -I tools/pack_audio.py verify --dir "$prev" --descriptor "$DESC" --no-delta; then
+            echo "::warning::이전 팩 $old_pack zip이 기술자와 다릅니다 — 전부 렌더하고 변경분 zip 없이 전체 팩만 냅니다"
+            exit 0
+          fi
+          { echo "prev=true"; echo "tag=$old_tag"; } >> "$GITHUB_OUTPUT"
+          echo "✅ 이전 팩 $old_pack ($old_tag) zip ${#assets[@]}개"
+      # audio-<pack> 태그 = 그 팩을 렌더한 소스 커밋. 말 속도·효과·모델 같은 렌더 설정이 그때와 같을 때만
+      # 클립을 다시 쓴다 — 다르면(또는 확인하지 못하면) 옛 소리와 섞이지 않게 전부 렌더한다
+      - name: 이전 팩의 클립을 다시 쓸 수 있는지 (렌더 지문 대조)
+        id: reuse
+        if: steps.prev.outputs.prev == 'true' && !inputs.full_render
+        env:
+          OLD_TAG: ${{ steps.prev.outputs.tag }}
+        run: |
+          old="$RUNNER_TEMP/prev-tree"
+          mkdir -p "$old"
+          now=$(python3 -I tools/pack_reuse.py fingerprint --voice "$VOICE")
+          if ! git fetch --depth 1 origin "refs/tags/$OLD_TAG" || ! git archive FETCH_HEAD | tar x -C "$old"; then
+            echo "::warning::$OLD_TAG 의 소스를 받지 못했습니다 — 전부 렌더합니다"
+            exit 0
+          fi
+          was=$(python3 -I tools/pack_reuse.py fingerprint --voice "$VOICE" --root "$old") || was=모름
+          if [ "$now" != "$was" ]; then
+            echo "::notice::렌더 설정이 $OLD_TAG 때와 다릅니다 — 전부 렌더합니다"
+            exit 0
+          fi
+          echo "reuse=true" >> "$GITHUB_OUTPUT"
+          python tools/pack_reuse.py seed --voice "$VOICE" --prev-dir "$RUNNER_TEMP/prev-pack" \
+            --cache "$RUNNER_TEMP/reuse-count" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: steps.prev.outputs.prev == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prev-pack
+          path: ${{ runner.temp }}/prev-pack/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # 트리가 멀쩡한지 (샤드 분할 검사 포함) — 렌더와 나란히 돌고, 팩을 만들기 전에 통과해야 한다
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gates
+      - run: bash simhub/verify/build-check.sh
+      - run: bash simhub/verify/replay-check.sh
+        env:
+          TEAMRADIO56_STRICT: '1'
 
   # 통문장·세그먼트 목록을 샤드 수로 나눠 병렬 렌더 (pregen_audio.py --shard K/N).
   # 한 샤드가 실패해도 나머지는 끝까지 — 'Re-run failed jobs'로 실패한 샤드만 다시 돌린다
@@ -169,18 +257,32 @@ jobs:
       - name: Supertonic 3 모델 (캐시 없으면 고정 리비전 받기)
         if: env.VOICE_ENGINE == 'supertonic3'
         run: bash .github/scripts/supertonic-models.sh models/supertonic-3
+      - if: needs.prepare.outputs.reuse == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prev-pack
+          path: ${{ runner.temp }}/prev-pack
       - name: 렌더 (샤드 ${{ matrix.shard }}/${{ strategy.job-total }} — 통문장 → 문장 세그먼트)
         timeout-minutes: 220
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          REUSE: ${{ needs.prepare.outputs.reuse }}
         run: |
           [ ! -e config.yaml ] || { echo "::error::config.yaml이 있으면 렌더 설정이 바뀝니다"; exit 1; }
           mkdir -p "$RUNNER_TEMP/logs"
+          seeded="$RUNNER_TEMP/seeded.txt"
+          : > "$seeded"
+          if [ "$REUSE" = true ]; then
+            python tools/pack_reuse.py seed --voice "$VOICE" --prev-dir "$RUNNER_TEMP/prev-pack" \
+              --cache audio_cache --list "$seeded"
+          fi
           python tools/pregen_audio.py --voice "$VOICE" --shard "$SHARD" 2>&1 \
             | tee "$RUNNER_TEMP/logs/whole.log"
           python tools/pregen_audio.py --voice "$VOICE" --segments --tiers 1,2,3 \
             --shard "$SHARD" 2>&1 \
             | tee "$RUNNER_TEMP/logs/segments.log"
+          # 이전 팩의 클립은 올리지 않는다 — pack 잡이 이전 팩에서 직접 채운다
+          (cd audio_cache && xargs -r rm -f -- < "$seeded")
           # pack이 샤드가 다 모였는지 확인하는 표식 (팩 zip에는 안 들어간다)
           touch "audio_cache/shard-${SHARD/\//-of-}.done"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -200,7 +302,7 @@ jobs:
 
   # 샤드 캐시 합치기 → zip 분할 + 기술자 → 실캐시 게이트 (빠진 클립이 하나라도 있으면 실패)
   pack:
-    needs: render
+    needs: [prepare, gate, render]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -235,42 +337,19 @@ jobs:
           fi
           rm -f "${marks[@]}"
           echo "✅ 샤드 $n개, 합친 캐시: $(find audio_cache -maxdepth 1 -type f | wc -l)개 파일"
-      # 이전 팩 사용자가 변경분만 받게 — 지금 기술자가 가리키는 팩 zip을 공개 주소에서 받아 둔다 (팩 zip은
-      # 클립 이름 = 문장 해시라 이름 집합만 비교한다). 못 받거나 기술자와 다르면 변경분 없이 전체 팩만 (경고)
-      - name: 이전 팩 받기 (변경분 zip용 — 실패하면 전체 팩만)
-        id: prev
+      # prepare가 받아 기술자와 맞춘 이전 팩 — 샤드가 렌더하지 않은 클립을 채우고, 변경분 zip을 만든다
+      - if: needs.prepare.outputs.prev == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prev-pack
+          path: ${{ runner.temp }}/prev-pack
+      - name: 이전 팩의 클립 채우기
+        if: needs.prepare.outputs.reuse == 'true'
         run: |
-          prev="$RUNNER_TEMP/prev-pack"
-          mkdir -p "$prev"
-          parsed=$(python3 -I tools/pack_audio.py descriptor --print "$DESC" --allow-empty)
-          old_pack=$(sed -n 's/^PACK=//p' <<< "$parsed")
-          old_tag=$(sed -n 's/^TAG=//p' <<< "$parsed")
-          read -r -a assets <<< "$(sed -n 's/^ASSETS=//p' <<< "$parsed")"
-          if [ -z "$old_pack" ]; then
-            echo "::notice::$DESC 에 이전 팩이 없습니다 (이 목소리의 첫 팩) — 변경분 zip 없음"
-            exit 0
-          fi
-          if [ "$old_pack" = "$PACK" ]; then
-            echo "::notice::기술자가 이미 $PACK 입니다 — 변경분 zip 없음"
-            exit 0
-          fi
-          for a in "${assets[@]}"; do
-            name=${a%%:*}
-            if ! curl -fsSL --retry 5 --retry-all-errors -o "$prev/$name" \
-              "https://github.com/$REPO/releases/download/$old_tag/$name"; then
-              echo "::warning::이전 팩 $old_pack 의 $name 을(를) 받지 못했습니다 — 변경분 zip 없이 전체 팩만 냅니다"
-              exit 0
-            fi
-          done
-          if ! python3 -I tools/pack_audio.py verify --dir "$prev" --descriptor "$DESC" --no-delta; then
-            echo "::warning::이전 팩 $old_pack zip이 기술자와 다릅니다 — 변경분 zip 없이 전체 팩만 냅니다"
-            exit 0
-          fi
-          echo "dir=$prev" >> "$GITHUB_OUTPUT"
-          echo "✅ 이전 팩 $old_pack ($old_tag) zip ${#assets[@]}개 — 변경분 zip을 만든다"
+          python tools/pack_reuse.py seed --voice "$VOICE" --prev-dir "$RUNNER_TEMP/prev-pack" --cache audio_cache
       - name: zip 분할 + 기술자 갱신
         env:
-          PREV_DIR: ${{ steps.prev.outputs.dir }}
+          PREV_DIR: ${{ needs.prepare.outputs.prev == 'true' && format('{0}/prev-pack', runner.temp) || '' }}
         run: |
           python tools/pack_audio.py build --cache audio_cache --pack "$PACK" --voice "$VOICE" \
             --out "dist/audio/$PACK" --descriptor "$DESC" --tag "audio-$PACK" \
