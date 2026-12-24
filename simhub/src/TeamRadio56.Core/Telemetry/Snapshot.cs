@@ -143,6 +143,11 @@ namespace TeamRadio56.Core.Telemetry
         /// <summary>트랙 위치로 직접 잰 같은 클래스 앞뒤 갭 (iRacing) — 없으면 null.</summary>
         public LiveGaps LiveGaps;
         public bool OneLapToGreen;        // 코션 뒤 리스타트 한 랩 전 (iRacing)
+        public int GridClassPlace;        // 출발 전 클래스 그리드 순위 (iRacing), 0 = 모름
+        public int FieldStrength;         // 내 클래스 참가자 수준 SoF, 100 단위 (iRacing), 0 = 모름
+        public int RatingRank;            // 그 안에서 내 iRating 순위 (iRacing), 0 = 모름
+        public double LengthSec;          // 세션 전체 길이 (iRacing), 0 = 시간 제한 없음
+        public bool StandingStart;        // iRacing
     }
 
     /// <summary>한 틱의 정규화된 상태. 분석기는 이것만 본다.</summary>

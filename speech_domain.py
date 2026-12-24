@@ -103,6 +103,7 @@ ENG_GAP_MAX = 60
 SEG_ENG_GAPS = [i / 10 for i in range(1, 100)] + [float(i) for i in range(10, ENG_GAP_MAX + 1)]
 SEG_ENG_TENTHS = [i / 10 for i in range(1, 21)]
 SEG_ENG_TO_GO = (2, 3, 5, 10)
+SEG_ENG_SOF = range(500, 10001, 100)     # 참가자 수준 (iRacing, 100 단위)
 SEG_BRIEF_TEMP = range(BRIEF_TEMP_MIN, BRIEF_TEMP_MAX + 1)
 SEG_BRIEF_FUEL = range(BRIEF_FUEL_MIN, BRIEF_FUEL_MAX + 1)
 # 1단계 — 체커 콜 등급 (race_end.finish_call): 4위~60위, 올라온 계단 2~56 (스타트 60위 → 4위)

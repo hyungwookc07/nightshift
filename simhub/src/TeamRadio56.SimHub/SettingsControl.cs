@@ -1939,6 +1939,11 @@ namespace TeamRadio56.SimHub
             {
                 S.VoiceEnabled = v;
             }), L("hint_voice_on"));
+
+            Row(box, L("row_chirp"), MakeCheck(S.RadioChirp, v =>
+            {
+                S.RadioChirp = v;
+            }), L("hint_chirp"));
         }
 
         private void BuildChatter(StackPanel root)

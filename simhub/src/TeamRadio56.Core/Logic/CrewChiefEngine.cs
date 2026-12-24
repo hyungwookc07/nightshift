@@ -222,6 +222,7 @@ namespace TeamRadio56.Core.Logic
             if (lap == null)
                 return;
 
+            _briefer.OnLap(State, snap);
             Dictionary<string, object> fuelStatus = _fuel.OnLap(State, snap, Bus);
             _pace.OnLap(State, snap, Bus, lap);
             Dictionary<string, object> tyreStatus = _tyres.OnLap(State, snap, Bus);

@@ -205,6 +205,7 @@ namespace TeamRadio56.Replay
         {
             public readonly List<string> Files = new List<string>();
             public int WavCalls;
+            public double LastWavSec;
             public bool Succeed = true;
             public RadioVoice StopDuringPlay;
             public int SleepMs;
@@ -221,6 +222,7 @@ namespace TeamRadio56.Replay
             public bool PlayWav(byte[] wav, Func<bool> cut)
             {
                 Interlocked.Increment(ref WavCalls);
+                LastWavSec = WavLength.Seconds(wav);
                 return Play(cut);
             }
 
@@ -288,6 +290,22 @@ namespace TeamRadio56.Replay
             Check(radio.Speak(TextA, "casual", false) == SpeakResult.Played
                   && radio.LastSource == "KokoroFx", "A → KokoroFx 재생");
             Check(player.Files.Count == 1 && player.Files[0].EndsWith("_rfx3.wav"), "A는 _rfx3 파일");
+            {
+                var cp = new FakePlayer();
+                RadioVoice cr = Radio(dir, cp);
+                cr.Speak(TextB, "casual", false);
+                double plain = cp.LastWavSec;
+                cr.Speak(TextB, "casual", false, null, true);
+                Check(plain > 0 && Math.Abs(cp.LastWavSec - plain - RadioChirp.Seconds) < 0.001 && RadioChirp.Seconds < 0.5,
+                      "신호음은 조립 음성 앞에 붙는다 (" + plain.ToString("F2") + " → " + cp.LastWavSec.ToString("F2") + "초)");
+                Func<string, Priority, double, bool> on = (t, p, gap) =>
+                    VoiceWorker.ChirpFor(new RadioEvent { Type = t, Priority = p }, gap);
+                Check(on(EventTypes.SessionBriefing, Priority.Normal, 60) && on(EventTypes.GapComment, Priority.Normal, 60)
+                      && on(EventTypes.PositionChange, Priority.High, 60) && !on(EventTypes.GapComment, Priority.Normal, 2)
+                      && !on(EventTypes.SideSpotter, Priority.Critical, 60) && !on(EventTypes.IncidentAhead, Priority.High, 60)
+                      && !on(EventTypes.LocalYellow, Priority.High, 60) && !on(EventTypes.PitCall, Priority.High, 60),
+                      "신호음: 새로 거는 말에만, 급한 콜·박스·바로 이어지는 말에는 없음");
+            }
             Check(radio.Speak(TextB, "casual", false) == SpeakResult.Played
                   && radio.LastSource == "KokoroSeg" && player.WavCalls == 1, "B → 세그먼트 조립 (PlayWav 1회)");
             Check(radio.Speak(TextC, "casual", false) == SpeakResult.Played

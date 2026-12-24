@@ -10,7 +10,8 @@ namespace TeamRadio56.Core.Logic
     {
         /// <summary>완성된 멘트를 소리로 낸다. 블로킹해도 된다 (전용 스레드).</summary>
         /// <param name="cut">재생 중에 되풀이해 묻는다 — 참이면 그 자리에서 끊고 SpeakResult.Cut (null이면 끝까지).</param>
-        SpeakResult Speak(string text, string tone, bool urgent, Func<bool> cut = null);
+        /// <param name="chirp">말 앞에 무전 신호음을 붙인다.</param>
+        SpeakResult Speak(string text, string tone, bool urgent, Func<bool> cut = null, bool chirp = false);
     }
 
     /// <summary>최근 무전 한 줄 — Dropped면 음성 팩에 없어 자막으로만 낸 콜.</summary>
@@ -51,6 +52,42 @@ namespace TeamRadio56.Core.Logic
         private volatile bool _stop;
 
         public bool Enabled = true;
+        /// <summary>새로 말을 걸 때 앞에 신호음 (RadioChirp).</summary>
+        public bool Chirp;
+        /// <summary>앞 말이 끝나고 이 시간 안이면 이어지는 말 — 신호음을 다시 내지 않는다.</summary>
+        public const double ChirpGapSec = 4.0;
+        private long _spokeAt;               // 마지막으로 소리를 낸 시각 (DateTime.UtcNow.Ticks)
+
+        /// <summary>바로 들어야 하는 콜은 신호음 없이 — 급한 콜, 좌우 차, 앞 사고, 옐로, 박스, 블루.</summary>
+        public static bool ChirpFor(RadioEvent ev, double sinceLastSec)
+        {
+            if (ev.Priority == Priority.Critical || sinceLastSec < ChirpGapSec)
+                return false;
+            switch (ev.Type)
+            {
+                case EventTypes.SideSpotter:
+                case EventTypes.SideStill:
+                case EventTypes.Spotter:
+                case EventTypes.IncidentAhead:
+                case EventTypes.TrafficApproach:
+                case EventTypes.TrafficClose:
+                case EventTypes.TrafficUpdate:
+                case EventTypes.TrafficMulti:
+                case EventTypes.BlueFlag:
+                case EventTypes.SectorYellow:
+                case EventTypes.LocalYellow:
+                case EventTypes.Fcy:
+                case EventTypes.GreenFlag:
+                case EventTypes.OneToGreen:
+                case EventTypes.RaceStart:
+                case EventTypes.PitCall:
+                case EventTypes.PitLimiter:
+                case EventTypes.Answer:          // 내가 물은 답 — 이미 말을 건 쪽은 나다
+                    return false;
+                default:
+                    return true;
+            }
+        }
 
         public VoiceWorker(EventBus bus, IVoiceSink sink, VoiceRenderer renderer = null)
         {
@@ -189,24 +226,27 @@ namespace TeamRadio56.Core.Logic
             int hush = Volatile.Read(ref _hushCount);
             Func<bool> cut = () => _stop || ShouldCut(ev, _bus.SidePending, _bus.UrgentPending)
                                    || (!urgent && Volatile.Read(ref _hushCount) != hush);
-            SpeakResult r = _sink.Speak(text, tone, urgent, cut);
+            bool chirp = Chirp && ChirpFor(ev, (DateTime.UtcNow.Ticks - _spokeAt) / (double)TimeSpan.TicksPerSecond);
+            SpeakResult r = _sink.Speak(text, tone, urgent, cut, chirp);
             if (r == SpeakResult.Dropped)
             {
                 // 새 문장이 아직 팩에 없다 — 뜻이 같은 옛 문장으로
                 string other = ev.FallbackPool != null
                     ? _renderer.Pool.Pick(ev.FallbackPool, new Dictionary<string, string>(), tone) : ev.Fallback;
                 if (!string.IsNullOrEmpty(other))
-                    r = _sink.Speak(other, tone, urgent, cut);
+                    r = _sink.Speak(other, tone, urgent, cut, chirp);
             }
             // 풀에 새 줄이 섞여 있고 팩은 아직 옛 것 — 같은 풀에서 다시 고른다
             for (int i = 0; i < 6 && r == SpeakResult.Dropped && string.IsNullOrEmpty(ev.Message); i++)
             {
                 string again = _renderer.TextFor(ev).Key;
                 if (!string.IsNullOrEmpty(again) && again != text)
-                    r = _sink.Speak(again, tone, urgent, cut);
+                    r = _sink.Speak(again, tone, urgent, cut, chirp);
             }
             if (r == SpeakResult.Dropped)
                 call.Dropped = true;
+            else
+                _spokeAt = DateTime.UtcNow.Ticks;
             // 중요한 말이 끊겼으면 한 번 더 (같은 문장으로) — 유효 시간이 지났으면 버스가 버린다
             if (r == SpeakResult.Cut && ev.Priority != Priority.Normal && !_stop
                 && Volatile.Read(ref _hushCount) == hush && ev.Type != EventTypes.SideStill)

@@ -748,6 +748,66 @@ _V = {
             "That was P{cp}.",
             "He was P{cp}.",
         ),
+        # 첫 브리핑 — iRacing (C# IRacingBrief). {sf} 참가자 수준(SoF)
+        "eng_open_race": (
+            "Okay, radio check. Let's run through the race.",
+            "Radio check. Okay, quick run through before we go.",
+            "Okay, radio check. Here's what we've got for the race.",
+        ),
+        "eng_open_race_mid": (
+            "Okay, radio check. I'm with you.",
+            "Radio check. Okay, picking you up from here.",
+        ),
+        "eng_open_practice": (
+            "Okay, radio check. This is practice.",
+            "Radio check. Okay, let's get some laps in.",
+        ),
+        "eng_open_quali": (
+            "Okay, radio check. This is qualifying.",
+            "Radio check. Okay, let's go through qualifying.",
+        ),
+        "eng_open_warmup": (
+            "Okay, radio check. This is warm-up.",
+            "Radio check. Okay, short warm-up before the race.",
+        ),
+        "eng_grid": (
+            "So, you're starting P{cp}.",
+            "You're P{cp} on the grid.",
+            "We start this one from P{cp}.",
+        ),
+        "eng_race_len": (
+            "Race is {length}.",
+            "We've got {length} of racing.",
+        ),
+        "eng_sof": (
+            "Strength of field is {sf}.",
+            "Field strength is {sf}.",
+        ),
+        "eng_rated": (
+            "On ratings, you're P{cp} in this field.",
+            "Ratings put you P{cp} here.",
+        ),
+        "eng_fuel_good": (
+            "Fuel is good to the end.",
+            "We're good on fuel to the end.",
+        ),
+        "eng_fuel_stop": (
+            "Fuel won't get us to the end, so there's a stop to make.",
+            "We can't make the end on this fuel, so plan on a stop.",
+        ),
+        "eng_rolling": (
+            "On the pace lap, get some heat in the tyres and brakes. Hold your position, I'll call the green.",
+            "Use the pace lap to warm the tyres and brakes. Keep your place, I'll call the green.",
+        ),
+        "eng_standing": (
+            "It's a standing start, so watch the lights.",
+            "Standing start today. Eyes on the lights.",
+        ),
+        "eng_close_race": (
+            "Okay, clean first lap. Have a good one.",
+            "Keep it clean on lap one. Have a good race.",
+            "Okay, that's everything. Clean first lap, then we go racing.",
+        ),
     },
     "ko": {
         "brief_open_practice": ("무전 체크. 연습 세션이야.", "무전 체크. 연습이야, 랩 쌓아 보자."),
@@ -795,6 +855,20 @@ _V = {
         "eng_pit_ahead": ("앞차 방금 피트 들어갔어.",),
         "eng_pit_behind": ("뒤차 방금 피트 들어갔어.",),
         "eng_pit_place": ("순위는 P{cp}.",),
+        "eng_open_race": ("무전 체크. 레이스 얘기 좀 할게.",),
+        "eng_open_race_mid": ("무전 체크. 지금부터 같이 간다.",),
+        "eng_open_practice": ("무전 체크. 연습이야.",),
+        "eng_open_quali": ("무전 체크. 퀄리야.",),
+        "eng_open_warmup": ("무전 체크. 웜업이야.",),
+        "eng_grid": ("그리드는 P{cp}.",),
+        "eng_race_len": ("레이스는 {length}.",),
+        "eng_sof": ("필드 수준은 {sf}.",),
+        "eng_rated": ("레이팅으로는 P{cp}.",),
+        "eng_fuel_good": ("연료는 끝까지 충분해.",),
+        "eng_fuel_stop": ("이 연료로는 끝까지 못 가. 한 번 들어와야 해.",),
+        "eng_rolling": ("페이스 랩에서 타이어랑 브레이크 데워. 자리 지키고, 그린은 내가 부른다.",),
+        "eng_standing": ("스탠딩 스타트야. 신호등 봐.",),
+        "eng_close_race": ("첫 랩 깔끔하게. 잘 달려.",),
     },
 }
 

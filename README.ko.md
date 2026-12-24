@@ -34,7 +34,7 @@ English: [README.md](README.md)
 
 | 상황 | 이렇게 말해요 (예시) |
 |---|---|
-| **세션 시작** | 무전 체크로 시작해서 세션에 맞는 브리핑을 해요. 레이스면 클래스 내 스타트 순위, 연료, 포메이션 랩과 그린 콜까지. *"Formation lap, get heat in the tyres and brakes. Hold your slot, I'll call the green."* (포메이션 랩이야, 타이어랑 브레이크 데워. 자리 지키고, 그린은 내가 불러줄게.) |
+| **세션 시작** | 무전 체크로 시작해서 세션에 맞는 브리핑을 해요. 레이스면 클래스 내 스타트 순위, 연료, 포메이션 랩과 그린 콜까지. *"Formation lap, get heat in the tyres and brakes. Hold your slot, I'll call the green."* (포메이션 랩이야, 타이어랑 브레이크 데워. 자리 지키고, 그린은 내가 불러줄게.) iRacing에서는 연습·퀄리·레이스로 넘어갈 때마다 다시 하고, 참가자 수준(SoF)과 그 안에서 내 iRating 순위, 연습에서 잰 소모량으로 연료가 끝까지 가는지도 말해요. 그리드 순위는 퀄리 결과에서 읽고, 모르면 말하지 않아요. |
 | **레이스 스타트** | 그린 직후 몇십 초 동안은 1코너에 집중할 수 있게 좌우 콜만 해요. *"Through the start it's left and right calls only."* (스타트 구간은 좌우 콜만 할게.) |
 | **스포터** | *"Car left!"*, *"Car right!"* (왼쪽/오른쪽에 차), *"Three wide, you're the meat!"* (쓰리 와이드, 네가 가운데야!), *"Clear left."* (왼쪽 비었어.) |
 | **트래픽** | 뒤에서 오는 빠른 클래스: *"Faster traffic, LMP2 in 3 seconds."* (빠른 차, LMP2 3초 뒤.) 앞의 느린 차: *"Backmarker ahead, GT3. Easy does it."* (앞에 백마커, GT3. 침착하게.), *"Car ahead is a lap down. Not a fight."* (앞차는 한 랩 뒤처진 차야. 싸울 상대 아니야.) 레이스 중 앞에 멈춘 차: *"Stopped car ahead. Change your line early."* (앞에 멈춘 차. 라인 미리 바꿔.) |
@@ -165,6 +165,7 @@ English: [README.md](README.md)
   (*"Gap ahead, 2.4. You were four tenths quicker. We catch him in 6 laps."* — 앞차 2.4초.
   네가 0.4초 빨랐어. 6랩이면 따라잡아.). 달라진 게 없으면 조용히 있어요.
 - **말하는 때**: 급하지 않은 말은 브레이킹이나 코너가 끝날 때까지 최대 6초 기다려요.
+- **신호음**: 새로 말을 걸 때 앞에 짧은 삐 소리가 나요. 좌우 차, 사고, 옐로, 박스 같은 급한 콜에는 없고, 설정에서 끌 수 있어요.
 - **앞쪽 사고**: 앞 6초 거리 안에서 차가 거의 멈췄거나 코스 밖에서 느려지면 먼저 알려요.
 - **사고 포인트·베스트 랩**: 레이스에서 받은 사고 포인트와 합계(한도가 가까우면 남은 점수),
   개인 베스트와 클래스에서 제일 빠른 랩.

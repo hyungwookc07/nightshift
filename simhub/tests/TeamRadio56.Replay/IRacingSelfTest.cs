@@ -54,6 +54,7 @@ namespace TeamRadio56.Replay
             LiveGapCalls();
             LapBriefs();
             Straights();
+            FirstBrief();
             TimedRaceLaps(0, 50, true);
             TimedRaceLaps(300, 50, true);       // 선두가 6초 앞
             TimedRaceLaps(300, 50, false);      // 화이트 플래그가 안 보여도
@@ -382,6 +383,8 @@ namespace TeamRadio56.Replay
             public double Throttle = 1.0, Steer;
             /// <summary>실제 게임처럼 순위와 F2Time을 그 차가 라인을 넘고 2초 뒤에만 바꾼다.</summary>
             public bool StalePositions;
+            /// <summary>게임이 순위를 아직 안 준다 (출발 전).</summary>
+            public bool NoPositions;
             private readonly Dictionary<int, double> _posAt = new Dictionary<int, double>();
             private readonly Dictionary<int, (int Pos, double F2, int Lap)> _shown =
                 new Dictionary<int, (int, double, int)>();
@@ -500,7 +503,7 @@ namespace TeamRadio56.Replay
                             pos = was.Pos;
                             f2 = was.F2;
                         }
-                        r.Set("CarIdxPosition", pos, i);
+                        r.Set("CarIdxPosition", NoPositions ? 0 : pos, i);
                         r.Set("CarIdxF2Time", f2, i);
                         r.Set("CarIdxEstTime", c.Pct * TrackM / Math.Max(c.SpeedMs, 1.0), i);
                         r.Set("CarIdxLastLapTime", c.LastLap, i);
@@ -1511,6 +1514,84 @@ namespace TeamRadio56.Replay
                 said.Add(ev == null ? "" : ev.Message);
             }
             return said;
+        }
+
+        /// <summary>연습에서 달리다 레이스로 — 브리핑이 다시 나오고, 그리드는 퀄리 결과·연료는 잰 소모량으로.</summary>
+        private static void FirstBrief()
+        {
+            const string none = "";
+            // 내 차(0)는 전체 4번째, 같은 클래스에서는 3번째. 2번 차는 기록이 없다
+            const string quali = "QualifyResultsInfo:\n Results:\n"
+                + " - Position: 3\n   ClassPosition: 2\n   CarIdx: 0\n   FastestLap: 2\n   FastestTime: 81.5\n"
+                + " - Position: 0\n   ClassPosition: 0\n   CarIdx: 7\n   FastestLap: 2\n   FastestTime: 70.1\n"
+                + " - Position: 1\n   ClassPosition: 0\n   CarIdx: 1\n   FastestLap: 2\n   FastestTime: 80.1\n"
+                + " - Position: 2\n   ClassPosition: 1\n   CarIdx: 4\n   FastestLap: 2\n   FastestTime: 80.9\n"
+                + " - Position: 4\n   ClassPosition: 3\n   CarIdx: 2\n   FastestLap: 0\n   FastestTime: -1.0000\n\n";
+            var field = new[]
+            {
+                new CarDef { Idx = 0, Name = "Me", Class = "GT3 Class", ClassId = 10, EstLap = 80 },
+                new CarDef { Idx = 1, Name = "A", Class = "GT3 Class", ClassId = 10, EstLap = 80 },
+                new CarDef { Idx = 2, Name = "B", Class = "GT3 Class", ClassId = 10, EstLap = 80 },
+                new CarDef { Idx = 4, Name = "C", Class = "GT3 Class", ClassId = 10, EstLap = 80 },
+                new CarDef { Idx = 7, Name = "P", Class = "GTP", ClassId = 20, EstLap = 70 },
+            };
+            int[] ratings = { 2000, 3000, 1500, 2500, 9000 };
+            Func<string, string, string, string, bool, string> yaml = (type, laps, time, q, standing) =>
+            {
+                string y = Yaml(type, laps, time, field);
+                for (int i = 0; i < field.Length; i++)
+                    y = y.Replace(" - CarIdx: " + field[i].Idx + "\n   UserName", " - CarIdx: " + field[i].Idx
+                                  + "\n   IRating: " + ratings[i] + "\n   UserName");
+                if (standing)
+                    y = y.Replace("  NumStarters: 0\n", "  NumStarters: 0\n  StandingStart: 1\n");
+                return y.Replace("DriverInfo:\n", q + "DriverInfo:\n");
+            };
+
+            IRacingSessionInfo info = IRacingSessionInfo.FromYaml(yaml("Race", "unlimited", "1200.0000 sec", quali, true));
+            info.Strength(0, out int sof, out int rank);
+            Check(info.GridClassPlace(info.SessionByNum(0), 0) == 3 && info.GridClassPlace(info.SessionByNum(0), 2) == 0
+                  && info.GridClassPlace(info.SessionByNum(0), 7) == 1, "그리드: 클래스 순위, 기록 없는 차는 모름");
+            // 손계산: k=2308.3, 평균 exp(-r/k) = 0.38855 → 2182 → 2200
+            Check(sof == 2200 && rank == 3 && info.StandingStart, "SoF 2200 · iRating 3위 · 스탠딩 (실제 " + sof + "/" + rank + ")");
+
+            foreach (bool practiced in new[] { true, false })
+            {
+                var ir = new FakeIRacing();
+                ir.SetSessionInfo(yaml("Practice", "unlimited", "3600.0000 sec", none, false));
+                var w = new World(ir) { PlayerIdx = 0, NoPositions = true };
+                foreach (CarDef d in field)
+                    w.Cars.Add(new SimCar { Def = d });
+                var h = new Harness(w);
+                h.Run(practiced ? 330 : 5, _ => w.Fuel -= practiced ? 0.2 * 2.5 / 80 : 0);
+                var p = h.Of(EventTypes.SessionBriefing);
+                Check(p.Count == 1 && p[0].Ev.Message.Contains("adio check"), "연습 브리핑 한 번 (" + h.Dump(0) + ")");
+
+                // 레이스: 20분, 게임 순위는 비어 있다. 필요 연료 (15~16랩+1+1) × 2.5 = 42.5~45
+                double t0 = w.Time + 0.01;
+                ir.SetSessionInfo(yaml("Race", "unlimited", "1200.0000 sec", practiced ? quali : none, !practiced));
+                foreach (SimCar c in w.Cars)
+                {
+                    c.Lap = c.LapCompleted = 0;
+                    c.LapStart = 0;
+                }
+                w.State = IRacingEnums.StateGetInCar;
+                w.Moving = false;
+                w.TimeRemain = 90;                       // 그리드 대기 시계
+                w.Fuel = practiced ? 50 : 45;
+                h.Run(65);
+                var r = h.Of(EventTypes.SessionBriefing, t0);
+                string m = r.Count > 0 ? r[0].Ev.Message : "";
+                Console.WriteLine("   브리핑: " + m);
+                Check(r.Count == 1, "세션이 레이스로 바뀌면 브리핑이 다시 한 번 (실제 " + r.Count + ")");
+                Check(m.Contains("20 minutes") && m.Contains("4 cars in class.") && m.Contains("2200"), "길이는 그리드 대기 시계가 아니라 레이스 길이, SoF");
+                if (practiced)
+                    Check(m.Contains("P3") && m.Contains("good") && m.Contains("pace lap") && !m.Contains("litres"),
+                          "그리드 P3, 완주 연료는 연습에서 잰 값으로");
+                else
+                    Check(!m.Contains("P1") && m.Contains("45 litres") && !m.Contains("pace lap") && m.ToLowerInvariant().Contains("standing start")
+                          && !r[0].Ev.Fallback.Contains("P1") && !r[0].Ev.Fallback.Contains("ormation"),
+                          "순위를 모르면 말하지 않고, 잰 적 없으면 리터만, 스탠딩 스타트 (" + (r.Count > 0 ? r[0].Ev.Fallback : "") + ")");
+            }
         }
 
         private static void LapBriefs()

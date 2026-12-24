@@ -106,6 +106,7 @@ namespace TeamRadio56.Core.Logic
         public const int EngGapMax = 60;
         public static readonly double[] SegEngTenths = Tenths(1, 20);
         public static readonly int[] SegEngToGo = { 2, 3, 5, 10 };
+        public const int EngSofMin = 500, EngSofMax = 10000, EngSofStep = 100;   // 참가자 수준 (iRacing)
 
         public static bool EngTenthsOk(double d)
         {

@@ -591,6 +591,20 @@ namespace TeamRadio56.Core.Telemetry
             // 출발 전과 첫 랩은 게임이 준 순위, 그 뒤는 트랙 위 순서
             if (isRace && phase >= 5 && _live.Apply(snap.Vehicles, playerIdx, sessionTime, trackLen))
                 _live.ClassGaps(snap.Vehicles, snap.PlayerScoring(), sessionTime, trackLen, snap.Session);
+            VehicleInfo mine = snap.PlayerScoring();
+            if (mine != null)
+            {
+                info.Strength(playerIdx, out snap.Session.FieldStrength, out snap.Session.RatingRank);
+                snap.Session.StandingStart = info.StandingStart;
+                snap.Session.LengthSec = ses != null ? ses.TimeSec ?? 0.0 : 0.0;
+                // 출발 전엔 게임 순위가 비어 있을 수 있다 — 퀄리 결과가 먼저, 둘 다 없으면 모른다(0)
+                if (isRace && phase < 5)
+                {
+                    int grid = info.GridClassPlace(ses, playerIdx);
+                    snap.Session.GridClassPlace = grid > 0 ? grid
+                        : mine.Place > 0 ? Logic.RaceState.ClassPlaceOf(snap, mine) : 0;
+                }
+            }
             snap.Session.NumVehicles = snap.Vehicles.Count;
             snap.InSession = snap.Vehicles.Count > 0;
             snap.Player = BuildPlayer(f, info, playerIdx, lr, flags, snap.Vehicles);

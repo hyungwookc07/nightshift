@@ -230,6 +230,8 @@ namespace TeamRadio56.Core.Logic
             int phase = ses.GamePhase;
             if (RaceEnd.IsRacingPhase(phase))
                 SeenGreen = true;
+            else if (!SeenGreen && phase < 5 && ses.GridClassPlace > 0)
+                StartClassPlace = ses.GridClassPlace;
             else if (!SeenGreen && phase < 5 && me.Place > 0)
                 StartClassPlace = RaceState.ClassPlaceOf(snap, me);
             if (!ChequeredEt.HasValue && RaceEnd.FlagOut(snap))

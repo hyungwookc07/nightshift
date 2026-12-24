@@ -309,6 +309,62 @@ namespace TeamRadio56.Core.Logic
             {
                 "순위는 P{cp}.",
             }),
+            new KeyValuePair<string, string[]>("eng_open_race", new[]
+            {
+                "무전 체크. 레이스 얘기 좀 할게.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_race_mid", new[]
+            {
+                "무전 체크. 지금부터 같이 간다.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_practice", new[]
+            {
+                "무전 체크. 연습이야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_quali", new[]
+            {
+                "무전 체크. 퀄리야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_warmup", new[]
+            {
+                "무전 체크. 웜업이야.",
+            }),
+            new KeyValuePair<string, string[]>("eng_grid", new[]
+            {
+                "그리드는 P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_race_len", new[]
+            {
+                "레이스는 {length}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_sof", new[]
+            {
+                "필드 수준은 {sf}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rated", new[]
+            {
+                "레이팅으로는 P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_good", new[]
+            {
+                "연료는 끝까지 충분해.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_stop", new[]
+            {
+                "이 연료로는 끝까지 못 가. 한 번 들어와야 해.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rolling", new[]
+            {
+                "페이스 랩에서 타이어랑 브레이크 데워. 자리 지키고, 그린은 내가 부른다.",
+            }),
+            new KeyValuePair<string, string[]>("eng_standing", new[]
+            {
+                "스탠딩 스타트야. 신호등 봐.",
+            }),
+            new KeyValuePair<string, string[]>("eng_close_race", new[]
+            {
+                "첫 랩 깔끔하게. 잘 달려.",
+            }),
         };
 
         /// <summary>messages._WHEELS["ko"] — 앞왼·앞오·뒤왼·뒤오.</summary>

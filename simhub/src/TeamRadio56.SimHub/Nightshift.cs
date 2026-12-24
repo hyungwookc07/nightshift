@@ -707,6 +707,7 @@ namespace TeamRadio56.SimHub
             _voiceMissing = -1;
             _voice = new VoiceWorker(chief.Bus, _radio);
             _voice.Enabled = Settings.VoiceEnabled;
+            _voice.Chirp = Settings.RadioChirp;
             _voice.Start();
             ClaimVoice(true);
             _chief = chief;
@@ -1045,7 +1046,7 @@ namespace TeamRadio56.SimHub
                 try
                 {
                     // 명시적 사용자 동작이라 음성 출력 끔과 무관하게 말한다
-                    SpeakResult result = r.Speak(chosen, "casual", false);
+                    SpeakResult result = r.Speak(chosen, "casual", false, null, Settings != null && Settings.RadioChirp);
                     string detail = result == SpeakResult.Played ? r.LastSource : r.LastReason;
                     _testResult = result == SpeakResult.Played
                         ? Loc.L("test_speak_played")
@@ -1397,6 +1398,7 @@ namespace TeamRadio56.SimHub
             if (voice != null && Settings != null)
             {
                 voice.Enabled = Settings.VoiceEnabled;
+                voice.Chirp = Settings.RadioChirp;
             }
             chief.OnPoll(snap, _reader.Connected);
             StatusText = chief.StatusText;

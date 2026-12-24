@@ -190,6 +190,8 @@ namespace TeamRadio56.SimHub
             { "voice_ai_note", "한국어 무전은 Supertone의 Supertonic 3(OpenRAIL-M)로 미리 만든 AI 합성 음성입니다." },
             { "row_voice_on", "음성 출력" },
             { "hint_voice_on", "끄면 무전을 소리 없이 자막·최근 무전에만 냅니다" },
+            { "row_chirp", "무전 신호음" },
+            { "hint_chirp", "새로 말을 걸 때 앞에 삐 소리. 좌우 차·사고·옐로·박스 같은 급한 콜에는 나지 않습니다" },
             // 콤보 선택지 표시명 — 저장값은 그대로, 화면에만 설명을 붙인다
             { "choice_quiet", "quiet — 조용히 (중요한 콜만)" },
             { "choice_normal", "normal — 보통" },
@@ -487,6 +489,8 @@ namespace TeamRadio56.SimHub
             { "voice_ai_note", "Korean radio is AI-generated speech, pre-rendered with Supertone's Supertonic 3 (OpenRAIL-M)." },
             { "row_voice_on", "Voice output" },
             { "hint_voice_on", "off = subtitles and recent radio only, no sound" },
+            { "row_chirp", "Radio beep" },
+            { "hint_chirp", "beep before a new message, never before urgent calls (cars alongside, incidents, yellows, box)" },
             { "choice_quiet", "quiet — essentials only" },
             { "choice_normal", "normal" },
             { "choice_chatty", "chatty — talkative" },

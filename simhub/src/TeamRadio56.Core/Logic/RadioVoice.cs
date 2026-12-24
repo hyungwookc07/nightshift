@@ -49,13 +49,20 @@ namespace TeamRadio56.Core.Logic
         /// <summary>마지막으로 말하지 못한 사유 (no-pack / kokoro-miss / play-failed).</summary>
         public string LastReason { get; private set; }
 
-        public SpeakResult Speak(string text, string tone, bool urgent, Func<bool> cut = null)
+        public SpeakResult Speak(string text, string tone, bool urgent, Func<bool> cut = null, bool chirp = false)
         {
             if (_stopped || string.IsNullOrEmpty(text))
                 return SpeakResult.Stopped;
             // 파일 확인·조립은 게이트 밖에서 — 앞 콜 재생 중에 준비해 둔다
             string reason;
             VoiceClip clip = _route.Resolve(text, tone, out reason);
+            if (chirp && clip != null)
+            {
+                byte[] wav = RadioChirp.Prepend(clip.Wav != null ? RadioAssembler.ReadSamples(clip.Wav)
+                                                                 : RadioAssembler.ReadSamples(clip.Path));
+                if (wav != null)
+                    clip.Wav = wav;
+            }
             lock (PlaybackGate)
             {
                 if (_stopped)

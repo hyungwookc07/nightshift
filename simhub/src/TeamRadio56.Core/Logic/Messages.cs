@@ -837,6 +837,79 @@ namespace TeamRadio56.Core.Logic
                 "That was P{cp}.",
                 "He was P{cp}.",
             }),
+            new KeyValuePair<string, string[]>("eng_open_race", new[]
+            {
+                "Okay, radio check. Let's run through the race.",
+                "Radio check. Okay, quick run through before we go.",
+                "Okay, radio check. Here's what we've got for the race.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_race_mid", new[]
+            {
+                "Okay, radio check. I'm with you.",
+                "Radio check. Okay, picking you up from here.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_practice", new[]
+            {
+                "Okay, radio check. This is practice.",
+                "Radio check. Okay, let's get some laps in.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_quali", new[]
+            {
+                "Okay, radio check. This is qualifying.",
+                "Radio check. Okay, let's go through qualifying.",
+            }),
+            new KeyValuePair<string, string[]>("eng_open_warmup", new[]
+            {
+                "Okay, radio check. This is warm-up.",
+                "Radio check. Okay, short warm-up before the race.",
+            }),
+            new KeyValuePair<string, string[]>("eng_grid", new[]
+            {
+                "So, you're starting P{cp}.",
+                "You're P{cp} on the grid.",
+                "We start this one from P{cp}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_race_len", new[]
+            {
+                "Race is {length}.",
+                "We've got {length} of racing.",
+            }),
+            new KeyValuePair<string, string[]>("eng_sof", new[]
+            {
+                "Strength of field is {sf}.",
+                "Field strength is {sf}.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rated", new[]
+            {
+                "On ratings, you're P{cp} in this field.",
+                "Ratings put you P{cp} here.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_good", new[]
+            {
+                "Fuel is good to the end.",
+                "We're good on fuel to the end.",
+            }),
+            new KeyValuePair<string, string[]>("eng_fuel_stop", new[]
+            {
+                "Fuel won't get us to the end, so there's a stop to make.",
+                "We can't make the end on this fuel, so plan on a stop.",
+            }),
+            new KeyValuePair<string, string[]>("eng_rolling", new[]
+            {
+                "On the pace lap, get some heat in the tyres and brakes. Hold your position, I'll call the green.",
+                "Use the pace lap to warm the tyres and brakes. Keep your place, I'll call the green.",
+            }),
+            new KeyValuePair<string, string[]>("eng_standing", new[]
+            {
+                "It's a standing start, so watch the lights.",
+                "Standing start today. Eyes on the lights.",
+            }),
+            new KeyValuePair<string, string[]>("eng_close_race", new[]
+            {
+                "Okay, clean first lap. Have a good one.",
+                "Keep it clean on lap one. Have a good race.",
+                "Okay, that's everything. Clean first lap, then we go racing.",
+            }),
         };
 
         // -- 문장 테이블 (messages.py _T 미러) --------------------------------

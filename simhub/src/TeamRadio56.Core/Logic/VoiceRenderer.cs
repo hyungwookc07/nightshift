@@ -1007,6 +1007,10 @@ namespace TeamRadio56.Core.Logic
                     for (int n = SegRivalLapsMin; n <= SegRivalLapsMax; n++)
                         yield return Messages.LapsText(n);
                     break;
+                case "sf":
+                    for (int n = SpeechDomain.EngSofMin; n <= SpeechDomain.EngSofMax; n += SpeechDomain.EngSofStep)
+                        yield return n;
+                    break;
                 case "er":
                     foreach (int n in SpeechDomain.SegEngToGo)
                         yield return Messages.LapsText(n);
