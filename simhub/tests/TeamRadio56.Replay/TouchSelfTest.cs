@@ -125,6 +125,8 @@ namespace TeamRadio56.Replay
             try
             {
                 string html = HttpGet(port, "/");
+                check(TouchServer.PageTag.Length == 12 && html.Contains("var PAGE_TAG = \"" + TouchServer.PageTag + "\"")
+                      && !html.Contains(TouchServer.PageTagSlot), "페이지에 판 표를 넣어 냄 (업데이트 뒤 옛 페이지 새로 고침)");
                 check(html.StartsWith("HTTP/1.1 200") && html.Contains("Nightshift"), "GET / 페이지");
                 check(HttpGet(port, "/nope").StartsWith("HTTP/1.1 404"), "없는 경로 404");
 
@@ -140,7 +142,7 @@ namespace TeamRadio56.Replay
                     string head = ReadHead(s);
                     check(head.Contains("101") && head.Contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "WebSocket 핸드셰이크: " + head);
                     check(ReadText(s) == "{\"cfg\":null}", "연결하자마자 설정(아직 없음)");
-                    check(ReadText(s) == "{\"dashes\":[],\"sizes\":{},\"proxy\":false}", "연결하자마자 대시 목록(없음)");
+                    check(ReadText(s) == "{\"dashes\":[],\"sizes\":{},\"proxy\":false,\"page\":\"" + TouchServer.PageTag + "\"}", "연결하자마자 대시 목록(없음)");
                     check(ReadText(s) == "{\"connected\":true,\"race\":false,\"lamps\":\"\"}", "연결하자마자 상태");
                     server.SetState(true, true);
                     check(ReadText(s) == "{\"connected\":true,\"race\":true,\"lamps\":\"\"}", "상태가 바뀌면 푸시");
@@ -192,7 +194,7 @@ namespace TeamRadio56.Replay
                     ReadHead(s);
                     check(ReadText(s) == "{\"cfg\":{\"box\":40}}", "다음 연결이 저장된 설정을 받음");
                     string dl = ReadText(s);
-                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"],\"sizes\":{\"Nightshift_Console\":\"600x800\"},\"proxy\":false}", "대시 목록(따옴표 이스케이프): " + dl);
+                    check(dl == "{\"dashes\":[\"Nightshift_Console\",\"My \\\"dash\\\"\"],\"sizes\":{\"Nightshift_Console\":\"600x800\"},\"proxy\":false,\"page\":\"" + TouchServer.PageTag + "\"}", "대시 목록(따옴표 이스케이프): " + dl);
                     ReadText(s);   // 상태
                     var fv = new FakeVolume();
                     server.Volume = fv;

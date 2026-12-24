@@ -742,6 +742,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- 연결
+  var PAGE_TAG = "__NS_PAGE_TAG__";
   var ws = null, wsOk = false, retry = 500, server = { connected: false, race: false, lamps: {}, dashes: [], sizes: {} };
   var outbox = [];
   function connect() {
@@ -756,6 +757,8 @@
       if (s && ("cfg" in s)) { endPair(); gotCfg(s.cfg); return; }
       if (s && ("vol" in s)) { gotVol(s.vol || {}); return; }
       if (s && ("band" in s)) { gotBand(s.band); return; }
+      // 플러그인을 업데이트해 페이지가 바뀌었으면 새로 연다 (서버가 이 페이지에 넣은 표와 지금 페이지의 표가 다름)
+      if (s && s.page && PAGE_TAG.indexOf("__") !== 0 && s.page !== PAGE_TAG) { location.reload(); return; }
       if (s && ("dashes" in s)) { server.dashes = s.dashes || []; server.sizes = s.sizes || {}; server.proxy = !!s.proxy; fillDashPicks(); if (document.body.classList.contains("setup")) fillPages(); layout(); applyMode(); return; }
       server.connected = !!s.connected; server.race = !!s.race;
       gotLamps(s.lamps);
@@ -952,8 +955,10 @@
     var n = dashName(document.body.classList.contains("portrait"));
     if (n === "none") return "";
     if (n === "url") return listUrl(cfg.dashUrl);
-    // 플러그인이 8888 을 중계하면 같은 출처(/Dash…)로 띄운다 — 그래야 SimHub 위 메뉴를 이 페이지가 숨길 수 있다
-    if (server.proxy && !proxyBroken) return "/Dash?v=" + STAMP + "#" + encodeURI(n);
+    // 중계(같은 출처 /Dash…)는 실제 SimHub 에서 대시가 "Loading" 에서 멈춰(0.34~0.39) 쓰지 않는다. 위 메뉴는 Nightshift
+    // 버튼박스 대시가 djson 에서 끈다(ShowOnScreenControls false). 다른 대시는 전처럼 10초 유예 동안 밀어 닫는다.
+    // ?proxy 로 열면 중계로 띄워 본다(진단용).
+    if (server.proxy && !proxyBroken && /[?&]proxy\b/.test(location.search)) return "/Dash?v=" + STAMP + "#" + encodeURI(n);
     return "http://" + location.hostname + ":8888/Dash?v=" + STAMP + "#" + encodeURI(n);
   }
   function fillDashPicks() {

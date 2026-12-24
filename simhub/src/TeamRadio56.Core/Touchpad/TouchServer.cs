@@ -138,6 +138,7 @@ namespace TeamRadio56.Core.Touchpad
                 }
             }
             sb.Append("},\"proxy\":").Append(DashProxyPort > 0 ? "true" : "false");
+            sb.Append(",\"page\":\"").Append(PageTag).Append('"');
             return sb.Append("}").ToString();
         }
 
@@ -925,8 +926,30 @@ namespace TeamRadio56.Core.Touchpad
             if (_page != null)
                 return _page;
             byte[] page = LoadPage();
+            if (page != null)
+                page = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(page).Replace(PageTagSlot, PageTag));
             _page = page ?? Encoding.UTF8.GetBytes("<!doctype html><p>touchpad.html missing</p>");
             return _page;
+        }
+
+        /// <summary>페이지 안의 자리 표시. 서버가 이 페이지 판의 표(<see cref="PageTag"/>)로 바꿔 낸다.</summary>
+        public const string PageTagSlot = "__NS_PAGE_TAG__";
+        private static string _pageTag;
+        /// <summary>
+        /// 임베디드 페이지의 판 표(내용 sha256 앞 12자리). 연결 때 {"dashes":…,"page":표} 로도 보낸다 — 플러그인을 업데이트한
+        /// 뒤에도 기기에 옛 페이지가 열려 있으면 표가 달라 페이지가 스스로 새로 고친다(옛 페이지가 바뀐 연결 주소·명령을 몰라 멈추지 않게).
+        /// </summary>
+        public static string PageTag
+        {
+            get
+            {
+                if (_pageTag == null)
+                {
+                    byte[] raw = LoadPage();
+                    _pageTag = raw == null ? "none" : TeamRadio56.Core.Update.Sha256Util.OfBytes(raw).Substring(0, 12);
+                }
+                return _pageTag;
+            }
         }
 
         /// <summary>임베디드 touchpad.html (테스트도 읽는다).</summary>
