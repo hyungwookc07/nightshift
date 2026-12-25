@@ -44,8 +44,8 @@ namespace TeamRadio56.Replay
         {
             var server = new TouchServer(new Recorder(true));
             server.Volume = new FakeVolume();
-            server.DashList = () => new[] { "Nightshift_Console", "Nightshift_Console_820x640", "Nightshift_Matrix_iPhone", "Nightshift_Pitwall" };
-            server.DashSize = n => n == "Nightshift_Console" ? "600x800" : n == "Nightshift_Console_820x640" ? "820x640" : n == "Nightshift_Matrix_iPhone" ? "812x375" : "1194x834";
+            server.DashList = () => new[] { "Nightshift_Console", "Nightshift_Console_820x640", "Nightshift_Matrix_iPhone", "Nightshift_Pitwall", "Nightshift_iPad", "Nightshift_iPad_1194x834" };
+            server.DashSize = n => n == "Nightshift_Console" ? "600x800" : n == "Nightshift_Console_820x640" ? "820x640" : n == "Nightshift_Matrix_iPhone" ? "812x375" : n == "Nightshift_iPad" ? "1024x748" : "1194x834";
             server.DashProxyPort = 8888;   // 시험용 가짜 대시(예: python -m http.server 8888)
             if (!server.Start(port))
             {
