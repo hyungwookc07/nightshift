@@ -936,7 +936,7 @@
   // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
   // SimHub 웹 대시 주소: http://PC:8888/Dash?v=…#DashTemplates폴더이름 (v 는 SimHub 이 붙이는 캐시 막이)
   var STAMP = Date.now(), proxyBroken = false, proxyTimer = 0, proxyWhy = "";
-  var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" }, PHONE_DASH = "Nightshift_Matrix_iPhone";
+  var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640", FULL: "Nightshift_Console_820x1180" }, PHONE_DASH = "Nightshift_Matrix_iPhone";
   // 랠리 페이지(리스폰 버튼이 있는 페이지)에서는 [자동]이 랠리 대시를 먼저 고른다. 칸이 세로로 길면 L, 가로로 길면 P
   var RALLY = { L: "Nightshift_Rally", P: "Nightshift_Rally_820x640" };
   var PITWALL = "Nightshift_iPad";   // 사이트의 Nightshift Pitwall (판마다 Nightshift_iPad_1194x834 …) — 화면 비율이 가장 가까운 판
@@ -952,8 +952,8 @@
       // 설치된 Console 판 중 이 배치에 맞는 것, 없으면 다른 판, 둘 다 없으면 목록 화면
       // 폰은 Matrix(폰 크기 Nightshift), 없으면 터치패드만
       var none = !phone && $("app").className === "none";
-      // 대시만 세로 화면은 칸이 세로로 기니 세로 Console(600x800) 먼저
-      var want = phone ? [PHONE_DASH] : p && !none ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
+      // 대시만 세로 화면은 화면 전체용 Console(820x1180, 트랙 맵 있음), 없으면 세로 Console(600x800)
+      var want = phone ? [PHONE_DASH] : p ? (none ? [CONSOLE.FULL, CONSOLE.L, CONSOLE.P] : [CONSOLE.P, CONSOLE.L]) : [CONSOLE.L, CONSOLE.P];
       // 대시만(버튼박스 없음) 가로 화면은 칸이 넓으니 가로 대시(Pitwall)를 먼저, 설치된 판 중 화면 비율이 가장 가까운 것
       if (none && VW > VH) {
         var pw = have.filter(function (d) { return d.indexOf(PITWALL) === 0; }), ar = VW / VH;
