@@ -26,6 +26,14 @@
              max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left)); }
   #app.left { flex-direction: row; } #app.right { flex-direction: row-reverse; }
   #app.top { flex-direction: column; } #app.bottom { flex-direction: column-reverse; }
+  /* 배치 "대시만": 버튼박스를 빼고 대시가 칸 가득, 그 위 터치 층. 연결 불빛·모드 버튼만 귀퉁이에 */
+  #app.none #box { display: none; }
+  #padBar { display: none; position: absolute; right: 6px; bottom: 6px; z-index: 4; gap: 6px; align-items: center; opacity: .7; }
+  #app.none #padBar { display: flex; }
+  #padBar .chip { background: rgba(0,0,0,.55); padding: 4px 10px; font-size: 12px; }
+  #padLed { width: 8px; height: 8px; background: var(--red); }
+  #padLed.ok { background: var(--lime, #c8f000); }
+  body:not(.setup) #padSet, body.dock #padSet { display: none; }
   #box { flex: 0 0 var(--box); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   #main { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
   /* 폰: 대시 없이 버튼박스 + 작은 터치패드 칸. 여백·틈을 줄인다 */
@@ -362,6 +370,7 @@
     <div class="layer" id="dashLayer">
       <div id="dashbox"><div id="dashempty"></div></div>
     </div>
+    <div id="padBar"><b id="padLed"></b><button class="chip" id="padMode">자동</button><button class="chip" id="padSet">설정</button></div>
     <div id="graceHint">대시 위 메뉴는 위로 밀어 닫으세요 · 곧 터치패드가 켜집니다</div>
     <div class="layer" id="padLayer">
       <div id="pad"><div class="hint">한 손가락 이동 · 탭 클릭 · 두 손가락 탭 오른쪽 클릭<br>두 손가락 끌기 스크롤 · 탭 후 바로 끌기 드래그</div></div>
@@ -395,11 +404,13 @@
       <div class="seg" id="posSeg">
         <button class="chip" data-v="left">왼쪽</button><button class="chip" data-v="right">오른쪽</button>
         <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
+        <button class="chip" data-v="none">없음 (대시만)</button>
       </div></div>
     <div class="row"><label>버튼박스 크기</label><input type="range" id="boxSize" min="25" max="75" step="1"></div>
     <div class="row"><label>세로로 세웠을 때 위치</label>
       <div class="seg" id="posPSeg">
         <button class="chip" data-v="top">위</button><button class="chip" data-v="bottom">아래</button>
+        <button class="chip" data-v="none">없음 (대시만)</button>
       </div></div>
     <div class="row"><label>세로로 세웠을 때 칸 수</label>
       <div class="seg" id="colPSeg">
@@ -833,6 +844,7 @@
     var el = $("status");
     el.className = wsOk ? "ok" : "";
     $("led").className = wsOk ? "ok" : "";
+    $("padLed").className = wsOk ? "ok" : "";
     el.lastChild.textContent = !wsOk ? "PC 연결 끊김" : server.race ? "레이스 중" : server.connected ? "게임 연결" : "PC 연결됨";
   }
 
@@ -918,6 +930,7 @@
     $("padLayer").classList.toggle("hide", !padOn);
     $("modeBtn").textContent = MODE_LABEL[cfg.mode] + (cfg.mode === "auto" ? (padOn ? "·패드" : "·레이스") : "");
     $("modeBtn").classList.toggle("on", cfg.mode !== "auto");
+    $("padMode").textContent = $("modeBtn").textContent; $("padMode").classList.toggle("on", cfg.mode !== "auto");
     if (!padOn) releaseAll();
   }
   // 대시는 한 번 띄우면 계속 살려 둔다 (패드로 바뀌어도 숨기기만 — 다시 열 때 기다리지 않게)
@@ -926,6 +939,7 @@
   var CONSOLE = { L: "Nightshift_Console", P: "Nightshift_Console_820x640" }, PHONE_DASH = "Nightshift_Matrix_iPhone";
   // 랠리 페이지(리스폰 버튼이 있는 페이지)에서는 [자동]이 랠리 대시를 먼저 고른다. 칸이 세로로 길면 L, 가로로 길면 P
   var RALLY = { L: "Nightshift_Rally", P: "Nightshift_Rally_820x640" };
+  var PITWALL = "Nightshift_iPad";   // 사이트의 Nightshift Pitwall (판마다 Nightshift_iPad_1194x834 …) — 화면 비율이 가장 가까운 판
   function rallyPage() { return cfg.keyList.some(function (k) { return k.label === GRIDS.rally.sign; }); }
   function dashName(p) {
     var phone = document.body.classList.contains("phone");
@@ -937,7 +951,15 @@
     if (!n || n === "auto") {
       // 설치된 Console 판 중 이 배치에 맞는 것, 없으면 다른 판, 둘 다 없으면 목록 화면
       // 폰은 Matrix(폰 크기 Nightshift), 없으면 터치패드만
-      var want = phone ? [PHONE_DASH] : p ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
+      var none = !phone && $("app").className === "none";
+      // 대시만 세로 화면은 칸이 세로로 기니 세로 Console(600x800) 먼저
+      var want = phone ? [PHONE_DASH] : p && !none ? [CONSOLE.P, CONSOLE.L] : [CONSOLE.L, CONSOLE.P];
+      // 대시만(버튼박스 없음) 가로 화면은 칸이 넓으니 가로 대시(Pitwall)를 먼저, 설치된 판 중 화면 비율이 가장 가까운 것
+      if (none && VW > VH) {
+        var pw = have.filter(function (d) { return d.indexOf(PITWALL) === 0; }), ar = VW / VH;
+        pw.sort(function (a, b) { return Math.abs(ratio((server.sizes || {})[a], 99) - ar) - Math.abs(ratio((server.sizes || {})[b], 99) - ar); });
+        want = pw.concat(want);
+      }
       if (rallyPage()) want = (VH > VW ? [RALLY.P, RALLY.L] : [RALLY.L, RALLY.P]).concat(want);
       n = phone ? "none" : "url";
       for (var i = 0; i < want.length; i++) if (have.indexOf(want[i]) >= 0) { n = want[i]; break; }
@@ -1731,6 +1753,8 @@
     fillDashPicks(); fillPages();
   }
   $("setBtn").onclick = openSheet;
+  $("padSet").onclick = openSheet;
+  $("padMode").onclick = function () { $("modeBtn").onclick(); };
   // 설정은 PC 에서: 플러그인 설정의 [버튼박스 설정 열기] 가 /?setup 으로 연다. 바꾸면 PC 에
   // 저장되고 열려 있는 아이패드에도 바로 반영된다. 아이패드 화면엔 메뉴가 없다.
   if (/[?&]setup\b/.test(location.search)) document.body.classList.add("setup");
@@ -1793,7 +1817,7 @@
     $(id).addEventListener("click", function (e) {
       var v = e.target.getAttribute && e.target.getAttribute("data-v");
       if (v == null) return;
-      cfg[key] = num ? Number(v) : v; save(); layout();
+      cfg[key] = num ? Number(v) : v; save(); layout(); applyMode();
     });
   }
   segWire("posSeg", "pos", false); segWire("posPSeg", "posP", false); segWire("colPSeg", "colsP", true); segWire("colSeg", "cols", true); segWire("natSeg", "natural", true); segWire("fitSeg", "fit", true); segWire("hapSeg", "haptic", true); segWire("bandSeg", "band", false);
